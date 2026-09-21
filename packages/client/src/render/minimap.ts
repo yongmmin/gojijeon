@@ -10,7 +10,7 @@ import type { Camera } from './camera';
 import { teamColor } from './colors';
 import { drawOutpostMark } from './outpostLayer';
 import { drawZoneMark } from './zoneLayer';
-import { HEALTH_VIS, VIS } from './visualConfig';
+import { HEALTH_VIS, VIS, type MinimapBox } from './visualConfig';
 
 export class Minimap {
   private readonly canvas: HTMLCanvasElement = document.createElement('canvas');
@@ -32,11 +32,15 @@ export class Minimap {
     for (const idx of world.dirty) this.paint(world, idx);
   }
 
-  /** 카메라 변환이 걸리지 않은 상태(스크린 좌표)에서 호출한다. */
-  draw(ctx: CanvasRenderingContext2D, world: ClientWorld, cam: Camera, screenW: number): void {
-    const { size, margin, alpha } = VIS.minimap;
-    const x = screenW - size - margin;
-    const y = margin;
+  /**
+   * 카메라 변환이 걸리지 않은 상태(스크린 좌표)에서 호출한다.
+   *
+   * 자리와 크기는 호출자가 준다 — 순위표가 미니맵 아래에 붙으므로 그 계산은
+   * 한 곳(minimapLayout)에 있어야 한다. 여기서는 받은 사각형을 채우기만 한다.
+   */
+  draw(ctx: CanvasRenderingContext2D, world: ClientWorld, cam: Camera, box: MinimapBox): void {
+    const { alpha } = VIS.minimap;
+    const { size, left: x, top: y } = box;
     const worldPx = world.mapTiles * TILE;
     const k = size / worldPx;
 

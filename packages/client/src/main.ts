@@ -9,10 +9,13 @@ import { Connection, type ConnStatus } from './net/connection';
 import { ClientWorld } from './net/clientWorld';
 import { SnapshotBuffer } from './net/snapshotBuffer';
 import { InputController } from './input/inputController';
+import { TouchControls } from './input/touchControls';
 import { GameScene } from './scenes/gameScene';
 import { MenuScene } from './scenes/menuScene';
 import type { Scene, SceneContext } from './scenes/scene';
+import { applyDeviceClasses, isTouch, onViewportChange } from './device';
 import { bootMenu } from './ui/menu/menuState';
+import { mountOrientationGate } from './ui/mobileGate';
 import { Overlay } from './ui/overlay';
 
 const canvas = document.getElementById('game');
@@ -89,6 +92,18 @@ const conn = new Connection({
 
 const sceneCtx: SceneContext = { canvas, uiRoot, conn, world, buffer, input, view, stats };
 
+/**
+ * 손가락이 주 입력인 기기에서만 조작 위젯을 붙인다.
+ * 데스크톱에서는 만들지도 않으므로 DOM도 이벤트도 늘지 않는다.
+ */
+const touch = isTouch() ? new TouchControls() : null;
+if (touch) {
+  touch.setVisible(false);
+  uiRoot.append(touch.root);
+  input.setTouchSource(touch);
+}
+mountOrientationGate(uiRoot);
+
 let scene: Scene | null = null;
 let sceneKind: 'menu' | 'game' | null = null;
 
@@ -102,6 +117,9 @@ const syncScene = (): void => {
   scene?.destroy();
   scene = want === 'game' ? new GameScene(sceneCtx) : new MenuScene(sceneCtx, menuState);
   sceneKind = want;
+  // 조이스틱을 메뉴 위에 띄워 두면 이름 칸을 가린다. 씬 종류를 아는 곳이 여기뿐이라
+  // 씬에게 터치 위젯을 알리는 대신 이쪽에서 껐다 켠다(결합이 한 방향으로만 남는다).
+  touch?.setVisible(want === 'game');
 };
 
 function renderConnOverlay(status: ConnStatus, attempt: number): void {
@@ -119,15 +137,26 @@ function renderConnOverlay(status: ConnStatus, attempt: number): void {
 const resize = (): void => {
   // 고해상도 화면에서 4K 픽셀을 다 칠할 이유는 없다. 2배까지만 따라간다.
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  view.w = window.innerWidth;
-  view.h = window.innerHeight;
+  // innerWidth/innerHeight만으로는 모자란다. iOS에서 주소창이 접히면 실제로 보이는
+  // 높이는 늘어나는데 innerHeight는 그 변화를 늦게, 또는 반올림해서 준다. 그 차이만큼
+  // 캔버스가 화면보다 크거나 작아지고, 화면↔월드 변환이 어긋나 조준이 손가락에서
+  // 몇 px씩 밀린다. visualViewport는 "지금 실제로 보이는 영역"을 그대로 준다.
+  const vv = window.visualViewport;
+  view.w = vv ? vv.width : window.innerWidth;
+  view.h = vv ? vv.height : window.innerHeight;
   canvas.width = Math.round(view.w * dpr);
   canvas.height = Math.round(view.h * dpr);
   canvas.style.width = `${view.w}px`;
   canvas.style.height = `${view.h}px`;
 };
 
-window.addEventListener('resize', resize);
+// 리사이즈 구독을 한 곳으로 모은다 — 회전과 iOS 주소창 접힘은 resize 이벤트만으로는
+// 다 잡히지 않고, 기기 클래스와 캔버스 크기는 언제나 같은 순간에 갱신되어야 한다.
+onViewportChange(() => {
+  applyDeviceClasses();
+  resize();
+});
+applyDeviceClasses();
 resize();
 input.attach(canvas);
 conn.connect();

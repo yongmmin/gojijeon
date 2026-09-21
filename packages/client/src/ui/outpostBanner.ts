@@ -12,7 +12,7 @@ import { OUTPOST_VIS } from '../render/visualConfig';
 import { clear, el, setShown, setText } from './dom';
 
 export class OutpostBanner {
-  readonly root = el('div', { class: 'panel corner tc' });
+  readonly root = el('div', { class: 'panel corner tc hud-outpost' });
 
   private readonly titleNode = el('div');
   private readonly stateNode = el('div', { class: 'muted mono' });
@@ -22,9 +22,8 @@ export class OutpostBanner {
   private holdSignature = '';
 
   constructor() {
-    // 페이즈/시계 패널 바로 아래. 두 개가 겹치면 둘 다 안 읽힌다.
-    this.root.style.top = '92px';
-    this.root.style.minWidth = '210px';
+    // 위치(.hud-outpost)는 CSS가 정한다. 여기서 style로 박으면 인라인이 이겨서
+    // 좁은 화면 규칙이 먹지 않고, 실제로 상단중앙 패널과 11px 겹쳤다.
     this.barWrap.style.width = '100%';
     this.barWrap.style.marginTop = '4px';
     this.barWrap.append(this.barFill);

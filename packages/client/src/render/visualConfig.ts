@@ -44,7 +44,7 @@ export const VIS = {
   burstCount: 8,
   burstSpeed: 130,
 
-  /** 미니맵(화면 우상단). */
+  /** 미니맵(화면 우상단). size는 넓은 화면에서의 한 변 = 상한. 실제 값은 minimapLayout(). */
   minimap: { size: 168, margin: 12, alpha: 0.9 },
 
   /** 굴착 진행 오버레이의 최대 어둡기. */
@@ -57,6 +57,49 @@ export const VIS = {
   shakeMaxPx: 5,
   shakeLifeMs: 220,
 } as const;
+
+/** 미니맵 한 변이 짧은 변에서 차지하는 비율과 그 하한. */
+const MINIMAP_SHORT_RATIO = 0.34;
+const MINIMAP_MIN_PX = 92;
+/**
+ * 터치 기기의 우상단 버튼 줄(무기표·메뉴).
+ *
+ * 미니맵은 이 줄 **아래**에서 시작해야 한다. 예전에는 "버튼 높이 + 여백을 넉넉히"
+ * 어림한 40px 상수였는데, 실제 버튼은 top 10 + 높이 48 = 아래끝 58이라 미니맵
+ * (top 52)의 위쪽 6px을 덮었다. 어림한 값은 한쪽이 바뀌는 순간 조용히 틀린다.
+ *
+ * 그래서 숫자를 여기 한 번만 적고 touchControls가 같은 값을 읽어 버튼을 놓는다.
+ * 버튼 크기를 바꿔도 미니맵이 따라 내려온다.
+ */
+export const TOUCH_TOPBAR = { top: 10, height: 48 } as const;
+
+export interface MinimapBox {
+  size: number;
+  left: number;
+  top: number;
+  /** 아래에 무엇을 붙일 수 있는 y(여백 포함). 순위표가 여기서 시작한다. */
+  bottom: number;
+}
+
+/**
+ * 미니맵이 실제로 차지하는 사각형.
+ *
+ * **크기를 두 곳에서 각자 계산하면 반드시 어긋난다** — 순위표(hud.ts)는 미니맵
+ * 아래에 붙으므로 같은 값을 읽어야 한다. 그래서 산수는 여기 하나뿐이다.
+ * "터치인가"는 인자로 받는다. 이 파일이 document를 들여다보기 시작하면
+ * 순수 상수 모듈이 아니게 되고, 테스트에서 값을 확인할 수도 없어진다.
+ *
+ * 짧은 변이 494px 이상이면 상한(VIS.minimap.size)에 걸려 데스크톱은 종전과 같다.
+ */
+export const minimapLayout = (viewW: number, viewH: number, touch: boolean): MinimapBox => {
+  const margin = VIS.minimap.margin;
+  const short = Math.min(viewW, viewH);
+  const size = Math.round(
+    Math.min(VIS.minimap.size, Math.max(MINIMAP_MIN_PX, short * MINIMAP_SHORT_RATIO)),
+  );
+  const top = margin + (touch ? TOUCH_TOPBAR.top + TOUCH_TOPBAR.height : 0);
+  return { size, left: viewW - size - margin, top, bottom: top + size + margin };
+};
 
 /**
  * 무기 그림의 보조 재질색.

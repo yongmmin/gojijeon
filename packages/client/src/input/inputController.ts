@@ -32,6 +32,23 @@ export interface ButtonOptions {
   suppressPrimary: boolean;
 }
 
+/**
+ * 손가락 조작이 끼어드는 자리.
+ *
+ * 인터페이스로 끊어 둔 이유는 하나다 — 이쪽은 터치 위젯의 존재를 몰라야 한다.
+ * 터치 UI를 통째로 들어내도 이 파일은 그대로 컴파일된다.
+ */
+export interface TouchSource {
+  /** 이동 의도. null이면 손가락이 이동에 관여하지 않는 상태(키보드에 넘긴다). */
+  move(): { mx: number; my: number } | null;
+  /** 터치가 정한 조준각. null이면 마우스를 쓴다. */
+  aim(): number | null;
+  buttons(): number;
+  drain(): UiCommand[];
+  /** 포커스 상실처럼 뗀 신호가 오지 않는 경우에 강제로 놓는다. */
+  release(): void;
+}
+
 export class InputController {
   private readonly keys = new Set<string>();
   /** 키/버튼이 마지막으로 눌린 시각. 짧은 입력을 놓치지 않기 위한 것. */
@@ -39,6 +56,8 @@ export class InputController {
   private commands: UiCommand[] = [];
   private leftDown = false;
   private rightDown = false;
+  /** 터치 기기에서만 붙는다. 키보드 경로는 그대로 살아 있다 — 태블릿+블루투스 키보드. */
+  private touch: TouchSource | null = null;
   /** 캔버스 기준 화면 좌표. */
   mouseX = 0;
   mouseY = 0;
@@ -124,17 +143,30 @@ export class InputController {
     this.clear();
   }
 
+  setTouchSource(src: TouchSource | null): void {
+    this.touch?.release();
+    this.touch = src;
+  }
+
   clear(): void {
     this.keys.clear();
     this.downAt.clear();
     this.leftDown = false;
     this.rightDown = false;
     this.commands = [];
+    this.touch?.release();
   }
 
   drainCommands(): UiCommand[] {
-    if (this.commands.length === 0) return [];
-    return this.commands.splice(0, this.commands.length);
+    const touched = this.touch?.drain() ?? [];
+    if (this.commands.length === 0) return touched;
+    const mine = this.commands.splice(0, this.commands.length);
+    return touched.length === 0 ? mine : [...mine, ...touched];
+  }
+
+  /** 터치가 정한 조준각. null이면 씬이 마우스 위치로 계산한다. */
+  aimOverride(): number | null {
+    return this.touch?.aim() ?? null;
   }
 
   isDown(code: string): boolean {
@@ -143,6 +175,10 @@ export class InputController {
 
   /** -1..1 정규화된 이동 의도. 대각선이 빠르지 않도록 길이를 1로 맞춘다. */
   moveVector(): { mx: number; my: number } {
+    // 손가락이 실제로 밀고 있을 때만 키보드를 밀어낸다. 둘 다 물려 있어도 안전하다.
+    const t = this.touch?.move();
+    if (t && (t.mx !== 0 || t.my !== 0)) return t;
+
     let mx = 0;
     let my = 0;
     if (MOVE_KEYS.left.some((k) => this.keys.has(k))) mx -= 1;
@@ -163,7 +199,12 @@ export class InputController {
     if (held('Mouse2', this.rightDown)) m |= Button.SECONDARY;
     if (held('KeyQ', this.keys.has('KeyQ'))) m |= Button.DROP;
     if (held('KeyE', this.keys.has('KeyE'))) m |= Button.INTERACT;
-    return m;
+
+    // 터치는 합류시키되 건설 모드의 공격 억제는 똑같이 적용한다 — 억제는 입력
+    // 장치가 아니라 게임 상태가 정하는 규칙이다.
+    let t = this.touch?.buttons() ?? 0;
+    if (suppressPrimary) t &= ~Button.PRIMARY;
+    return m | t;
   }
 }
 

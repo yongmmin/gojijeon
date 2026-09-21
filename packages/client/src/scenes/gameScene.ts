@@ -108,9 +108,15 @@ export class GameScene implements Scene {
     this.moveCamera(dtMs, me !== null && me.alive && !me.spectating, myX, myY);
 
     // 조준은 언제나 화면의 마우스 위치를 향한다 — 죽어 있어도 각도 자체는 유효하다.
-    const wx = this.cam.screenToWorldX(input.mouseX);
-    const wy = this.cam.screenToWorldY(input.mouseY);
-    this.aim = Math.atan2(wy - myY, wx - myX);
+    // 손가락 조작은 화면 위의 점이 아니라 각도를 직접 준다(스틱에는 커서가 없다).
+    const touchAim = input.aimOverride();
+    if (touchAim !== null) {
+      this.aim = touchAim;
+    } else {
+      const wx = this.cam.screenToWorldX(input.mouseX);
+      const wy = this.cam.screenToWorldY(input.mouseY);
+      this.aim = Math.atan2(wy - myY, wx - myX);
+    }
 
     this.handleCommands(myX, myY);
 
