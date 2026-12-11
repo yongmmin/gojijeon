@@ -13,8 +13,11 @@ import type { GameMode, RoundOutcome } from './mode.js';
 
 export const ffaMode: GameMode = {
   id: ModeId.FFA,
-  name: '자유 대전',
-  blurb: '전원이 적. 고지를 가장 오래 지킨 사람이 라운드를 가져간다.',
+  name: { ko: '자유 대전', en: 'Free-for-all' },
+  blurb: {
+    ko: '전원이 적. 고지를 가장 오래 지킨 사람이 라운드를 가져간다.',
+    en: 'Everyone for themselves. Whoever holds the Hill longest takes the round.',
+  },
   spawnCount: MATCH.maxPlayers,
 
   // FFA에서는 플레이어마다 고유한 팀 번호를 준다. 그러면 "같은 팀이 아니면 적"

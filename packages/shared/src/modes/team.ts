@@ -8,8 +8,11 @@ export const TEAM_COUNT = 2;
 
 export const teamMode: GameMode = {
   id: ModeId.TEAM,
-  name: '팀전',
-  blurb: '고지를 잡고 있으면 상대 코어가 깎인다. 직접 부수러 가도 된다.',
+  name: { ko: '팀전', en: 'Teams' },
+  blurb: {
+    ko: '고지를 잡고 있으면 상대 코어가 깎인다. 직접 부수러 가도 된다.',
+    en: 'Holding the Hill drains the enemy Core. Or go smash it yourself.',
+  },
   spawnCount: TEAM_COUNT,
 
   assignTeam: (w) => {

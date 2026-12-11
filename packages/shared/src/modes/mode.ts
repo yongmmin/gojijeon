@@ -6,6 +6,7 @@
  * 기존 모드를 건드리지 않게 만드는 유일한 방법이다.
  */
 import type { ModeId, TeamId, World } from '../types.js';
+import type { LocalText } from '../text.js';
 
 export interface RoundOutcome {
   /** null이면 무승부(시간 초과 등). */
@@ -14,8 +15,8 @@ export interface RoundOutcome {
 
 export interface GameMode {
   readonly id: ModeId;
-  readonly name: string;
-  readonly blurb: string;
+  readonly name: LocalText;
+  readonly blurb: LocalText;
   /** 맵에 필요한 스폰 지점 수. */
   readonly spawnCount: number;
 

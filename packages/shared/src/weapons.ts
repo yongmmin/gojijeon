@@ -13,6 +13,7 @@
  * dropWeight에서 자동으로 만들어지므로, 새 무기는 넣는 즉시 땅에서 나온다.
  */
 import { TICK_HZ, TILE, secs } from './config/balance.js';
+import type { LocalText } from './text.js';
 
 export const WeaponId = {
   PICKAXE: 'pickaxe',
@@ -49,7 +50,7 @@ export interface ExplosionSpec {
 
 export interface WeaponDef {
   readonly id: WeaponId;
-  readonly name: string;
+  readonly name: LocalText;
   readonly kind: WeaponKind;
   /**
    * 굴착 드랍 가중치. 0이면 땅에서 나오지 않는다.
@@ -82,7 +83,7 @@ export interface WeaponDef {
   readonly consumable: boolean;
   /** 바닥에 떨어졌을 때 / HUD에서 쓰는 색. */
   readonly color: string;
-  readonly blurb: string;
+  readonly blurb: LocalText;
 }
 
 const base = {
@@ -107,8 +108,11 @@ const def = (d: Partial<WeaponDef> & Pick<WeaponDef, 'id' | 'name' | 'kind' | 'c
 
 export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
   [WeaponId.PICKAXE]: def({
-    id: WeaponId.PICKAXE, name: '곡괭이', kind: 'melee', color: '#9ca3af',
-    blurb: '기본 지급. 땅을 파는 유일한 제대로 된 도구지만, 싸움에서는 가장 약하다.',
+    id: WeaponId.PICKAXE, name: { ko: '곡괭이', en: 'Pickaxe' }, kind: 'melee', color: '#9ca3af',
+    blurb: {
+      ko: '기본 지급. 땅을 파는 유일한 제대로 된 도구지만, 싸움에서는 가장 약하다.',
+      en: 'Starter gear. The only real digging tool, and the weakest in a fight.',
+    },
     // 5였다. 스무 번을 때려야 사람이 죽었고, 한 대에 체력의 5%라 화면에서는
     // 아무 일도 안 일어나는 것처럼 보였다 — 플레이테스터가 "때리는 게 없냐"고
     // 물었다. 여전히 제일 약한 무기여야 하지만, 맞았다는 건 보여야 한다.
@@ -117,16 +121,22 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
     miningPower: 10, buildPower: 2,
   }),
   [WeaponId.DAGGER]: def({
-    id: WeaponId.DAGGER, name: '단검', kind: 'melee', color: '#f87171',
-    blurb: '짧고 빠르다. 붙으면 이기지만 거리를 벌리면 아무것도 못 한다. 흔했었지만 이제는 아니다.',
+    id: WeaponId.DAGGER, name: { ko: '단검', en: 'Dagger' }, kind: 'melee', color: '#f87171',
+    blurb: {
+      ko: '짧고 빠르다. 붙으면 이기지만 거리를 벌리면 아무것도 못 한다. 흔했었지만 이제는 아니다.',
+      en: 'Short and fast. Deadly up close, helpless at range. Rarer than it used to be.',
+    },
     dropWeight: 15, rarity: 'common',
     damage: 16, range: TILE * 1.1, halfArc: Math.PI / 4,
     windupTicks: secs(0.08), recoverTicks: secs(0.22),
     speedMultiplier: 1.15,
   }),
   [WeaponId.SHURIKEN]: def({
-    id: WeaponId.SHURIKEN, name: '표창', kind: 'ranged', color: '#2dd4bf',
-    blurb: '작게 자주 맞힌다. 활만큼 멀리 못 가지만 훨씬 빠르고, 붙어도 쏠 수 있다.',
+    id: WeaponId.SHURIKEN, name: { ko: '표창', en: 'Shuriken' }, kind: 'ranged', color: '#2dd4bf',
+    blurb: {
+      ko: '작게 자주 맞힌다. 활만큼 멀리 못 가지만 훨씬 빠르고, 붙어도 쏠 수 있다.',
+      en: 'Small, rapid hits. Less range than the Bow, but much faster, and it works up close.',
+    },
     dropWeight: 16, rarity: 'common',
     // 활(12칸)과 근접(1~2칸) 사이를 메운다. 중거리에서 견제하는 자리.
     range: TILE * 7,
@@ -135,16 +145,22 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
     projectile: { speed: 620, radius: 3, damage: 9, lifetimeTicks: secs(0.6), tileDamage: 2 },
   }),
   [WeaponId.SPEAR]: def({
-    id: WeaponId.SPEAR, name: '창', kind: 'melee', color: '#fbbf24',
-    blurb: '근접 중 가장 길다. 선딜이 길어 헛치면 그대로 얻어맞는다.',
+    id: WeaponId.SPEAR, name: { ko: '창', en: 'Spear' }, kind: 'melee', color: '#fbbf24',
+    blurb: {
+      ko: '근접 중 가장 길다. 선딜이 길어 헛치면 그대로 얻어맞는다.',
+      en: 'Longest melee reach. Slow windup: miss and you eat the counter.',
+    },
     dropWeight: 13, rarity: 'uncommon',
     damage: 30, range: TILE * 2.3, halfArc: Math.PI / 9,
     windupTicks: secs(0.3), recoverTicks: secs(0.5),
     speedMultiplier: 0.95,
   }),
   [WeaponId.BOW]: def({
-    id: WeaponId.BOW, name: '활', kind: 'ranged', color: '#a3e635',
-    blurb: '통로 끝에서 일방적으로 때린다. 붙히면 무력하다.',
+    id: WeaponId.BOW, name: { ko: '활', en: 'Bow' }, kind: 'ranged', color: '#a3e635',
+    blurb: {
+      ko: '통로 끝에서 일방적으로 때린다. 붙히면 무력하다.',
+      en: 'Rules long tunnels. Helpless once they close in.',
+    },
     dropWeight: 11, rarity: 'uncommon',
     range: TILE * 12,
     windupTicks: secs(0.35), recoverTicks: secs(0.45),
@@ -157,8 +173,11 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
     projectile: { speed: 560, radius: 4, damage: 20, lifetimeTicks: secs(1.4), tileDamage: 3 },
   }),
   [WeaponId.SHIELD]: def({
-    id: WeaponId.SHIELD, name: '방패', kind: 'shield', color: '#60a5fa',
-    blurb: '공격이 없다. 대신 정면을 거의 무효화한다. 좁은 통로를 혼자 막는 역할.',
+    id: WeaponId.SHIELD, name: { ko: '방패', en: 'Shield' }, kind: 'shield', color: '#60a5fa',
+    blurb: {
+      ko: '공격이 없다. 대신 정면을 거의 무효화한다. 좁은 통로를 혼자 막는 역할.',
+      en: 'No real attack. Blocks almost everything from the front. Holds a narrow tunnel alone.',
+    },
     dropWeight: 10, rarity: 'uncommon',
     damage: 4, range: TILE * 1.0,
     windupTicks: secs(0.1), recoverTicks: secs(0.7),
@@ -166,8 +185,11 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
     block: { reduction: 0.8, halfArc: Math.PI / 2.4 },
   }),
   [WeaponId.HAMMER]: def({
-    id: WeaponId.HAMMER, name: '망치', kind: 'melee', color: '#c084fc',
-    blurb: '짓고 부순다. 전투력은 낮지만 이게 없으면 기지가 없다.',
+    id: WeaponId.HAMMER, name: { ko: '망치', en: 'Hammer' }, kind: 'melee', color: '#c084fc',
+    blurb: {
+      ko: '짓고 부순다. 전투력은 낮지만 이게 없으면 기지가 없다.',
+      en: 'Builds and breaks. Weak in a fight, but no Hammer, no base.',
+    },
     dropWeight: 15, rarity: 'common',
     // 곡괭이를 올린 만큼 같이 올린다. 도구가 기본 지급품보다 약하면
     // 망치를 드는 이유가 건설밖에 안 남는다.
@@ -177,8 +199,11 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
     miningPower: 11, buildPower: 10,
   }),
   [WeaponId.BOMB]: def({
-    id: WeaponId.BOMB, name: '폭탄', kind: 'throwable', color: '#fb923c',
-    blurb: '벽을 통째로 지운다. 한 번 쓰면 사라지고, 던진 뒤 당신은 맨손이다.',
+    id: WeaponId.BOMB, name: { ko: '폭탄', en: 'Bomb' }, kind: 'throwable', color: '#fb923c',
+    blurb: {
+      ko: '벽을 통째로 지운다. 한 번 쓰면 사라지고, 던진 뒤 당신은 맨손이다.',
+      en: 'Erases walls. Single use: after the throw, you\'re empty-handed.',
+    },
     dropWeight: 21, rarity: 'common',
     range: TILE * 6,
     windupTicks: secs(0.3), recoverTicks: secs(0.6),

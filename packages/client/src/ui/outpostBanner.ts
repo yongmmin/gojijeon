@@ -10,6 +10,7 @@ import { teamColor } from '../render/colors';
 import { teamLabel } from '../render/teamLabel';
 import { OUTPOST_VIS } from '../render/visualConfig';
 import { clear, el, setShown, setText } from './dom';
+import { t } from '../i18n';
 
 // 점령 시간은 밸런스 값이다 — 숫자를 여기 적어 두면 balance.ts를 고칠 때마다 거짓말이 된다.
 const CAPTURE_SECONDS = Math.round(OUTPOST.captureTicks / TICK_HZ);
@@ -41,28 +42,28 @@ export class OutpostBanner {
     if (!outpost) return;
 
     const owner = outpost.owner;
-    setText(this.titleNode, owner === null ? '고지 — 중립' : `고지 — ${teamLabel(world, owner)} 점령`);
+    setText(this.titleNode, owner === null ? t('hill.neutral') : t('hill.owned', { team: teamLabel(world, owner) }));
     this.titleNode.style.color = owner === null ? OUTPOST_VIS.neutral : teamColor(owner);
 
     const pct = Math.round(Math.min(1, Math.max(0, outpost.progress)) * 100);
     const capturing = outpost.capturing;
     // 준비 중에는 중앙이 봉쇄되어 있어 게이지가 절대 움직이지 않는다. 그걸 먼저 말한다.
     if (world.snapshot?.phase === Phase.PREP) {
-      setText(this.stateNode, '준비 중 — 중앙이 봉쇄되어 아직 점령할 수 없다');
+      setText(this.stateNode, t('hill.sealed'));
       this.stateNode.style.color = '';
       this.barFill.style.width = '0%';
       setShown(this.holdNode, false);
       return;
     }
     if (outpost.contested) {
-      setText(this.stateNode, `경합 중 — 점령이 멈췄다 (${pct}%)`);
+      setText(this.stateNode, t('hill.contested', { pct }));
       this.stateNode.style.color = OUTPOST_VIS.contest;
     } else if (capturing !== null) {
-      setText(this.stateNode, `${teamLabel(world, capturing)} 점령 중 ${pct}%`);
+      setText(this.stateNode, t('hill.capturing', { team: teamLabel(world, capturing), pct }));
       this.stateNode.style.color = teamColor(capturing);
     } else {
       // 규칙 설명은 따로 두지 않고 여기서 한다 — 고지가 비어 있을 때가 그 규칙이 필요한 순간이다.
-      setText(this.stateNode, pct > 0 ? `진행 ${pct}% (되돌아가는 중)` : `비어 있다 — 혼자 ${CAPTURE_SECONDS}초 서 있으면 점령`);
+      setText(this.stateNode, pct > 0 ? t('hill.decaying', { pct }) : t('hill.empty', { sec: CAPTURE_SECONDS }));
       this.stateNode.style.color = '';
     }
 

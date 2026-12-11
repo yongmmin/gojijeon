@@ -20,22 +20,30 @@ export type PlayerAction =
   | { type: 'drop' }
   | { type: 'pickup' };
 
-export interface ActionResult { ok: boolean; reason?: string }
-const fail = (reason: string): ActionResult => ({ ok: false, reason });
+/**
+ * 행동이 거부된 이유. 문장이 아니라 코드다 — 서버는 보는 사람의 언어를 모르므로
+ * 사람에게 보일 문장은 클라가 이 코드로 사전을 찾아 만든다.
+ */
+export type ActionFail =
+  | 'outOfMap' | 'notEmpty' | 'tooFar' | 'occupied'
+  | 'dead' | 'noHammer' | 'noResources' | 'nothingToDrop' | 'nothingToPickup';
+
+export interface ActionResult { ok: boolean; reason?: ActionFail }
+const fail = (reason: ActionFail): ActionResult => ({ ok: false, reason });
 const OK: ActionResult = { ok: true };
 
 // ── 건설 ─────────────────────────────────────────────────────────────────────
 
 export const canBuildAt = (w: World, p: Player, tx: number, ty: number): ActionResult => {
-  if (!inBounds(tx, ty)) return fail('맵 밖');
-  if (getTile(w, tx, ty) !== Tile.EMPTY) return fail('빈 칸이 아님');
+  if (!inBounds(tx, ty)) return fail('outOfMap');
+  if (getTile(w, tx, ty) !== Tile.EMPTY) return fail('notEmpty');
   const cx = tileCenter(tx), cy = tileCenter(ty);
-  if (dist2(p.x, p.y, cx, cy) > BUILDING.range ** 2) return fail('너무 멈');
+  if (dist2(p.x, p.y, cx, cy) > BUILDING.range ** 2) return fail('tooFar');
   // 누군가 서 있는 칸에는 못 짓는다. 벽으로 사람을 가두는 짓을 막는다.
   for (const other of w.players.values()) {
     if (!other.alive) continue;
     const half = TILE / 2 + PLAYER.radius;
-    if (Math.abs(other.x - cx) < half && Math.abs(other.y - cy) < half) return fail('누가 서 있음');
+    if (Math.abs(other.x - cx) < half && Math.abs(other.y - cy) < half) return fail('occupied');
   }
   return OK;
 };
@@ -43,15 +51,15 @@ export const canBuildAt = (w: World, p: Player, tx: number, ty: number): ActionR
 export const build = (
   w: World, p: Player, tx: number, ty: number, type: StructureId,
 ): ActionResult => {
-  if (!p.alive) return fail('죽어 있음');
+  if (!p.alive) return fail('dead');
   const def = p.weapon ? weaponDef(p.weapon) : null;
-  if (!def || def.buildPower <= 0) return fail('망치가 없음');
+  if (!def || def.buildPower <= 0) return fail('noHammer');
 
   const placeable = canBuildAt(w, p, tx, ty);
   if (!placeable.ok) return placeable;
 
   const sdef = STRUCTURES[type];
-  if (p.res.ore < sdef.cost.ore || p.res.shard < sdef.cost.shard) return fail('자원 부족');
+  if (p.res.ore < sdef.cost.ore || p.res.shard < sdef.cost.shard) return fail('noResources');
 
   p.res.ore -= sdef.cost.ore;
   p.res.shard -= sdef.cost.shard;
@@ -72,7 +80,7 @@ export const build = (
 // ── 버리기 / 줍기 ────────────────────────────────────────────────────────────
 
 export const dropHeld = (w: World, p: Player): ActionResult => {
-  if (!p.alive || !p.weapon) return fail('버릴 게 없음');
+  if (!p.alive || !p.weapon) return fail('nothingToDrop');
   dropWeapon(w, p.x, p.y, p.weapon);
   p.weapon = null;
   p.swingHitTick = 0;
@@ -81,7 +89,7 @@ export const dropHeld = (w: World, p: Player): ActionResult => {
 
 /** 가장 가까운 무기 드롭을 집는다. 들고 있던 것은 그 자리에 떨어진다. */
 export const pickup = (w: World, p: Player): ActionResult => {
-  if (!p.alive) return fail('죽어 있음');
+  if (!p.alive) return fail('dead');
   let best = -1;
   let bestD = (PLAYER.pickupRadius * 1.6) ** 2;
   for (let i = 0; i < w.drops.length; i++) {
@@ -90,7 +98,7 @@ export const pickup = (w: World, p: Player): ActionResult => {
     const dd = dist2(p.x, p.y, d.x, d.y);
     if (dd < bestD) { bestD = dd; best = i; }
   }
-  if (best < 0) return fail('주울 게 없음');
+  if (best < 0) return fail('nothingToPickup');
 
   const drop = w.drops[best];
   w.drops.splice(best, 1);

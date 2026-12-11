@@ -9,6 +9,7 @@
  * 일부러 "싸워야만 닿는" 문턱을 하나 둔 것이다.
  */
 import { TILE, secs } from './config/balance.js';
+import type { LocalText } from './text.js';
 
 export const StructureId = {
   WALL: 'wall',
@@ -21,7 +22,7 @@ export type StructureId = (typeof StructureId)[keyof typeof StructureId];
 
 export interface StructureDef {
   readonly id: StructureId;
-  readonly name: string;
+  readonly name: LocalText;
   readonly cost: { readonly ore: number; readonly shard: number };
   readonly hp: number;
   /** 적에게 막히는가. 문은 아군만 통과시키므로 여기서는 true, 통행 판정에서 팀을 본다. */
@@ -40,7 +41,7 @@ export interface StructureDef {
     readonly projectileSpeed: number;
   } | null;
   readonly color: string;
-  readonly blurb: string;
+  readonly blurb: LocalText;
 }
 
 const base = {
@@ -58,30 +59,42 @@ const def = (
 
 export const STRUCTURES: Readonly<Record<StructureId, StructureDef>> = {
   [StructureId.WALL]: def({
-    id: StructureId.WALL, name: '벽', cost: { ore: 10, shard: 0 }, hp: 60,
+    id: StructureId.WALL, name: { ko: '벽', en: 'Wall' }, cost: { ore: 10, shard: 0 }, hp: 60,
     color: '#8d99ae',
-    blurb: '통로를 막는다. 가장 싸고 가장 많이 쓴다.',
+    blurb: {
+      ko: '통로를 막는다. 가장 싸고 가장 많이 쓴다.',
+      en: 'Blocks a path. Cheapest and most used.',
+    },
   }),
   [StructureId.DOOR]: def({
-    id: StructureId.DOOR, name: '문', cost: { ore: 15, shard: 0 }, hp: 45,
+    id: StructureId.DOOR, name: { ko: '문', en: 'Door' }, cost: { ore: 15, shard: 0 }, hp: 45,
     friendlyPassable: true, opaque: false,
     color: '#b08968',
-    blurb: '아군만 통과한다. 기지 입구에 꼭 하나는 필요하다.',
+    blurb: {
+      ko: '아군만 통과한다. 기지 입구에 꼭 하나는 필요하다.',
+      en: 'Only allies pass. Every base entrance needs one.',
+    },
   }),
   [StructureId.CAMPFIRE]: def({
-    id: StructureId.CAMPFIRE, name: '화톳불', cost: { ore: 30, shard: 0 }, hp: 40,
+    id: StructureId.CAMPFIRE, name: { ko: '화톳불', en: 'Campfire' }, cost: { ore: 30, shard: 0 }, hp: 40,
     solid: false, opaque: false,
     intervalTicks: secs(1),
     heal: { radius: TILE * 3, amount: 6 },
     color: '#f97316',
-    blurb: '주변 아군을 천천히 회복시킨다. 전선 유지의 핵심.',
+    blurb: {
+      ko: '주변 아군을 천천히 회복시킨다. 전선 유지의 핵심.',
+      en: 'Slowly heals nearby allies. Key to holding a front.',
+    },
   }),
   [StructureId.TURRET]: def({
-    id: StructureId.TURRET, name: '포탑', cost: { ore: 120, shard: 3 }, hp: 220,
+    id: StructureId.TURRET, name: { ko: '포탑', en: 'Turret' }, cost: { ore: 120, shard: 3 }, hp: 220,
     intervalTicks: secs(0.9),
     turret: { range: TILE * 9, damage: 22, projectileSpeed: 560 },
     color: '#ef4444',
-    blurb: '한 판에 하나 세울까 말까 한 물건. 조각이 들어가므로 죽이거나 중앙을 먹어야 손에 넣는다.',
+    blurb: {
+      ko: '한 판에 하나 세울까 말까 한 물건. 조각이 들어가므로 죽이거나 중앙을 먹어야 손에 넣는다.',
+      en: 'Maybe one per match. Costs Core shards, which come from kills or the Hill.',
+    },
   }),
 };
 

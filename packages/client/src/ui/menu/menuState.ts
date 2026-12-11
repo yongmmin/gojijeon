@@ -17,6 +17,8 @@ export const BOTS_DEFAULT = 3;
 export class MenuState {
   step: MenuStep = 'name';
   name = '';
+  /** 미리 채워 준 이름. 언어를 바꿀 때 이걸 저장해 버리면 '광부1234'가 영어 화면에 남는다. */
+  defaultName = '';
   mode: ModeId = ModeId.FFA;
   bots = BOTS_DEFAULT;
   code = '';
@@ -93,6 +95,7 @@ export const bootMenu = (defaultName: string): MenuBoot => {
   const state = new MenuState();
   // 이름 칸을 비워 두면 "이름부터 정하세요"가 첫 관문이 된다. 처음 온 사람은
   // 그 관문에서 떠난다. 그럴듯한 이름을 미리 채워 두고 바꾸고 싶은 사람만 바꾸게 한다.
+  state.defaultName = defaultName;
   state.name = loadName() ?? defaultName;
 
   const linked = codeFromUrl();
