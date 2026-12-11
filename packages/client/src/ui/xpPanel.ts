@@ -17,8 +17,8 @@ import { el, setShown, setText } from './dom';
 const FILL_MS_MIN = 700;
 const FILL_MS_MAX = 2200;
 const FILL_MS_PER_XP = 5;
-/** 해금 카드의 외형 크기. 메뉴(3)보다 크게 — 보상의 순간이다. */
-const UNLOCK_SCALE = 4;
+/** 해금 카드의 외형 크기. 메뉴와 같은 3 — 4로 키웠더니 907×510에서 카드가 결과 창 밖으로 밀려났다. */
+const UNLOCK_SCALE = 3;
 
 export class XpPanel {
   readonly root = el('div', { class: 'xp-panel hidden' });

@@ -201,7 +201,8 @@
         display: inline-block; font-weight: 800; font-size: 12px; line-height: 18px; padding: 0 6px;
         color: #2a1600; background: linear-gradient(#ffd25e, #f2a51f); border-radius: 4px; white-space: nowrap;
       }
-      .xp-bar { flex: 1; height: 10px; }
+      .xp-bar { flex: none; height: 10px; }
+      .xp-line .xp-bar { flex: 1; }
       /* 막대는 JS가 매 프레임 직접 채운다. 기본 .bar의 전환이 끼면 레벨 경계에서 거꾸로 줄어드는 게 보인다. */
       .xp-bar > i { background: linear-gradient(90deg, #4fd1c5, #a3e635); transition: none; }
       .xp-panel { width: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -209,16 +210,18 @@
       .xp-row b { color: var(--ok); }
       .xp-line { display: flex; align-items: center; gap: 10px; position: relative; }
       .xp-gain { font-weight: 800; font-size: 16px; color: var(--ok); white-space: nowrap; }
+      /* 막대 위에 겹쳐 터졌다가 사라진다. 내역 줄 위에 두면 그 줄을 가린 채 남는다. */
       .lvup {
-        position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0;
         font-size: 24px; font-weight: 900; color: #fbbf24; white-space: nowrap; pointer-events: none;
         text-shadow: 0 0 14px rgba(251,191,36,.7), 0 2px 0 #000;
       }
-      .lvup.pop { animation: lvup-pop .7s ease-out; }
+      .lvup.pop { animation: lvup-pop 1.4s ease-out forwards; }
       @keyframes lvup-pop {
-        0% { transform: translateX(-50%) scale(.4); opacity: 0; }
-        40% { transform: translateX(-50%) scale(1.35); opacity: 1; }
-        100% { transform: translateX(-50%) scale(1); }
+        0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
+        20% { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
+        70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
       }
       .unlocks { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
       .unlocks:empty { display: none; }
@@ -230,6 +233,16 @@
       @keyframes unlock-in { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
       .unlock-card canvas { image-rendering: pixelated; display: block; }
       .unlock-title { color: #fbbf24; font-weight: 800; }
+      /* 포털 기본 창(907×510)에서 순위표 + 정산 + 해금 카드가 스크롤 없이 들어오게 여백과 제목만 줄인다. */
+      @media (max-height: 520px) {
+        .result-card { padding: 14px 26px; gap: 8px; }
+        .result-title { font-size: 36px; }
+        .result-reason { font-size: 15px; }
+        table.standings.full { font-size: 15px; }
+        table.standings.full td { padding: 5px 14px; }
+        table.standings.full th { padding: 2px 14px 5px; }
+        .xp-rows { font-size: 12px; }
+      }
       /* 잠긴 외형: 실루엣만. 무엇인지는 보이되 아직 내 것이 아니라는 게 읽혀야 한다. */
       .skin-picker.locked canvas { filter: brightness(.2) grayscale(1); }
       .skin-picker.locked .skin-name { color: #fbbf24; }
