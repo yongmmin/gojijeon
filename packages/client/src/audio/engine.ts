@@ -12,6 +12,7 @@ import { RECIPES } from './recipes.js';
 import { VoiceGate, type Placed } from './mix.js';
 import { MUTE_KEY, SOUND } from './soundConfig.js';
 import { makeNoise, schedule } from './synth.js';
+import { Music, type MusicLevel } from './music.js';
 
 /** 프라이빗 모드나 스토리지 차단 환경에서는 접근 자체가 throw 한다. net/session.ts와 같은 이유. */
 const loadMuted = (): boolean => {
@@ -51,6 +52,9 @@ export class AudioEngine {
    */
   private portalMute = false;
   private attached = false;
+  private music: Music | null = null;
+  /** 컨텍스트가 생기기 전에 정해진 음악 세기. 첫 입력에서 그대로 튼다. */
+  private musicLevel: MusicLevel = 'off';
 
   get isMuted(): boolean {
     return this.muted;
@@ -92,6 +96,12 @@ export class AudioEngine {
     void this.ctx?.resume().catch(() => undefined);
   }
 
+  /** 장면에 맞는 음악 세기. 매 프레임 불러도 된다(같은 값이면 아무것도 안 한다). */
+  setMusic(level: MusicLevel): void {
+    this.musicLevel = level;
+    this.music?.set(level);
+  }
+
   play(p: Placed): void {
     const { ctx, master, noise } = this;
     if (!ctx || !master || !noise || this.muted || this.adHold || this.portalMute || ctx.state !== 'running') return;
@@ -120,6 +130,8 @@ export class AudioEngine {
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
       this.noise = makeNoise(this.ctx);
+      this.music = new Music(this.ctx, this.master, this.noise);
+      this.music.set(this.musicLevel);
       this.applyVolume();
     }
     if (this.ctx.state !== 'running' && !this.adHold) void this.ctx.resume().catch(() => undefined);

@@ -134,6 +134,7 @@ let lastPhase: Phase | null = null;
 const syncPlatform = (): void => {
   const phase = sceneKind === 'game' ? (world.snapshot?.phase ?? null) : null;
   platform.setPlaying(!conn.isPaused && (phase === Phase.PREP || phase === Phase.COMBAT));
+  audio.setMusic(phase === Phase.PREP || phase === Phase.COMBAT ? 'drive' : 'calm');
   if (phase !== lastPhase && phase === Phase.ROUND_END) {
     // 소리는 광고가 실제로 시작될 때만 끈다(포털 요구). 광고가 안 나오면 끌 일도 없다.
     // 혼자 하기라면 광고 동안 판도 멈춘다 — 라운드 사이 정산 시간보다 광고가 길 수 있다.
