@@ -5,7 +5,7 @@
  * 배경은 캔버스에 아주 느리게 움직이는 지층 무늬만 깐다.
  */
 import { ModeId } from '@gojijeon/shared';
-import { saveLang, saveName } from '../net/session';
+import { saveLang, saveName, saveSkin } from '../net/session';
 import { BOTS_DEFAULT } from '../ui/menu/menuState';
 import { MenuView } from '../ui/menu/menuView';
 import type { MenuState } from '../ui/menu/menuState';
@@ -70,6 +70,7 @@ export class MenuScene implements Scene {
       mode: world.room ? world.room.mode : this.state.mode,
       bots: world.room ? world.room.bots : this.state.bots,
       difficulty: this.state.difficulty,
+      skin: this.state.skin,
       code: this.state.code,
       notice: this.state.notice,
       pending: this.state.pending,
@@ -116,6 +117,10 @@ export class MenuScene implements Scene {
         else st.bots = count;
       },
       onDifficulty: (d) => { st.difficulty = d; },
+      onSkin: (skin) => {
+        st.skin = skin;
+        saveSkin(skin);
+      },
       onCodeChange: (code) => st.setCode(code),
       onCreate: (single) => create(single),
       onQuickPlay: () => {

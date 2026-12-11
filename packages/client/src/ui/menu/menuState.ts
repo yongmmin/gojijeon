@@ -5,7 +5,7 @@
  * 여기에는 통신이 없다 — 어느 단계에 있고 무엇을 고르는 중인지만 기억한다.
  */
 import { MATCH, ModeId, type BotDifficulty, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
-import { loadName, loadRoomCode } from '../../net/session';
+import { loadName, loadRoomCode, loadSkin } from '../../net/session';
 import { platform } from '../../platform';
 import { STEP_BACK, type MenuStep } from './menuTypes';
 
@@ -22,6 +22,7 @@ export class MenuState {
   mode: ModeId = ModeId.FFA;
   bots = BOTS_DEFAULT;
   difficulty: BotDifficulty = 'normal';
+  skin = loadSkin();
   code = '';
   notice: string | null = null;
   /** 서버 응답 대기 중. 버튼을 잠그고 "…중" 문구를 띄운다. */

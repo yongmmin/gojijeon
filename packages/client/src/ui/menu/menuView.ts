@@ -11,6 +11,7 @@ import { GAME_NAME, LANG_NAME, lang, loc, t, type Lang, type MsgKey } from '../.
 import { el, setShown, setText } from '../dom';
 import { BotStepper } from './botStepper';
 import { DifficultyPicker } from './difficultyPicker';
+import { SkinPicker } from './skinPicker';
 import { choiceCard, choiceGrid } from './choiceCard';
 import { CodeEntry } from './codeEntry';
 import { ModePicker } from './modePicker';
@@ -42,6 +43,7 @@ export class MenuView {
   private readonly createMode: ModePicker;
   private readonly singleBots: BotStepper;
   private readonly difficulty: DifficultyPicker;
+  private readonly skins: SkinPicker;
   private readonly codeEntry: CodeEntry;
   private readonly room: RoomPanel;
   /**
@@ -59,6 +61,7 @@ export class MenuView {
     this.createMode = new ModePicker(handlers.onMode);
     this.singleBots = new BotStepper(1, handlers.onBots);
     this.difficulty = new DifficultyPicker(handlers.onDifficulty);
+    this.skins = new SkinPicker(handlers.onSkin);
     this.codeEntry = new CodeEntry(handlers.onCodeChange, handlers.onJoin);
     this.room = new RoomPanel(handlers);
 
@@ -109,6 +112,7 @@ export class MenuView {
     this.createMode.update(m.mode, live);
     this.singleBots.update(m.bots, m.mode, live);
     this.difficulty.update(m.difficulty, live);
+    this.skins.update(m.skin, live);
     this.codeEntry.update(m.code, live);
     if (m.step === 'room') this.room.update(m);
 
@@ -155,7 +159,7 @@ export class MenuView {
     return this.step(t('menu.playTitle'), null, [
       quick,
       el('div', { class: 'lead', text: t('menu.nameLead') }),
-      this.nameInput,
+      el('div', { class: 'name-row' }, [this.skins.root, this.nameInput]),
       choiceGrid([single, multi]),
     ]);
   }

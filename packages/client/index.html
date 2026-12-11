@@ -217,6 +217,14 @@
       .menu-card .row { display: flex; gap: 12px; align-items: center; }
       .menu-card .row.center { justify-content: center; }
       /* 순서가 있는 몇 개 중 하나(난이도). 고른 칸은 카드와 같은 강조색 테두리. */
+      /* 이름 칸 왼쪽에 외형 고르기. 이름과 얼굴은 같은 질문("남에게 나는 어떻게 보이나")이다. */
+      .name-row { display: flex; gap: 12px; align-items: center; }
+      .name-row .name-input { flex: 1; }
+      .skin-picker { display: flex; align-items: center; gap: 4px; }
+      .menu-card .skin-picker button.skin-arrow { min-width: 32px; min-height: 40px; padding: 0 6px; font-size: 13px; }
+      .skin-face { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+      .skin-face canvas { image-rendering: pixelated; display: block; }
+      .skin-name { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
       .menu-card .segmented { gap: 6px; }
       .menu-card .segmented button { min-width: 96px; }
       .menu-card .segmented button.on { border-color: var(--accent); background: #14242a; color: #fff; }

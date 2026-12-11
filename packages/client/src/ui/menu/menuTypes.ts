@@ -30,6 +30,8 @@ export interface MenuModel {
   mode: ModeId;
   bots: number;
   difficulty: BotDifficulty;
+  /** 고른 외형 번호. */
+  skin: number;
   code: string;
   /** 거부 사유나 방 해산 안내. 단계 안에 그대로 붙는다. */
   notice: string | null;
@@ -49,6 +51,7 @@ export interface MenuHandlers {
   onMode: (mode: ModeId) => void;
   onBots: (count: number) => void;
   onDifficulty: (d: BotDifficulty) => void;
+  onSkin: (skin: number) => void;
   onCodeChange: (code: string) => void;
   onCreate: (single: boolean) => void;
   /** 설정 없이 기본값(개인전·컴퓨터 3)으로 혼자 하기. */
