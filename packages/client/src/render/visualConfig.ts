@@ -19,13 +19,10 @@ export const VIS = {
   /** 이름표 알약. */
   nameTag: { padX: 6, padY: 2, height: 16, radius: 6, gap: 14, botAlpha: 0.38 },
 
-  /** 내 캐릭터 표식(링 + 머리 위 마커). */
+  /** 내 캐릭터 표식(발밑 링 + 머리 위 마커). 마커 높이는 charAnim.overheadLayout이 정한다. */
   self: {
     ringGap: 4,
     ringWidth: 2.5,
-    markerSize: 9,
-    /** 캐릭터 반지름 바깥으로 이만큼 위에 마커 꼭짓점을 둔다. */
-    markerGap: 40,
     bobAmp: 3,
     bobPeriodMs: 1100,
   },
@@ -79,15 +76,15 @@ export const MATERIAL = {
 } as const;
 
 export const WEAPON_VIS = {
-  /** 스프라이트 래스터화 배율. 화면 확대가 없는 2D라 2배면 계단이 보이지 않는다. */
-  spriteScale: 2,
   /** 캐릭터 중심에서 손까지. 몸통 밖으로 나와야 무기가 몸에 묻히지 않는다. */
   handGap: 3,
-  /** 바닥 드롭: 뭔지 알아보되 주인공보다 커 보이면 안 된다. */
-  dropScale: 0.78,
-  dropBobPx: 2.5,
+  /**
+   * 바닥 드롭 배율. 0.5 또는 1만 쓴다 — 그 사이 값은 아트 픽셀이 들쭉날쭉한 폭으로 찍힌다.
+   * 0.5(아트 1칸 = 1px)는 1080p에서 단검이 점으로 보여 1을 골랐다.
+   */
+  dropScale: 1,
+  dropBobPx: 2,
   dropBobMs: 1700,
-  dropSpinMs: 5200,
 } as const;
 
 /**
@@ -124,10 +121,9 @@ export const SWING = {
 
 /** 구급품. 회복량·확률은 balance.ts 소관이고 여기 있는 건 생김새뿐이다. */
 export const HEALTH_VIS = {
-  case: '#f1f5f9',
   cross: '#ef4444',
-  /** 바닥에 놓였을 때 가로 길이(px). 무기보다 작지만 후광으로 눈에 띈다. */
-  sizePx: 17,
+  /** 후광 반지름(px). 상자는 작아도 후광으로 눈에 띈다. */
+  glowPx: 17,
   pulseMs: 1100,
   bobPx: 2,
   /** 화면 밖 구급품을 가리키는 범위(px)와 화면 가장자리에서 띄우는 여백. */
@@ -209,6 +205,41 @@ export const OUTPOST_VIS = {
   fieldAlpha: 0.07,
   /** 미니맵 위 고지 표식 한 변(px). */
   minimapMark: 7,
+} as const;
+
+/**
+ * 도트의 기준. 타일 16 아트픽셀 = 월드 32px(TILE). 아트 픽셀 하나를 월드 2px로 그린다.
+ * 이 값을 바꾸면 모든 도트가 같은 비율로 커진다 — 그림마다 크기를 따로 적지 않는다.
+ */
+export const PIXEL = { scale: 2 } as const;
+
+/** 캐릭터. 히트박스(balance.ts의 PLAYER.radius)는 여기서 절대 정하지 않는다. */
+export const CHAR_VIS = {
+  /**
+   * 발바닥이 히트박스 중심에서 아래로 몇 px인가.
+   * 히트박스 원이 다리·몸통을 덮고 그림자가 발밑에 오도록 잡았다. 0으로 두면(발 = 중심)
+   * 원의 아래 절반이 빈 바닥이 되어 "발밑을 스쳤는데 맞았다"가 생긴다.
+   */
+  footY: 9,
+  /** 발밑 그림자 세로 반지름. 가로는 히트박스 반지름 — 그림자가 곧 맞는 범위다. */
+  shadowRy: 4.5,
+  /** 걷기 한 박자(ms). 네 박자가 한 걸음 주기다. */
+  stepMs: 115,
+  /** 숨 주기와 그중 머리가 내려와 있는 비율. */
+  breathMs: 1500,
+  breathHold: 0.38,
+  /** 이 속도(px/s)를 넘으면 걷는다. 보간 떨림(수 px/s)보다 확실히 커야 한다. */
+  walkSpeedMin: 30,
+  speedSmoothMs: 70,
+  /** cos(aim)이 이 안쪽이면(거의 위·아래) 좌우를 뒤집지 않는다. */
+  faceDeadZone: 0.2,
+  /** 부활 등장 길이와 떨어지는 높이. */
+  spawnMs: 340,
+  spawnDropPx: 30,
+  /** 스프라이트·체력바·이름표·표식 사이 간격. */
+  overheadGap: 3,
+  /** 접속이 끊긴 사람. */
+  disconnectedAlpha: 0.45,
 } as const;
 
 /** 팀 색. 팀 번호를 인덱스로 돌려 쓴다 — 팀 수가 늘어도 코드를 고칠 필요가 없다. */
