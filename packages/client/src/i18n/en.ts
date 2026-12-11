@@ -97,6 +97,7 @@ export const en: Record<keyof typeof ko, string> = {
   'hud.lag': 'Lag {ms}ms',
   'hud.round': 'Round {n}   {score}',
   'hud.unarmed': 'Unarmed',
+  'hud.speed': 'Speed {pct}',
   'hud.outsideZone': 'Out of zone! −{dps} HP/s',
   'hud.zone': 'Zone: {n} tiles',
   'hud.zoneShrinking': 'Zone: {n} tiles · shrinking',

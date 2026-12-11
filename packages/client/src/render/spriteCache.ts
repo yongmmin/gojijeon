@@ -69,6 +69,11 @@ export interface DrawOpts {
   alpha?: number;
   /** 좌우 반전. 회전 전에 적용되므로 "왼쪽을 보는 그림"을 따로 굽지 않아도 된다. */
   flipX?: boolean;
+  /**
+   * 위아래 반전(회전 뒤 그림 축 기준). 왼쪽을 겨눈 무기를 180° 돌리면 날이 아래로
+   * 뒤집힌다 — 그때 축을 따라 한 번 뒤집어 날이 위를 보게 한다.
+   */
+  flipY?: boolean;
 }
 
 /** 기준점을 (x, y)에 두고 `angle`만큼 돌려 그린다. */
@@ -82,7 +87,7 @@ export const drawSprite = (
 ): void => {
   const k = opts.scale ?? 1;
   // 회전도 반전도 없으면 save/restore 없이 바로 찍는다 — 타일·드롭처럼 수가 많은 쪽이 대부분 여기다.
-  if (angle === 0 && !opts.flipX && opts.alpha === undefined) {
+  if (angle === 0 && !opts.flipX && !opts.flipY && opts.alpha === undefined) {
     ctx.drawImage(sp.image, Math.round(x - sp.gx * k), Math.round(y - sp.gy * k), sp.w * k, sp.h * k);
     return;
   }
@@ -91,6 +96,7 @@ export const drawSprite = (
   ctx.translate(Math.round(x), Math.round(y));
   ctx.rotate(angle);
   if (opts.flipX) ctx.scale(-1, 1);
+  if (opts.flipY) ctx.scale(1, -1);
   ctx.drawImage(sp.image, -sp.gx * k, -sp.gy * k, sp.w * k, sp.h * k);
   ctx.restore();
 };

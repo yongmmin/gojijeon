@@ -98,6 +98,7 @@ export const ko = {
   'hud.lag': '지연 {ms}ms',
   'hud.round': '라운드 {n}   {score}',
   'hud.unarmed': '맨손',
+  'hud.speed': '이동 {pct}',
   'hud.outsideZone': '구역 밖 — 초당 {dps} 피해',
   'hud.zone': '구역 반경 {n}칸',
   'hud.zoneShrinking': '구역 반경 {n}칸 · 좁아지는 중',

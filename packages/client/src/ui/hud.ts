@@ -5,7 +5,7 @@
  * 접속자 목록을 그 아래로 내린다.
  */
 import {
-  OUTPOST, PLAYER, Phase, TICK_HZ, TICK_MS, TILE, TILES, Tile, WEAPONS, ZONE,
+  OUTPOST, PLAYER, Phase, weaponSpeedFactor, TICK_HZ, TICK_MS, TILE, TILES, Tile, WEAPONS, ZONE,
   type NetPlayer, type Snapshot,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
@@ -66,6 +66,8 @@ export class Hud {
   private readonly scoreNode = el('div', { class: 'muted' });
   private readonly zoneNode = el('div', { class: 'muted mono' });
   private readonly weaponNode = el('div');
+  /** 이동 속도 배수. 무기마다 다르다는 것이 숫자로 보여야 고를 때 계산에 들어간다. */
+  private readonly speedNode = el('span', { class: 'mono hud-speed' });
   private readonly weaponIcon = weaponIcon(22);
   private readonly outpost = new OutpostBanner();
   private readonly hpFill = el('i');
@@ -142,6 +144,10 @@ export class Hud {
 
     const def = me && me.weapon ? WEAPONS[me.weapon] : null;
     setText(this.weaponNode, def ? loc(def.name) : t('hud.unarmed'));
+    const pct = Math.round((weaponSpeedFactor(me ? me.weapon : null) - 1) * 100);
+    setShown(this.speedNode, pct !== 0);
+    setText(this.speedNode, t('hud.speed', { pct: pct > 0 ? `+${pct}%` : `${pct}%` }));
+    this.speedNode.classList.toggle('slow', pct < 0);
     this.weaponIcon.set(def ? def.id : null, def ? def.color : null);
     const hp = me ? Math.max(0, me.hp) : 0;
     this.hpFill.style.width = `${(hp / PLAYER.maxHp) * 100}%`;
@@ -216,7 +222,7 @@ export class Hud {
   /** 무기·체력. 터치에서는 CSS가 좌상단 아래로 올린다 — 왼쪽 아래는 조이스틱 자리다. */
   private buildBottomLeft(): HTMLElement {
     return el('div', { class: 'panel corner bl hud-self' }, [
-      el('div', { class: 'chips' }, [this.weaponIcon.node, this.weaponNode]),
+      el('div', { class: 'chips' }, [this.weaponIcon.node, this.weaponNode, this.speedNode]),
       el('div', { class: 'bar hp-bar' }, [this.hpFill]),
       this.hpText,
     ]);

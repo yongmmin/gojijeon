@@ -161,6 +161,7 @@ export class GameScene implements Scene {
     this.wasShrinking = shrinking;
     this.effects.ingest(events, world);
     this.hits.ingest(events, this.nowMs);
+    this.anim.ingest(events, this.nowMs);
     this.sfx.update(events, world, this.cam.x, this.cam.y);
     this.effects.update(dtMs);
 

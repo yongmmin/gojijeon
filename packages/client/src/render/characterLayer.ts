@@ -57,11 +57,18 @@ export const drawCharacterBody = (
   style: CharacterStyle,
 ): void => {
   const col = teamColor(p.team);
-  const { moving, left } = motion.observe(p.id, pose.x, pose.y, pose.aim, style.nowMs);
+  const { moving, left, stride } = motion.observe(p.id, pose.x, pose.y, pose.aim, style.nowMs);
   // 위상을 id로 어긋낸다. 안 그러면 봇 일곱이 군무처럼 같이 숨 쉰다.
-  const frame = charFrame(moving, style.nowMs, p.id * 337);
+  const frame = charFrame(moving, style.nowMs, p.id * 337, stride);
   const spawn = spawnLook(hit.sinceSpawn);
-  const footY = pose.y + CHAR_VIS.footY + frame.bob * PIXEL.scale + spawn.dy;
+  const weapon = p.weapon ? WEAPONS[p.weapon] : null;
+  const swing = weapon ? anim.poseOf(p, weapon, style.nowMs) : null;
+  // 휘두를 때 몸도 따라간다 — 선딜에 젖히고 타격에 내딛는다. 위아래는 절반만(원근감).
+  const lean = swing ? swing.lean : 0;
+  const lx = Math.cos(pose.aim) * lean;
+  const ly = Math.sin(pose.aim) * lean * 0.5;
+  const bodyX = pose.x + lx;
+  const footY = pose.y + CHAR_VIS.footY + frame.bob * PIXEL.scale + spawn.dy + ly;
 
   drawFootprint(ctx, pose.x, pose.y, col, style.isMe, spawn.flash);
 
@@ -70,17 +77,29 @@ export const drawCharacterBody = (
 
   // 위를 겨누면 무기가 몸 뒤로 간다. 늘 앞에 그리면 머리 위로 칼이 솟아 얼굴을 가린다.
   const weaponBehind = Math.sin(pose.aim) < -0.35;
-  if (weaponBehind) drawHand(ctx, p, pose, anim, style.nowMs);
+  // 앞손: 보는 쪽 손. 몸 그림의 S 칸 자리라 무기를 "쥔" 것처럼 보인다.
+  const held = {
+    x: bodyX + (left ? -CHAR_VIS.handX : CHAR_VIS.handX),
+    y: footY - CHAR_VIS.handY,
+    aim: pose.aim,
+    cx: pose.x,
+    cy: pose.y,
+  };
+  const drawHand = (): void => {
+    if (weapon && swing) drawHeldWeapon(ctx, held, weapon, swing);
+    else drawBareHand(ctx, held);
+  };
+  if (weaponBehind) drawHand();
 
   const skin = skinOf(p);
-  drawSprite(ctx, characterSprite(skin, col, frame, false), pose.x, footY, 0, { flipX: left });
+  drawSprite(ctx, characterSprite(skin, col, frame, false), bodyX, footY, 0, { flipX: left });
 
   // 맞은 몸을 통째로 하얗게. 등장 순간에도 같은 흰 실루엣이 빠져나간다.
   const white = Math.max(hit.blocked ? 0 : hit.flash, spawn.flash);
   if (white > 0.01) {
-    drawSprite(ctx, characterSprite(skin, col, frame, true), pose.x, footY, 0, { flipX: left, alpha: white });
+    drawSprite(ctx, characterSprite(skin, col, frame, true), bodyX, footY, 0, { flipX: left, alpha: white });
   }
-  if (!weaponBehind) drawHand(ctx, p, pose, anim, style.nowMs);
+  if (!weaponBehind) drawHand();
   ctx.restore();
 
   // 막힌 것은 피가 아니라 금속이다. 흰 번쩍임 대신 파란 테만 울린다.
@@ -91,14 +110,6 @@ export const drawCharacterBody = (
     ctx.arc(pose.x, pose.y, PLAYER.radius + 3, 0, Math.PI * 2);
     ctx.stroke();
   }
-};
-
-const drawHand = (ctx: CanvasRenderingContext2D, p: NetPlayer, pose: Pose, anim: SwingAnim, nowMs: number): void => {
-  const weapon = p.weapon ? WEAPONS[p.weapon] : null;
-  // 무기는 히트박스 중심에서 돈다 — 부채꼴 예고가 판정과 같은 점에서 나와야 한다.
-  const held = { x: pose.x, y: pose.y, aim: pose.aim };
-  if (weapon) drawHeldWeapon(ctx, held, weapon, anim.poseOf(p, weapon, nowMs));
-  else drawBareHand(ctx, held);
 };
 
 /**
