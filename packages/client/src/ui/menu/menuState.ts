@@ -6,6 +6,7 @@
  */
 import { MATCH, ModeId, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
 import { loadName, loadRoomCode } from '../../net/session';
+import { platform } from '../../platform';
 import { STEP_BACK, type MenuStep } from './menuTypes';
 
 /** 봇은 최소 1, 최대 정원-1(나 한 명은 사람이므로). */
@@ -75,14 +76,8 @@ export class MenuState {
   }
 }
 
-/** URL의 ?code=ABCD. 옆자리에서 링크로 부를 때 쓰는 유일한 경로다. */
-const codeFromUrl = (): string => {
-  try {
-    return normalizeRoomCode(new URLSearchParams(location.search).get('code') ?? '');
-  } catch {
-    return '';
-  }
-};
+/** 초대 링크로 들어왔다면 그 방 코드. 링크 모양은 포털마다 달라서 포털에 묻는다. */
+const codeFromUrl = (): string => normalizeRoomCode(platform.inviteCode() ?? '');
 
 export interface MenuBoot {
   state: MenuState;
@@ -94,9 +89,11 @@ export interface MenuBoot {
  * 첫 화면을 정한다.
  * 링크(?code=)가 있으면 그쪽이 우선이고, 없으면 마지막에 있던 방으로 조용히 복귀를 시도한다.
  */
-export const bootMenu = (): MenuBoot => {
+export const bootMenu = (defaultName: string): MenuBoot => {
   const state = new MenuState();
-  state.name = loadName() ?? '';
+  // 이름 칸을 비워 두면 "이름부터 정하세요"가 첫 관문이 된다. 처음 온 사람은
+  // 그 관문에서 떠난다. 그럴듯한 이름을 미리 채워 두고 바꾸고 싶은 사람만 바꾸게 한다.
+  state.name = loadName() ?? defaultName;
 
   const linked = codeFromUrl();
   if (isRoomCode(linked)) {
@@ -116,5 +113,5 @@ export const bootMenu = (): MenuBoot => {
   return { state, autoJoinCode: null };
 };
 
-/** 대기실에서 보여 주는 공유용 주소. */
-export const shareUrl = (code: string): string => `${location.origin}/?code=${code}`;
+/** 대기실에서 보여 주는 공유용 주소. 포털 안이면 포털의 초대 링크다. */
+export const shareUrl = (code: string): string => platform.inviteUrl(code);

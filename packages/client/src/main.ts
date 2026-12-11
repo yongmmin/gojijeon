@@ -17,6 +17,14 @@ import { applyDeviceClasses, isTouch, onViewportChange } from './device';
 import { bootMenu } from './ui/menu/menuState';
 import { mountOrientationGate } from './ui/mobileGate';
 import { Overlay } from './ui/overlay';
+import { bootPlatform } from './platform';
+
+/**
+ * 포털 SDK부터 띄운다. 기기 종류(터치 여부)·언어·계정 이름을 포털이 알려 주므로
+ * 그 전에 화면을 짜면 두 번 짜게 된다. init은 실패해도 resolve 하므로 여기서 멈추지 않는다.
+ */
+const platform = await bootPlatform();
+const defaultName = (await platform.userName()) ?? `광부${Math.floor(1000 + Math.random() * 9000)}`;
 
 const canvas = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
@@ -31,7 +39,7 @@ const view = { w: window.innerWidth, h: window.innerHeight };
 const stats = { rttMs: 0, fps: 60 };
 
 /** 메뉴 상태는 씬보다 오래 산다 — 게임에 들어갔다 나와도 이름과 마지막 사유가 남아야 한다. */
-const { state: menuState, autoJoinCode } = bootMenu();
+const { state: menuState, autoJoinCode } = bootMenu(defaultName);
 /** 새로고침 복귀 시도 중인가. 이 시도가 실패하면 사유 없이 조용히 메뉴로 돌아간다. */
 let silentRejoin = autoJoinCode !== null;
 
@@ -111,6 +119,18 @@ let sceneKind: 'menu' | 'game' | null = null;
 const wantedScene = (): 'menu' | 'game' =>
   world.youId >= 0 && world.snapshot && world.snapshot.phase !== Phase.LOBBY ? 'game' : 'menu';
 
+/**
+ * 포털에 "지금 놀고 있다"를 알린다. 준비·전투만 플레이이고, 메뉴와 라운드 사이는 쉬는 시간이다.
+ * 라운드가 끝나는 순간이 광고를 넣어도 되는 유일한 틈이다 — 전투 중에는 절대 안 된다.
+ */
+let lastPhase: Phase | null = null;
+const syncPlatform = (): void => {
+  const phase = sceneKind === 'game' ? (world.snapshot?.phase ?? null) : null;
+  platform.setPlaying(phase === Phase.PREP || phase === Phase.COMBAT);
+  if (phase !== lastPhase && phase === Phase.ROUND_END) void platform.breakForAd(() => {});
+  lastPhase = phase;
+};
+
 const syncScene = (): void => {
   const want = wantedScene();
   if (want === sceneKind) return;
@@ -170,6 +190,7 @@ const frame = (now: number): void => {
   stats.fps = stats.fps * 0.9 + (dt > 0 ? 1000 / dt : 60) * 0.1;
 
   syncScene();
+  syncPlatform();
 
   const dpr = canvas.width / Math.max(1, view.w);
   ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -182,3 +203,4 @@ const frame = (now: number): void => {
 };
 
 requestAnimationFrame(frame);
+platform.loadingDone();

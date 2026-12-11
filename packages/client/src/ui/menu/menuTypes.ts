@@ -48,6 +48,8 @@ export interface MenuHandlers {
   onBots: (count: number) => void;
   onCodeChange: (code: string) => void;
   onCreate: (single: boolean) => void;
+  /** 설정 없이 기본값(개인전·컴퓨터 3)으로 혼자 하기. */
+  onQuickPlay: () => void;
   onJoin: () => void;
   onReady: (ready: boolean) => void;
   onStart: () => void;

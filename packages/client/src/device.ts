@@ -1,3 +1,5 @@
+import { platform } from './platform';
+
 /**
  * 지금 이 화면이 손가락으로 조작되는가.
  *
@@ -10,9 +12,14 @@
  * 화면 폭은 폭대로 따로 쓴다(좁으면 HUD를 접는다). 둘은 다른 질문이다.
  */
 
-/** 손가락이 주 입력인가. 터치 조작 UI를 띄울지 정한다. */
-export const isTouch = (): boolean =>
-  typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/**
+ * 손가락이 주 입력인가. 터치 조작 UI를 띄울지 정한다.
+ * 포털이 기기 종류를 알려 주면 그게 우선이다(CrazyGames는 자체 감지를 쓰지 말라고 요구한다).
+ */
+export const isTouch = (): boolean => {
+  if (platform.device) return platform.device !== 'desktop';
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+};
 
 /** 세로로 들고 있는가. 이 게임은 가로가 아니면 맵이 거의 안 보인다. */
 export const isPortrait = (): boolean => window.innerHeight > window.innerWidth;

@@ -4,7 +4,9 @@
  * 화면 구성은 전부 ui/menu/* 가 맡는다. 여기 있는 것은 "어떤 버튼이 어떤 메시지가 되는가"뿐이다.
  * 배경은 캔버스에 아주 느리게 움직이는 지층 무늬만 깐다.
  */
+import { ModeId } from '@gojijeon/shared';
 import { saveName } from '../net/session';
+import { BOTS_DEFAULT } from '../ui/menu/menuState';
 import { MenuView } from '../ui/menu/menuView';
 import type { MenuState } from '../ui/menu/menuState';
 import type { MenuHandlers, MenuModel } from '../ui/menu/menuTypes';
@@ -82,6 +84,13 @@ export class MenuScene implements Scene {
     const { conn } = this.ctx;
     const st = this.state;
     const inRoom = (): boolean => st.step === 'room';
+    const create = (single: boolean): void => {
+      if (!st.nameReady) return;
+      const name = st.name.trim();
+      saveName(name);
+      st.begin();
+      conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0 });
+    };
 
     return {
       onNameChange: (name) => {
@@ -106,12 +115,11 @@ export class MenuScene implements Scene {
         else st.bots = count;
       },
       onCodeChange: (code) => st.setCode(code),
-      onCreate: (single) => {
-        if (!st.nameReady) return;
-        const name = st.name.trim();
-        saveName(name);
-        st.begin();
-        conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0 });
+      onCreate: (single) => create(single),
+      onQuickPlay: () => {
+        st.mode = ModeId.FFA;
+        st.bots = BOTS_DEFAULT;
+        create(true);
       },
       onJoin: () => {
         if (!st.nameReady || !st.codeReady) return;

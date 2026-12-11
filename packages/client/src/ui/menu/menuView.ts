@@ -126,12 +126,17 @@ export class MenuView {
     this.nameInput.maxLength = 12;
     this.nameInput.addEventListener('input', () => this.handlers.onNameChange(this.nameInput.value));
 
-    // 둘은 대등한 선택이다. 한쪽만 강조하면 추천처럼 보여 다른 쪽을 안 누른다.
-    const single = this.choice('혼자 하기', ['컴퓨터와 대결 · 바로 시작'], 'single');
-    const multi = this.choice('같이 하기', ['팀원과 코드로 접속 · 2~8명'], 'multi');
+    // 처음 온 사람은 규칙도 설정도 모른다. 한 번 눌러 바로 판에 들어가게 하는 버튼이
+    // 맨 위에 하나 있어야 한다 — 포털(CrazyGames)도 게임까지 클릭 1번을 요구한다.
+    // 아래 두 카드는 설정을 고르고 싶은 사람을 위한 길이라 대등하게 둔다.
+    const quick = this.gateBtn('바로 시작', 'name', true, () => this.handlers.onQuickPlay());
+    quick.classList.add('quick-play');
+    const single = this.choice('혼자 하기', ['모드와 컴퓨터 수를 골라서'], 'single');
+    const multi = this.choice('같이 하기', ['친구와 코드로 접속 · 2~8명'], 'multi');
 
     return this.step('시작', null, [
-      el('div', { class: 'lead', text: '이름을 정하세요. 다른 사람 화면에 이 이름이 뜹니다.' }),
+      quick,
+      el('div', { class: 'lead', text: '다른 사람 화면에 뜰 이름' }),
       this.nameInput,
       choiceGrid([single, multi]),
     ]);
