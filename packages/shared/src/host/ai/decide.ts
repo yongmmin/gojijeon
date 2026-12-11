@@ -18,7 +18,7 @@ import { isMineable } from '../../tiles.js';
 import { Phase, type Player, type PlayerId, type World } from '../../types.js';
 import { weaponDef } from '../../weapons.js';
 import {
-  bestUpgrade, clusterSize, digTarget, isArmed, nearestHealth, onOutpost, outpostCenter,
+  bestUpgrade, clusterSize, digTarget, isArmed, nearestHealth, onOutpost, outpostCenter, isSolo,
 } from './sense.js';
 
 const SCORE = BOT.score;
@@ -88,8 +88,10 @@ const isMiner = (w: World, p: Player): boolean => {
 const nearestThreat = (m: Mind): Player | null => m.noticed.find(isArmed) ?? null;
 
 /** 채굴 담당이 아직 무기를 찾는 중인가. 이때는 고지가 아니라 광맥이 목표다. */
-const isSearching = (w: World, p: Player, m: Mind): boolean =>
-  !isArmed(p) && isMiner(w, p) && (w.phase !== Phase.COMBAT || w.tick - m.searchSinceTick < BOT.minerGiveUpTicks);
+const isSearching = (w: World, p: Player, m: Mind): boolean => {
+  const giveUp = isSolo(w, p) ? BOT.soloGiveUpTicks : BOT.minerGiveUpTicks;
+  return !isArmed(p) && isMiner(w, p) && (w.phase !== Phase.COMBAT || w.tick - m.searchSinceTick < giveUp);
+};
 
 const fightOptions = (w: World, p: Player, m: Mind, out: Plan[]): void => {
   if (m.noticed.length === 0) return;

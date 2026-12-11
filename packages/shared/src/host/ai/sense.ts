@@ -141,8 +141,15 @@ export const wallDistance = (w: World, p: Player, angle: number, max: number): n
  * 광맥이 근처에 있으면 광맥 — 무기가 나올 확률이 흙벽의 다섯 배라 사람도 이걸 노린다.
  * 없으면 고지 쪽으로 난 흙벽을 판다. 고지로 가는 길 자체가 무기 추첨이 된다.
  */
+/** 이 사람 혼자인 팀인가(개인전). 동료가 없으면 고지를 대신 맡아 줄 사람도 없다. */
+export const isSolo = (w: World, p: Player): boolean => {
+  for (const o of w.players.values()) if (o.id !== p.id && o.team === p.team) return false;
+  return true;
+};
+
 export const digTarget = (w: World, p: Player): { tx: number; ty: number } | null => {
   const ptx = toTileX(p.x), pty = toTileY(p.y);
+  const solo = isSolo(w, p);
   const toCenter = Math.atan2(tileCenter(w.outpost.ty) - p.y, tileCenter(w.outpost.tx) - p.x);
   let best: { tx: number; ty: number } | null = null;
   let bestScore = Infinity;
@@ -156,6 +163,8 @@ export const digTarget = (w: World, p: Player): { tx: number; ty: number } | nul
       const off = Math.abs(angleDelta(Math.atan2(ty - pty, tx - ptx), toCenter));
       if (id === Tile.ORE_VEIN) {
         if (off > BOT.digTowardHillRad) continue;
+        // 개인전: 고지까지 직선 위(앞쪽, 옆으로 soloDigCorridor 안)의 광맥만.
+        if (solo && (d * Math.cos(off) < 0 || d * Math.sin(off) * TILE > BOT.soloDigCorridor)) continue;
         score = d;
       } else if (id === Tile.SOFT_WALL && d <= BOT.wallSearchTiles) {
         if (off > Math.PI / 3) continue;
