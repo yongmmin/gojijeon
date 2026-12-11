@@ -18,7 +18,7 @@ import { darken, lighten } from './pixel/color';
 import { Shake, blastShake } from './pixel/fx';
 import { loc, t } from '../i18n';
 import { teamLabel } from './teamLabel';
-import { FX_VIS, HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
+import { DIG_VIS, FX_VIS, HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
 
 export class Effects {
   private readonly pool = new EffectPool();
@@ -184,12 +184,18 @@ export class Effects {
         break;
       }
       case 'tileBroken': {
-        const color = TILES[ev.was].color;
+        const def = TILES[ev.was];
         const x = tileCenter(tileXOf(ev.tile));
         const y = tileCenter(tileYOf(ev.tile));
-        this.pool.burst(x, y, color, VIS.burstCount + 4, VIS.dustLifeMs);
-        this.pool.burst(x, y, lighten(color, 0.25), VIS.burstCount, VIS.dustLifeMs);
-        this.pool.puff(x, y, darken(color, 0.1), 4, FX_VIS.smokeLifeMs * 0.6);
+        this.pool.burst(x, y, def.color, VIS.burstCount + 4, VIS.dustLifeMs);
+        this.pool.burst(x, y, lighten(def.color, 0.25), VIS.burstCount, VIS.dustLifeMs);
+        this.pool.burst(x, y, darken(def.color, 0.35), DIG_VIS.chunkCount, VIS.dustLifeMs * 1.2);
+        this.pool.puff(x, y, darken(def.color, 0.1), 4, FX_VIS.smokeLifeMs * 0.6);
+        // 광석이 나오는 칸은 동전처럼 반짝인다. 한 칸 한 칸이 작은 보상이어야 파는 손이 안 멈춘다.
+        if (def.oreYield > 0) {
+          const n = Math.min(DIG_VIS.coinSparklesMax, DIG_VIS.coinSparkles + Math.floor(def.oreYield / 2));
+          this.pool.sparkle(x, y, DIG_VIS.coinColor, n, VIS.dustLifeMs * 1.6);
+        }
         break;
       }
       case 'build':

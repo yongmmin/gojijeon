@@ -122,6 +122,19 @@ export const WEAPON_VIS = {
 } as const;
 
 /**
+ * 한 칸이 부서지는 순간. 이 게임에서 가장 자주 일어나는 일이라 매번 작은 보상처럼 느껴져야 한다.
+ * 싸게 — 파티클 몇 개뿐이고 상태가 없다.
+ */
+export const DIG_VIS = {
+  /** 굵은 덩어리(4px) 수. 가는 먼지만 있으면 "부서졌다"가 아니라 "흩어졌다"로 보인다. */
+  chunkCount: 6,
+  /** 광석이 나오는 칸에서 떠오르는 동전 반짝이 수. 많이 나오는 칸일수록 더(광석 수의 절반, 상한). */
+  coinSparkles: 4,
+  coinSparklesMax: 9,
+  coinColor: '#fde68a',
+} as const;
+
+/**
  * 휘두르기 모션의 모양만 정한다 — 타이밍은 전부 서버 값(windup/recoverTicks)에서 온다.
  * 여기 숫자를 바꿔도 판정 시점은 1틱도 움직이지 않는다.
  */
