@@ -12,6 +12,8 @@ export type UiCommand =
   | { c: 'digit'; n: number }
   | { c: 'click'; button: 'left' | 'right' }
   | { c: 'cycleFollow' }
+  | { c: 'toggleStandings' }
+  | { c: 'toggleHelp' }
   | { c: 'escape' };
 
 const MOVE_KEYS = {
@@ -76,6 +78,8 @@ export class InputController {
     else if (e.code === 'KeyC') this.commands.push({ c: 'toggleLoot' });
     else if (e.code === 'KeyF') this.commands.push({ c: 'cycleFollow' });
     else if (e.code === 'Escape') this.commands.push({ c: 'escape' });
+    else if (e.code === 'Tab') this.commands.push({ c: 'toggleStandings' });
+    else if (e.code === 'KeyH') this.commands.push({ c: 'toggleHelp' });
     else if (/^Digit[1-9]$/.test(e.code)) this.commands.push({ c: 'digit', n: Number(e.code.slice(5)) });
 
     // 스크롤·탐색 단축키가 게임 위에서 튀는 것을 막는다.

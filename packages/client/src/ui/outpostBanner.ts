@@ -4,15 +4,22 @@
  * 맵 한가운데를 보고 있지 않아도 지금 누가 먹고 있는지 알아야 움직일 수 있다.
  * 판정은 전부 서버가 하고 여기서는 NetOutpost를 읽어 문장으로 바꾸기만 한다.
  */
-import { Phase, TICK_HZ, type NetOutpost } from '@gojijeon/shared';
+import { OUTPOST, Phase, TICK_HZ, type NetOutpost } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import { teamColor } from '../render/colors';
 import { teamLabel } from '../render/teamLabel';
 import { OUTPOST_VIS } from '../render/visualConfig';
 import { clear, el, setShown, setText } from './dom';
 
+// 점령 시간은 밸런스 값이다 — 숫자를 여기 적어 두면 balance.ts를 고칠 때마다 거짓말이 된다.
+const CAPTURE_SECONDS = Math.round(OUTPOST.captureTicks / TICK_HZ);
+
+/** 개인전 누적 점령 줄은 이만큼만. 8명 전부 적으면 상단 패널이 화면 절반까지 내려온다. */
+const HOLD_ROWS = 3;
+
 export class OutpostBanner {
-  readonly root = el('div', { class: 'panel corner tc hud-outpost' });
+  /** 상단 페이즈 패널 안에 들어가는 한 덩어리. 위치는 그 패널이 정한다. */
+  readonly root = el('div', { class: 'hud-outpost' });
 
   private readonly titleNode = el('div');
   private readonly stateNode = el('div', { class: 'muted mono' });
@@ -22,8 +29,6 @@ export class OutpostBanner {
   private holdSignature = '';
 
   constructor() {
-    // 위치(.hud-outpost)는 CSS가 정한다. 여기서 style로 박으면 인라인이 이겨서
-    // 좁은 화면 규칙이 먹지 않고, 실제로 상단중앙 패널과 11px 겹쳤다.
     this.barWrap.style.width = '100%';
     this.barWrap.style.marginTop = '4px';
     this.barWrap.append(this.barFill);
@@ -56,7 +61,8 @@ export class OutpostBanner {
       setText(this.stateNode, `${teamLabel(world, capturing)} 점령 중 ${pct}%`);
       this.stateNode.style.color = teamColor(capturing);
     } else {
-      setText(this.stateNode, pct > 0 ? `진행 ${pct}% (되돌아가는 중)` : '아무도 없다 — 서 있으면 점령된다');
+      // 규칙 설명은 따로 두지 않고 여기서 한다 — 고지가 비어 있을 때가 그 규칙이 필요한 순간이다.
+      setText(this.stateNode, pct > 0 ? `진행 ${pct}% (되돌아가는 중)` : `비어 있다 — 혼자 ${CAPTURE_SECONDS}초 서 있으면 점령`);
       this.stateNode.style.color = '';
     }
 
@@ -81,6 +87,7 @@ export class OutpostBanner {
     }
 
     rows.sort((a, b) => b[1] - a[1]);
+    rows.length = Math.min(rows.length, HOLD_ROWS);
     const goal = outpost.holdToWin / TICK_HZ;
     // 이름이 바뀌는 경우(합류·퇴장)도 있으므로 표시 문자열까지 서명에 넣는다.
     const lines = rows.map(([team, ticks]) => ({

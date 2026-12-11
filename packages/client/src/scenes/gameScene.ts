@@ -65,7 +65,7 @@ export class GameScene implements Scene {
   private nowMs = performance.now();
 
   constructor(private readonly ctx: SceneContext) {
-    this.hud = new Hud({ onLeave: () => this.leave() });
+    this.hud = new Hud({ onMenu: () => { this.paused = true; } });
     this.loot = new LootPanel();
     this.build = new BuildPalette((s) => {
       this.structure = s;
@@ -170,7 +170,7 @@ export class GameScene implements Scene {
     world.dirty.clear();
     world.tileWas.clear();
 
-    this.hud.update({ world, rttMs: stats.rttMs, fps: stats.fps });
+    this.hud.update({ world, rttMs: stats.rttMs });
     this.loot.update(this.lootOpen);
     this.build.update(me, this.structure, this.buildOpen);
     updateStatusOverlay(world, this.overlay, this.hud, this.result, this.lastResult);
@@ -261,6 +261,12 @@ export class GameScene implements Scene {
           break;
         case 'cycleFollow':
           this.cycleFollow();
+          break;
+        case 'toggleStandings':
+          this.hud.toggleStandings();
+          break;
+        case 'toggleHelp':
+          this.hud.toggleHelp();
           break;
         case 'escape':
           // 열린 패널이 있으면 그것부터 닫는다. 아무것도 없을 때만 일시정지 메뉴.

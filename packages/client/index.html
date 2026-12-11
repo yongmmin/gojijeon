@@ -86,13 +86,12 @@
       /* 인게임 HUD 조각. 크기·자리는 화면 폭에 따라 달라져야 하므로 CSS에 둔다 —
          hud.ts가 style로 직접 박으면 인라인이 이겨서 좁은 화면 규칙이 먹지 않는다. */
       .hud-clock { font-size: 22px; }
-      .phase-note { max-width: 420px; }
+      /* 페이즈 · 시계 · 점수를 한 줄로. 세 줄로 쌓던 때는 이것만으로 화면 위 5분의 1을 먹었다. */
+      .hud-strip { display: flex; align-items: baseline; justify-content: center; gap: 10px; white-space: nowrap; }
       .hp-bar { width: 180px; }
       .hud-notice { bottom: 48px; white-space: nowrap; }
       .hud-hints { white-space: nowrap; }
-      /* 고지 배너는 페이즈/시계 패널 바로 아래에 선다. 두 개가 겹치면 둘 다 안 읽힌다.
-         .tc의 top(12px)을 덮어야 하므로 반드시 .tc보다 뒤에 있어야 한다. */
-      .hud-outpost { top: 92px; min-width: 210px; }
+      .hud-outpost { min-width: 220px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
       .btn-leave { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; font-size: 12px; }
       /* 순위표는 미니맵 아래에 붙는다(top은 hud.ts가 미니맵 크기에서 계산해 넣는다).
          남는 높이를 넘기면 아래 HUD를 덮으므로 흘러넘치는 대신 자른다. */
@@ -297,18 +296,12 @@
       body.narrow .corner.tl, body.touch .corner.tl { top: 8px; left: 8px; }
       /* 상단중앙은 폭을 묶어 두지 않으면 점수 줄이 길어질수록 화면을 가로지른다. */
       body.narrow .corner.tc, body.touch .corner.tc { top: 8px; max-width: 44vw; }
-      /* 좁은 화면에서는 상단중앙 패널이 y 8..103을 쓴다 — 92px에 서면 파고든다.
-         선택자를 .corner.tc까지 다 적는 이유: 바로 윗줄의 top:8px보다 특이도가
-         높아야 이긴다(.hud-outpost 하나로는 진다).
-         min-width도 같이 푼다. 세로 폰(375px)에서는 max-width(44vw=165px)보다
-         210px이 커서 패널이 화면을 가로지른다. */
-      body.narrow .corner.tc.hud-outpost,
-      body.touch .corner.tc.hud-outpost { top: 108px; min-width: 0; }
+      /* 세로 폰(375px)에서는 max-width(44vw)보다 220px이 커서 패널이 화면을 가로지른다. */
+      body.narrow .hud-outpost, body.touch .hud-outpost { min-width: 0; }
       body.narrow .corner.tr, body.touch .corner.tr { right: 8px; }
       body.narrow .hud-clock, body.touch .hud-clock { font-size: 15px; }
       body.narrow .hp-bar, body.touch .hp-bar { width: 108px; }
       /* 한 줄짜리 고정폭 안내는 좁은 화면을 가로지른다. 접어서 쌓게 둔다. */
-      body.narrow .phase-note, body.touch .phase-note { max-width: 40vw; white-space: normal; }
       body.narrow .standings-title, body.touch .standings-title { font-size: 11px; letter-spacing: 0; }
       body.narrow table.standings.compact, body.touch table.standings.compact { font-size: 11px; }
       body.narrow table.standings.compact th,
