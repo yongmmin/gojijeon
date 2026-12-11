@@ -1,7 +1,7 @@
 /**
  * 손에 든 무기를 화면에 얹는 곳.
  *
- * 그림(weaponArt) · 래스터(weaponSprites) · 동작(swingPose)을 조립하기만 한다.
+ * 도트 그림(pixel/weaponPixels) · 캐시(weaponSprites) · 동작(swingPose)을 조립하기만 한다.
  * 무기 id로 분기하지 않는다 — 스프라이트가 없으면 kind만 보고 도형으로 그리므로,
  * shared에 무기를 새로 넣어도 클라를 고치지 않고 일단 나온다. **이 폴백은 지우지 않는다.**
  */
