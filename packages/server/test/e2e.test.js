@@ -327,7 +327,7 @@ test('스냅샷에 정렬된 순위표가 실려 온다', async (t) => {
 
   const snap = a.snapshots.at(-1);
   assert.equal(snap.standings.length, 4, '나 + 봇 3이 순위표에 없다');
-  assert.ok(snap.roundsToWin > 0, '매치 목표 승수가 없으면 "2 / 3"을 못 그린다');
+  assert.ok(snap.roundsToWin > 0 || snap.matchRounds > 0, '매치 목표가 없으면 "2 / 3"이나 "라운드 1/3"을 못 그린다');
   assert.ok(snap.intermissionTicks > 0, '정산 시간이 없으면 카운트다운을 못 그린다');
 
   for (const row of snap.standings) {

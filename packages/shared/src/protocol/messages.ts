@@ -179,8 +179,10 @@ export interface Snapshot {
   zone: NetZone;
   /** 이미 정렬된 순위표. 1위가 앞. */
   standings: NetStanding[];
-  /** 매치를 가져가는 데 필요한 라운드 승수. */
+  /** 매치를 가져가는 데 필요한 라운드 승수. 고정 라운드 매치면 0. */
   roundsToWin: number;
+  /** 고정 라운드 매치의 라운드 수. 먼저 N승 매치면 0. */
+  matchRounds: number;
   /** 라운드 사이 정산 시간(틱). 클라가 "다음 라운드까지" 카운트다운에 쓴다. */
   intermissionTicks: number;
   /** 이번 틱에 바뀐 타일: [인덱스, 타일id, 남은 hp] 3개씩 평평하게. */

@@ -12,8 +12,8 @@ import {
   Button, LOOT, LOOT_POOL, MAP_TILES, MATCH, MINING, OUTPOST, PLAYER, Phase, RESOURCE, ZONE,
   STRUCTURES, TICK_HZ, TILE, TILES, Tile, WeaponId, looksDiggable, secs,
   WEAPONS, applyAction, build, circleFits, createPlayer, createWorld, decodeRLE, dropHeld,
-  damageTile, dropHealth, dropResource, dropWeapon, encodeRLE, ffaHoldGoalTicks, ffaMode, generateMap, getTile,
-  killPlayer, lootOdds, pickSpawn,
+  damageTile, dropHealth, dropResource, dropWeapon, encodeRLE, ffaHoldGoalTicks, ffaMode, generateMap, matchOutcome, getTile,
+  killPlayer, lootOdds, pickSpawn, resetMatch,
   ModeId, pickup, respawn, rollTileHealth,
   isZoneShrinking, rollTileLoot, rollWeapon, standings, startRound, stepWorld, swingSeconds,
   teamMode, zoneCenter, zoneRadius,
@@ -1148,6 +1148,51 @@ test('개인전에서 고지를 지켜야 하는 시간은 사람이 많을수�
   // 많은 판일수록 끼어드는 사람이 많아 혼자 서 있는 시간이 끊긴다. 목표가 줄지 않으면
   // 아무도 못 채우고 매 판 5분을 다 쓴다(75초 고정일 때 8인 판의 87%).
   assert.ok(h.manyTicks < h.fewTicks, '사람이 많은 판의 목표가 더 짧아야 한다');
+});
+
+test('개인전 매치는 몇 번을 이기든 정해진 라운드를 다 하면 끝난다', () => {
+  const w = createWorld({ seed: 6, mode: ModeId.FFA, spawnCount: ffaMode.spawnCount });
+  const last = ffaMode.match.rounds;
+  w.score = { 0: last - 1 };
+  w.round = last - 1;
+  assert.equal(matchOutcome(w, ffaMode), undefined, '라운드가 남았는데 매치가 끝나면 안 된다');
+  // 승리가 흩어져 아무도 많이 못 이긴 판이어도 끝나야 한다 — 8인 매치가 30분 걸리던 이유.
+  w.score = { 0: 1, 1: 1 };
+  w.matchHoldTicks = { 0: 500, 1: 900 };
+  w.round = last;
+  assert.equal(matchOutcome(w, ffaMode), 1, '승수가 같으면 매치 전체에서 고지를 더 오래 지킨 쪽이 이겨야 한다');
+  w.score = { 0: 2, 1: 1 };
+  assert.equal(matchOutcome(w, ffaMode), 0, '점령 시간보다 라운드 승수가 먼저다');
+});
+
+test('개인전 매치에서 승수도 점령 시간도 같으면 무승부다', () => {
+  const w = createWorld({ seed: 7, mode: ModeId.FFA, spawnCount: ffaMode.spawnCount });
+  w.round = ffaMode.match.rounds;
+  w.score = { 0: 1, 1: 1, 2: 1 };
+  w.matchHoldTicks = { 0: 700, 1: 700, 2: 300 };
+  assert.equal(matchOutcome(w, ffaMode), null, '완전히 같은데 한쪽을 고르면 팀 번호로 승자가 정해진다');
+});
+
+test('팀전 매치는 라운드 수와 상관없이 먼저 정해진 승수를 채운 팀이 가져간다', () => {
+  const w = createWorld({ seed: 8, mode: ModeId.TEAM, spawnCount: teamMode.spawnCount });
+  w.round = 10;
+  w.score = { 0: teamMode.match.wins - 1, 1: teamMode.match.wins - 1 };
+  assert.equal(matchOutcome(w, teamMode), undefined, '팀이 둘이면 승수가 금방 차므로 라운드 수로 끊지 않는다');
+  w.score[1] += 1;
+  assert.equal(matchOutcome(w, teamMode), 1);
+});
+
+test('개인전은 라운드 점령 시간을 매치 합계에 더해 두고, 새 매치에서 지운다', () => {
+  const w = createWorld({ seed: 9, mode: ModeId.FFA, spawnCount: ffaMode.spawnCount });
+  for (let i = 1; i <= 2; i++) createPlayer(w, i, `p${i}`, ffaMode.assignTeam(w, i));
+  startRound(w, ffaMode);
+  w.phase = Phase.COMBAT;
+  w.phaseEndTick = w.tick;
+  w.holdTicks = { 0: 120 };
+  stepWorld(w, ffaMode);
+  assert.equal(w.matchHoldTicks[0], 120, '라운드가 끝날 때 그 라운드 점령 시간이 매치 합계에 쌓여야 동점을 가를 수 있다');
+  resetMatch(w);
+  assert.deepEqual(w.matchHoldTicks, {}, '지난 매치 점령 시간이 남으면 다음 매치 동점 판정이 틀어진다');
 });
 
 test('팀전은 코어로 이기므로 고지 누적 목표 막대가 없다', () => {

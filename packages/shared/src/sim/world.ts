@@ -37,6 +37,7 @@ export const createWorld = ({ seed, mode, spawnCount, prepTicks }: CreateWorldOp
     phaseEndTick: 0,
     round: 0,
     score: {},
+    matchHoldTicks: {},
     tiles: map.tiles,
     tileHp: map.tileHp,
     players: new Map(),

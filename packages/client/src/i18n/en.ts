@@ -96,6 +96,7 @@ export const en: Record<keyof typeof ko, string> = {
   'hud.resources': 'Ore {ore}  Shard {shard}',
   'hud.lag': 'Lag {ms}ms',
   'hud.round': 'Round {n}   {score}',
+  'hud.roundOf': 'Round {n}/{total}   {score}',
   'hud.unarmed': 'Unarmed',
   'hud.speed': 'Speed {pct}',
   'hud.outsideZone': 'Out of zone! −{dps} HP/s',

@@ -612,7 +612,8 @@ export class Room {
         shrinking: isZoneShrinking(w),
       },
       standings: standings(w),
-      roundsToWin: MATCH.roundsToWin,
+      roundsToWin: this.mode.match.kind === 'firstTo' ? this.mode.match.wins : 0,
+      matchRounds: this.mode.match.kind === 'fixed' ? this.mode.match.rounds : 0,
       intermissionTicks: MATCH.intermissionTicks,
       outpost: {
         tx: w.outpost.tx,

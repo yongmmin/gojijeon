@@ -97,6 +97,7 @@ export const ko = {
   'hud.resources': '광석 {ore}   조각 {shard}',
   'hud.lag': '지연 {ms}ms',
   'hud.round': '라운드 {n}   {score}',
+  'hud.roundOf': '라운드 {n}/{total}   {score}',
   'hud.unarmed': '맨손',
   'hud.speed': '이동 {pct}',
   'hud.outsideZone': '구역 밖 — 초당 {dps} 피해',

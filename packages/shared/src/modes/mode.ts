@@ -13,12 +13,22 @@ export interface RoundOutcome {
   winner: TeamId | null;
 }
 
+/**
+ * 매치가 언제 끝나는가. 팀이 둘뿐이면 "먼저 N승"이 금방 끝나지만, 여덟 명이
+ * 승리를 나눠 가지면 아무도 N승을 못 채워 끝없이 길어진다 — 그래서 모드가 고른다.
+ */
+export type MatchFormat =
+  | { readonly kind: 'firstTo'; readonly wins: number }
+  /** 정해진 라운드를 다 하고 승수가 가장 많은 쪽. 같으면 매치 전체 점령 시간. */
+  | { readonly kind: 'fixed'; readonly rounds: number };
+
 export interface GameMode {
   readonly id: ModeId;
   readonly name: LocalText;
   readonly blurb: LocalText;
   /** 맵에 필요한 스폰 지점 수. */
   readonly spawnCount: number;
+  readonly match: MatchFormat;
 
   /** 새로 들어온 플레이어에게 팀을 준다. */
   assignTeam(w: World, playerId: number): TeamId;

@@ -69,7 +69,8 @@ export class StandingsTable {
 
     const rank = el('td', { class: 'rank', text: index === 0 ? '★' : String(index + 1) });
     const name = el('td', {}, [dot, document.createTextNode(` ${teamLabel(world, s.team)}`)]);
-    const win = el('td', { class: `num${matchPoint ? ' hot' : ''}`, text: `${s.score} / ${roundsToWin}` });
+    // 고정 라운드 매치(roundsToWin 0)는 채울 목표 승수가 없어 승수만 쓴다.
+    const win = el('td', { class: `num${matchPoint ? ' hot' : ''}`, text: roundsToWin > 0 ? `${s.score} / ${roundsToWin}` : String(s.score) });
     const hold = el('td', { class: 'num', text: holdText(s.hold, ffa ? goal : 0) });
 
     const classes = ['srow'];

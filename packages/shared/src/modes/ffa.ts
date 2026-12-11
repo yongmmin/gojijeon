@@ -27,6 +27,7 @@ export const ffaMode: GameMode = {
     en: 'Everyone for themselves. Whoever holds the Hill longest takes the round.',
   },
   spawnCount: MATCH.maxPlayers,
+  match: { kind: 'fixed', rounds: MATCH.ffaRounds },
 
   // FFA에서는 플레이어마다 고유한 팀 번호를 준다. 그러면 "같은 팀이 아니면 적"
   // 규칙 하나로 전투 코드가 그대로 돌아간다.
