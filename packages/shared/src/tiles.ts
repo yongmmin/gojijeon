@@ -29,6 +29,8 @@ export const Tile = {
   STRUCTURE: 6,
   /** 맵 한가운데의 상징물. 밟고 설 수 있어야 하므로 통행을 막지 않는다. */
   OUTPOST: 7,
+  /** 기지 안의 무기 광맥. 캐면 반드시 무기가 나온다 — 첫 10초에 "파면 무기"를 몸으로 배우게. */
+  CACHE: 8,
 } as const;
 
 export type TileId = (typeof Tile)[keyof typeof Tile];
@@ -109,6 +111,13 @@ export const TILES: Readonly<Record<TileId, TileDef>> = {
     id: Tile.STRUCTURE, name: { ko: '건축물', en: 'Structure' },
     solid: true, mineable: true, hp: 1, oreYield: 0, opaque: true,
     color: '#9aa4b2', texture: 'flat',
+  }),
+  [Tile.CACHE]: def({
+    id: Tile.CACHE, name: { ko: '무기 광맥', en: 'Weapon cache' },
+    // 흙벽과 같은 시간이면 캔다. 여기서 오래 걸리면 첫 1분이 다시 땅파기가 된다.
+    solid: true, mineable: true, hp: 20, oreYield: 0, opaque: true,
+    // 빛나야 "저걸 파라"는 말 없이 눈이 간다.
+    color: '#ff5d8f', texture: 'energy',
   }),
 };
 

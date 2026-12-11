@@ -69,14 +69,18 @@
       .hidden { display: none !important; }
       /* 전투 시작 알림. 화면을 가리되 조작은 통과시킨다(#ui가 이미 통과시킨다). */
       .announce {
-        position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+        /* 42%였다. 작은 창에서 내 캐릭터와 이름표 위에 겹쳐 읽히지 않았다 — 캐릭터는 늘 화면 한가운데다. */
+        position: absolute; top: 26%; left: 50%; transform: translate(-50%, -50%);
         text-align: center; white-space: nowrap; will-change: opacity, transform;
       }
       .announce-title {
         font-size: 56px; font-weight: 800; letter-spacing: 3px; color: #fff;
         text-shadow: 0 0 18px rgba(251,191,36,.65), 0 3px 10px rgba(0,0,0,.9);
       }
-      .announce-sub { font-size: 20px; font-weight: 600; color: #fbbf24; margin-top: 6px; }
+      .announce-sub {
+        font-size: 22px; font-weight: 800; color: #fbbf24; margin-top: 4px;
+        text-shadow: 0 2px 0 #000, 0 0 8px rgba(0,0,0,.9);
+      }
       .muted { color: var(--muted); }
       .mono { font-variant-numeric: tabular-nums; }
 
@@ -372,7 +376,7 @@
       body.touch .hud-standings { display: none; }
 
       body.narrow .announce-title, body.touch .announce-title { font-size: 32px; letter-spacing: 1px; }
-      body.narrow .announce-sub, body.touch .announce-sub { font-size: 14px; }
+      body.narrow .announce-sub, body.touch .announce-sub { font-size: 17px; }
       body.narrow .result-title, body.touch .result-title { font-size: 34px; }
       body.narrow .result-reason, body.touch .result-reason { font-size: 15px; }
       /* 방 코드 여섯 글자가 72px로는 세로 폰 폭(375px)에 들어가지 않는다. */

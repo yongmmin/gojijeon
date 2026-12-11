@@ -5,7 +5,7 @@
  * 여기에는 통신이 없다 — 어느 단계에 있고 무엇을 고르는 중인지만 기억한다.
  */
 import { MATCH, ModeId, type BotDifficulty, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
-import { loadName, loadRoomCode, loadSkin } from '../../net/session';
+import { hasPlayed, loadName, loadRoomCode, loadSkin } from '../../net/session';
 import { platform } from '../../platform';
 import { STEP_BACK, type MenuStep } from './menuTypes';
 
@@ -32,6 +32,11 @@ export class MenuState {
    * 멀티를 고르는 순간 한 번만 코드 입력으로 건너뛴다 — 계속 켜 두면 '뒤로'가 갇힌다.
    */
   linkShortcut = false;
+  /**
+   * 메뉴를 거치지 않고 바로 판을 연다. 처음 온 사람은 첫 화면에서 할 일을 고르다가
+   * 떠난다 — 포털 심사도 "새 사용자는 곧바로 게임에" 들어가길 요구한다.
+   */
+  autoPlay = false;
   /** 요청이 거부되면 돌아갈 단계. 사유를 그 자리에 붙이기 위해 기억해 둔다. */
   private returnStep: MenuStep = 'name';
 
@@ -115,6 +120,8 @@ export const bootMenu = (defaultName: string): MenuBoot => {
     state.pending = true;
     return { state, autoJoinCode: saved };
   }
+  // 촬영 모드는 자기가 판을 연다.
+  state.autoPlay = !hasPlayed() && !new URLSearchParams(location.search).has('showcase');
   return { state, autoJoinCode: null };
 };
 

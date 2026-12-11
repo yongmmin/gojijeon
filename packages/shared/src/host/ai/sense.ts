@@ -161,7 +161,9 @@ export const digTarget = (w: World, p: Player): { tx: number; ty: number } | nul
       let score: number;
       // 광맥도 고지 쪽에 있는 것만 판다. 파면서 고지로 다가가게 — 무기를 찾는 길이 곧 고지 가는 길.
       const off = Math.abs(angleDelta(Math.atan2(ty - pty, tx - ptx), toCenter));
-      if (id === Tile.ORE_VEIN) {
+      if (id === Tile.CACHE) {
+        score = d - r; // 반드시 무기가 나온다. 어느 광맥보다 먼저.
+      } else if (id === Tile.ORE_VEIN) {
         if (off > BOT.digTowardHillRad) continue;
         // 개인전: 고지까지 직선 위(앞쪽, 옆으로 soloDigCorridor 안)의 광맥만.
         if (solo && (d * Math.cos(off) < 0 || d * Math.sin(off) * TILE > BOT.soloDigCorridor)) continue;
