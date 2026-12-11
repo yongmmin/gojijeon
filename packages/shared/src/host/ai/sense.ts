@@ -5,12 +5,13 @@
  * `@gojijeon/shared` 밖을 import 하지 않는다 — 이 코드는 다음 단계에서
  * 브라우저 안 싱글 플레이에서도 그대로 돈다.
  */
-import {
-  BOT, PLAYER, STARTING_WEAPON, TILE, Tile, OUTPOST,
-  angleDelta, circleFits, dist2, getTile, isMineable, losClear, swingSeconds,
-  tileCenter, tileIndex, toTileX, toTileY, weaponDef,
-  type Drop, type Player, type TeamId, type WeaponId, type World,
-} from '@gojijeon/shared';
+import { BOT, PLAYER, TILE, OUTPOST } from '../../config/balance.js';
+import { angleDelta, dist2, tileCenter, tileIndex, toTileX, toTileY } from '../../math.js';
+import { losClear } from '../../sim/combat.js';
+import { circleFits, getTile } from '../../sim/world.js';
+import { Tile, isMineable } from '../../tiles.js';
+import { type Drop, type Player, type TeamId, type World } from '../../types.js';
+import { STARTING_WEAPON, swingSeconds, weaponDef, type WeaponId } from '../../weapons.js';
 
 /**
  * 무기의 전투 가치(초당 피해 단위). 레지스트리에서 파생하므로 무기를 추가해도

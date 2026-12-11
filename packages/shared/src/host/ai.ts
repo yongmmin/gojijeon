@@ -16,10 +16,10 @@
  * `@gojijeon/shared` 외에는 import 하지 않는다. 다음 단계에서 이 코드를 shared로
  * 옮겨 브라우저 안 싱글 플레이에서 돌린다.
  */
-import {
-  BOT, Button, Phase, dist2,
-  type BotDifficulty, type Lang, type Player, type PlayerId, type World,
-} from '@gojijeon/shared';
+import { BOT, type BotDifficulty } from '../config/balance.js';
+import { dist2 } from '../math.js';
+import { type Lang } from '../text.js';
+import { Button, Phase, type Player, type PlayerId, type World } from '../types.js';
 import { act } from './ai/act.js';
 import { decide, idlePlan, type Intent, type Mind } from './ai/decide.js';
 import { visibleEnemies } from './ai/sense.js';

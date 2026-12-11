@@ -16,9 +16,8 @@
  */
 import {
   MATCH, OUTPOST, Phase, TICK_HZ,
-  createPlayer, createWorld, getMode, startRound, stepWorld,
+  BotBrain, botName, createPlayer, createWorld, driveBots, getMode, startRound, stepWorld,
 } from '@gojijeon/shared';
-import { BotBrain, botName, driveBots } from '../packages/server/dist/room/ai.js';
 
 const DIFFICULTIES = ['easy', 'normal', 'hard'];
 const argv = process.argv.slice(2);

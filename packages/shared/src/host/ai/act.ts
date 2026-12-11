@@ -7,11 +7,12 @@
  * 무기별 전술은 `weaponDef.kind`로만 가른다. 무기 id로 분기하면 새 무기를
  * 넣을 때마다 여기를 고쳐야 한다.
  */
-import {
-  BOT, BUILDING, MINING, PLAYER, TICK_HZ, TILE,
-  applyAction, dist2, losClear, weaponDef,
-  type Player, type WeaponDef, type World,
-} from '@gojijeon/shared';
+import { BOT, BUILDING, MINING, PLAYER, TICK_HZ, TILE } from '../../config/balance.js';
+import { dist2 } from '../../math.js';
+import { applyAction } from '../../sim/actions.js';
+import { losClear } from '../../sim/combat.js';
+import { type Player, type World } from '../../types.js';
+import { weaponDef, type WeaponDef } from '../../weapons.js';
 import type { Mind } from './decide.js';
 import { diggableAhead, outpostCenter, pickDirection, wallDistance } from './sense.js';
 

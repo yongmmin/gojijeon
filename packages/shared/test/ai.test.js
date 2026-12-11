@@ -13,8 +13,8 @@ import assert from 'node:assert/strict';
 import {
   BOT, OUTPOST, Phase, STRUCTURES, TILE, Tile, WeaponId,
   createPlayer, createWorld, stepWorld, teamMode, tileCenter, tileIndex,
+  BotBrain,
 } from '@gojijeon/shared';
-import { BotBrain } from '../dist/room/ai.js';
 
 // ── 도우미 ───────────────────────────────────────────────────────────────────
 

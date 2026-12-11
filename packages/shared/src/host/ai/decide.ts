@@ -8,11 +8,15 @@
  * 행동 트리·학습 같은 것은 이 게임의 행동 가짓수에 비해 과하다.
  * 점수 표는 balance.ts의 BOT.score에 있다.
  */
-import {
-  BOT, BUILDING, OUTPOST, PLAYER, Phase, STRUCTURES, StructureId, TILE,
-  canBuildAt, dist2, getTile, isBlocked, isMineable, isOutsideZone, tileCenter, tileXOf, tileYOf, toTileX, toTileY, weaponDef, zoneCenter,
-  type BotDifficulty, type Player, type PlayerId, type StructureId as StructureIdT, type World,
-} from '@gojijeon/shared';
+import { STRUCTURES, StructureId, type StructureId as StructureIdT } from '../../buildings.js';
+import { BOT, BUILDING, OUTPOST, PLAYER, TILE, type BotDifficulty } from '../../config/balance.js';
+import { dist2, tileCenter, tileXOf, tileYOf, toTileX, toTileY } from '../../math.js';
+import { canBuildAt } from '../../sim/actions.js';
+import { getTile, isBlocked } from '../../sim/world.js';
+import { isOutsideZone, zoneCenter } from '../../sim/zone.js';
+import { isMineable } from '../../tiles.js';
+import { Phase, type Player, type PlayerId, type World } from '../../types.js';
+import { weaponDef } from '../../weapons.js';
 import {
   bestUpgrade, clusterSize, digTarget, isArmed, nearestHealth, onOutpost, outpostCenter,
 } from './sense.js';

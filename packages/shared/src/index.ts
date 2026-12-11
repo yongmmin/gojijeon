@@ -22,3 +22,5 @@ export * from './sim/tick.js';
 export * from './protocol/messages.js';
 export * from './protocol/codec.js';
 export * from './protocol/rle.js';
+export * from './host/room.js';
+export * from './host/ai.js';

@@ -10,9 +10,8 @@ import {
   MATCH, ModeId, NET,
   ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
   encodeServer, isRoomCode, normalizeRoomCode, toLang, toSkin,
-  type DenyReason, type LeftReason, type PlayerId, type TextParams,
+  FALLBACK_NAME, Room, type DenyReason, type LeftReason, type PlayerId, type RoomStatus, type TextParams,
 } from '@gojijeon/shared';
-import { FALLBACK_NAME, Room, type RoomStatus } from './room.js';
 
 /** 사람이 없는 방을 이만큼 두고 지운다. 새로고침으로 잠깐 빈 방을 살려 둔다. */
 const EMPTY_ROOM_GRACE_MS = 90_000;
