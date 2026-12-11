@@ -50,23 +50,12 @@ export const VIS = {
 } as const;
 
 /**
- * 무기 그림의 보조 재질색.
- *
- * 무기를 알아보게 하는 **고유색은 WEAPONS[id].color**에서 오고, 여기 있는 건
- * 나무 자루·금속·가죽처럼 어느 무기에나 똑같이 쓰이는 재질뿐이다. 무기 색을
- * 여기에 복제하면 레지스트리와 화면이 따로 놀게 된다.
+ * 도트 그림 밖에서 쓰는 재질색. 무기·소품의 재질색은 각 도트 팔레트(pixel/*Pixels.ts)에 있다 —
+ * 그림과 색이 한 파일에 있어야 고칠 때 둘이 따로 놀지 않는다.
  */
 export const MATERIAL = {
-  /** 어떤 타일 위에서도 실루엣이 읽히게 하는 외곽선. */
-  outline: '#0b0d12',
-  wood: '#8a5a33',
-  woodDark: '#5a3a20',
-  leather: '#3f3f46',
-  metal: '#cbd5e1',
-  metalDark: '#64748b',
-  string: '#e5e7eb',
+  /** 던진 폭탄 심지 불꽃. */
   spark: '#fde68a',
-  gloss: 'rgba(255,255,255,0.38)',
 } as const;
 
 export const WEAPON_VIS = {
@@ -305,6 +294,25 @@ export const FX_VIS = {
   /** 점령 순간의 빛 폭발 반지름과 길이. */
   captureFlashR: 220,
   flashLifeMs: 380,
+} as const;
+
+/**
+ * 조명. 어둠은 지형에만 깔린다(lightLayer) — 캐릭터·투사체는 절대 어두워지지 않는다.
+ * 가독성이나 성능이 문제면 enabled만 끄면 된다. 다른 코드는 이 값에 기대지 않는다.
+ */
+export const LIGHT_VIS = {
+  enabled: true,
+  /** 지형을 덮는 어둠의 진하기. "약간"이어야 한다 — 파낼 벽이 안 보이면 게임이 안 된다. */
+  darkness: 0.36,
+  /** 어둠 캔버스 해상도(화면 대비). 0.5면 아트 픽셀과 같은 2px 계단. */
+  resolution: 0.5,
+  /** 빛 반지름(px). 내 빛을 조금 크게 — 내 주변 지형이 제일 잘 보여야 한다. */
+  playerR: 120,
+  selfR: 170,
+  fireR: 110,
+  outpostR: 230,
+  /** 화톳불·고지 색을 덧입히는 진하기. */
+  tintAlpha: 0.16,
 } as const;
 
 /** 건물·코어. */

@@ -14,11 +14,15 @@ import { beginCharacters, drawCharacterBody, drawCharacterOverhead, type Charact
 import { teamColor } from './colors';
 import { drawDrop } from './dropArt';
 import type { HitFeedback } from './hitFeedback';
+import { LightLayer } from './lightLayer';
 import { drawOutpost } from './outpostLayer';
 import { outpostDeco } from './pixel/fx';
 import { drawCore, drawStructure } from './structureLayer';
 import { drawProjectile } from './projectileArt';
 import type { SwingAnim } from './swingPose';
+
+/** 조명은 캔버스 하나를 재사용한다. 지형 바로 위·개체 아래에 깔리므로 여기서 그린다. */
+const lighting = new LightLayer();
 
 /** 프레임마다 달라지지만 월드 상태는 아닌 것들. 인자 목록이 길어지는 것을 막는다. */
 export interface EntityFrame {
@@ -40,6 +44,8 @@ export const drawEntities = (
   const teamMode = world.mode === ModeId.TEAM;
   const single = world.isSingle;
 
+  // 어둠은 개체보다 먼저 — 사람·투사체·이름표는 어둠에 절대 묻히지 않는다.
+  lighting.draw(ctx, world, sample, cam, nowMs);
   if (snap.outpost) drawOutpost(ctx, snap.outpost, nowMs, outpostDecoFor(snap.outpost, snap.players, sample));
   for (const d of snap.drops) drawDrop(ctx, d, nowMs);
   for (const st of world.structures.values()) drawStructure(ctx, st, nowMs);

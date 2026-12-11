@@ -45,12 +45,16 @@ export const drawZone = (
   ctx.fillStyle = withAlpha(Z.color, Z.outsideAlpha + Z.outsideAlpha * 0.5 * p);
   ctx.fill('evenodd');
 
-  // 경계선. 안쪽으로 한 겹 더 두꺼운 빛을 깔아 "선"이 아니라 "벽"으로 읽히게 한다.
-  ctx.strokeStyle = withAlpha(Z.color, 0.2 + 0.25 * p);
-  ctx.lineWidth = Z.glowWidth;
-  ctx.beginPath();
-  ctx.arc(zone.x, zone.y, Math.max(0, zone.radius - Z.glowWidth / 2), 0, Math.PI * 2);
-  ctx.stroke();
+  // 경계선. 안쪽으로 빛을 깔아 "선"이 아니라 "벽"으로 읽히게 한다.
+  // 매끈한 번짐 대신 진하기가 계단으로 떨어지는 띠 세 겹 — 도트 화면과 결을 맞춘다.
+  const band = Z.glowWidth / 3;
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = withAlpha(Z.color, (0.3 + 0.25 * p) * (1 - i / 3));
+    ctx.lineWidth = band;
+    ctx.beginPath();
+    ctx.arc(zone.x, zone.y, Math.max(0, zone.radius - band * (i + 0.5)), 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   ctx.strokeStyle = withAlpha(Z.color, 0.75 + 0.25 * p);
   ctx.lineWidth = Z.edgeWidth + (zone.shrinking ? 2 * p : 0);

@@ -56,7 +56,7 @@ const digitCanvas = (text: string, color: string): HTMLCanvasElement => {
 
 /** 색별 방사형 빛 한 장. 매 프레임 그라데이션을 만들지 않으려고 구워 둔다. */
 const glows = new Map<string, HTMLCanvasElement>();
-const glowCanvas = (color: string): HTMLCanvasElement => {
+export const glowCanvas = (color: string): HTMLCanvasElement => {
   let c = glows.get(color);
   if (c) return c;
   c = document.createElement('canvas');

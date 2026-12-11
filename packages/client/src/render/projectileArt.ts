@@ -8,7 +8,11 @@
  */
 import { weaponDef, type WeaponId } from '@gojijeon/shared';
 import { MATERIAL as M } from './visualConfig';
-import { shade, withAlpha } from './colors';
+import { withAlpha } from './colors';
+import { lighten } from './pixel/color';
+import { ARROW, BOLT, LOBBED } from './pixel/propPixels';
+import { propSprite } from './propSprite';
+import { drawSprite } from './spriteCache';
 import { drawWeaponSprite } from './weaponSprites';
 import type { Pose } from '../net/snapshotBuffer';
 
@@ -60,20 +64,12 @@ const spinning: ProjectileDraw = (ctx, pose, r, weapon, color, nowMs, id) => {
   // id를 위상에 섞지 않으면 여러 개가 한 몸처럼 같은 각도로 돈다.
   const spin = nowMs / 38 + id * 1.7;
 
-  ctx.save();
   ctx.fillStyle = withAlpha(color, 0.16);
   ctx.beginPath();
   ctx.arc(pose.x, pose.y, r * 3.4, 0, Math.PI * 2);
   ctx.fill();
   // 짧은 꼬리. 회전만 있으면 날아가는 중인지 멈춰 있는지 알 수 없다.
-  ctx.strokeStyle = withAlpha(color, 0.3);
-  ctx.lineWidth = r * 1.2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(pose.x - Math.cos(pose.aim) * r * 7, pose.y - Math.sin(pose.aim) * r * 7);
-  ctx.lineTo(pose.x, pose.y);
-  ctx.stroke();
-  ctx.restore();
+  drawTrail(ctx, pose, color, 3, Math.max(5, r * 2.2), 4);
 
   if (drawWeaponSprite(ctx, weapon, pose.x, pose.y, spin, { scale: 0.9 })) return;
 
@@ -95,60 +91,39 @@ const PROJECTILE_ART: Partial<Record<WeaponId, ProjectileDraw>> = {
   shuriken: spinning,
 };
 
-/** 활에서 나온 것. 진행 방향으로 늘어난 몸체 + 짧은 잔상이 속도를 보여준다. */
-const drawArrow = (ctx: CanvasRenderingContext2D, pose: Pose, r: number, color: string): void => {
-  const len = Math.max(12, r * 4.5);
-  ctx.save();
-  ctx.translate(pose.x, pose.y);
-  ctx.rotate(pose.aim);
-
-  ctx.strokeStyle = withAlpha(color, 0.3);
-  ctx.lineWidth = Math.max(2, r);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-len * 2.2, 0);
-  ctx.lineTo(-len * 0.6, 0);
-  ctx.stroke();
-
-  ctx.strokeStyle = M.outline;
-  ctx.lineWidth = Math.max(3, r + 1.5);
-  ctx.beginPath();
-  ctx.moveTo(-len * 0.7, 0);
-  ctx.lineTo(len * 0.5, 0);
-  ctx.stroke();
-
-  ctx.strokeStyle = M.wood;
-  ctx.lineWidth = Math.max(1.6, r - 1.4);
-  ctx.beginPath();
-  ctx.moveTo(-len * 0.7, 0);
-  ctx.lineTo(len * 0.3, 0);
-  ctx.stroke();
-
-  // 촉은 팀색으로 — 누가 쏜 화살인지가 맞기 전에 읽혀야 한다.
+/**
+ * 꼬리: 진행 반대쪽으로 점점 옅고 작아지는 네모 몇 개. 상태 없이 현재 방향만으로 그린다 —
+ * 지나온 자리를 기억하면 투사체마다 배열이 생기고, 벽에 맞아 사라질 때 꼬리만 남는다.
+ */
+const drawTrail = (
+  ctx: CanvasRenderingContext2D,
+  pose: Pose,
+  color: string,
+  count: number,
+  spacing: number,
+  size: number,
+): void => {
+  const dx = -Math.cos(pose.aim);
+  const dy = -Math.sin(pose.aim);
   ctx.fillStyle = color;
-  ctx.strokeStyle = M.outline;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(len * 0.95, 0);
-  ctx.lineTo(len * 0.2, -r * 0.95);
-  ctx.lineTo(len * 0.2, r * 0.95);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  for (let i = 1; i <= count; i++) {
+    const k = 1 - i / (count + 1);
+    const s = Math.max(2, Math.round(size * k));
+    ctx.globalAlpha = 0.65 * k;
+    ctx.fillRect(Math.round(pose.x + dx * spacing * i - s / 2), Math.round(pose.y + dy * spacing * i - s / 2), s, s);
+  }
+  ctx.globalAlpha = 1;
+};
 
-  ctx.fillStyle = M.string;
-  ctx.beginPath();
-  ctx.moveTo(-len * 0.7, 0);
-  ctx.lineTo(-len * 0.35, -r * 0.8);
-  ctx.lineTo(-len * 0.35, r * 0.8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+/** 활에서 나온 것. 촉이 팀색 — 누가 쏜 화살인지가 맞기 전에 읽혀야 한다. */
+const drawArrow = (ctx: CanvasRenderingContext2D, pose: Pose, r: number, color: string): void => {
+  drawTrail(ctx, pose, lighten(color, 0.4), 4, Math.max(5, r * 2), 4);
+  drawSprite(ctx, propSprite('arrow', ARROW, color), pose.x, pose.y, pose.aim);
 };
 
 /**
  * 포탑 탄. 사람이 쏜 것이 아니므로 화살과 실루엣부터 다르게 —
- * 꼬리 없는 작고 둥근 탄이 흰 코어를 품고 번진다.
+ * 꼬리가 짧고 둥근 탄이 흰 심을 품고 번진다.
  */
 const drawBolt = (
   ctx: CanvasRenderingContext2D,
@@ -158,39 +133,15 @@ const drawBolt = (
   nowMs: number,
 ): void => {
   const pulse = 0.75 + 0.25 * Math.sin(nowMs / 70);
-  const core = Math.max(2.5, r);
-
-  ctx.save();
   ctx.fillStyle = withAlpha(color, 0.22);
   ctx.beginPath();
-  ctx.arc(pose.x, pose.y, core * 3 * pulse, 0, Math.PI * 2);
+  ctx.arc(pose.x, pose.y, Math.max(2.5, r) * 3 * pulse, 0, Math.PI * 2);
   ctx.fill();
-
-  // 짧은 잔상. 화살처럼 길게 끌면 다시 헷갈린다.
-  ctx.strokeStyle = withAlpha(color, 0.45);
-  ctx.lineWidth = core * 1.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(pose.x - Math.cos(pose.aim) * core * 3.5, pose.y - Math.sin(pose.aim) * core * 3.5);
-  ctx.lineTo(pose.x, pose.y);
-  ctx.stroke();
-
-  ctx.fillStyle = color;
-  ctx.strokeStyle = M.outline;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(pose.x, pose.y, core * 1.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(pose.x, pose.y, core * 0.65 * pulse, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  drawTrail(ctx, pose, color, 2, Math.max(4, r * 1.6), 4);
+  drawSprite(ctx, propSprite('bolt', BOLT, color), pose.x, pose.y, 0);
 };
 
-/** 던져진 몸통. 회전과 심지 불꽃이 "곧 터진다"를 말해 준다. */
+/** 던져진 몸통. 회전과 깜빡이는 심지 불꽃이 "곧 터진다"를 말해 준다. */
 const drawLobbed = (
   ctx: CanvasRenderingContext2D,
   pose: Pose,
@@ -200,35 +151,15 @@ const drawLobbed = (
   nowMs: number,
 ): void => {
   // 몸통은 무기 고유색, 팀색은 바닥 그림자로만 — 폭탄은 누가 던졌든 똑같이 위험하다.
-  const body = weaponDef(weapon).color;
-  const spin = (nowMs / 140) % (Math.PI * 2);
-
-  ctx.save();
   ctx.fillStyle = withAlpha(color, 0.25);
   ctx.beginPath();
-  ctx.arc(pose.x, pose.y, r * 2.1, 0, Math.PI * 2);
+  ctx.arc(pose.x, pose.y + 4, r * 2.1, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.translate(pose.x, pose.y);
-  ctx.rotate(spin);
-  ctx.fillStyle = body;
-  ctx.strokeStyle = M.outline;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = shade(body, 1.5);
-  ctx.beginPath();
-  ctx.arc(-r * 0.5, -r * 0.5, r * 0.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
+  const spin = Math.floor(nowMs / 90) * (Math.PI / 2);
+  drawSprite(ctx, propSprite('lobbed', LOBBED, weaponDef(weapon).color), pose.x, pose.y, spin);
   // 불꽃은 회전과 무관하게 깜빡여야 타이머처럼 보인다.
-  const flare = 0.6 + 0.4 * Math.sin(nowMs / 60);
-  ctx.fillStyle = withAlpha(M.spark, flare);
-  ctx.beginPath();
-  ctx.arc(pose.x, pose.y - r * 1.9, r * 0.7 * flare + 1, 0, Math.PI * 2);
-  ctx.fill();
+  if (Math.floor(nowMs / 60) % 2 === 0) {
+    ctx.fillStyle = M.spark;
+    ctx.fillRect(Math.round(pose.x - 2), Math.round(pose.y - r * 1.9 - 2), 4, 4);
+  }
 };
