@@ -11,6 +11,7 @@ import { STRUCTURES, type StructureId } from '../buildings.js';
 import { dist2, inBounds, tileCenter, tileIndex, toTileX, toTileY } from '../math.js';
 import { Tile } from '../tiles.js';
 import { weaponDef } from '../weapons.js';
+import { RarityId } from '../rarity.js';
 import type { Player, World } from '../types.js';
 import { getTile, setTile } from './world.js';
 import { dropWeapon } from './damage.js';
@@ -81,8 +82,9 @@ export const build = (
 
 export const dropHeld = (w: World, p: Player): ActionResult => {
   if (!p.alive || !p.weapon) return fail('nothingToDrop');
-  dropWeapon(w, p.x, p.y, p.weapon);
+  dropWeapon(w, p.x, p.y, p.weapon, p.weaponRarity);
   p.weapon = null;
+  p.weaponRarity = RarityId.COMMON;
   p.swingHitTick = 0;
   return OK;
 };
@@ -102,8 +104,9 @@ export const pickup = (w: World, p: Player): ActionResult => {
 
   const drop = w.drops[best];
   w.drops.splice(best, 1);
-  if (p.weapon) dropWeapon(w, p.x, p.y, p.weapon);
+  if (p.weapon) dropWeapon(w, p.x, p.y, p.weapon, p.weaponRarity);
   p.weapon = drop.weapon;
+  p.weaponRarity = drop.rarity;
   p.swingHitTick = 0;
   p.readyTick = w.tick + 4;
   w.events.push({ t: 'pickup', id: p.id, kind: 'weapon', weapon: drop.weapon, amount: 1 });

@@ -5,14 +5,17 @@
  * 되돌아오는 것이 이 아이템의 요점이다. 그러려면 **멀리서 보이고, 기억에 남아야**
  * 하므로 무기·광석과 실루엣부터 다른 흰 상자 + 붉은 십자로 그린다.
  */
-import { PLAYER, TILES, Tile, WEAPONS, type DropKind, type NetDrop } from '@gojijeon/shared';
+import {
+  PLAYER, REVEAL, TILES, Tile, WEAPONS, rarityDef, type DropKind, type NetDrop,
+} from '@gojijeon/shared';
 import type { Camera } from './camera';
 import { withAlpha } from './colors';
+import { lighten } from './pixel/color';
 import { CRYSTAL, MEDKIT, NUGGET } from './pixel/propPixels';
 import { propSprite } from './propSprite';
 import { drawSprite } from './spriteCache';
 import { drawWeaponSprite } from './weaponSprites';
-import { HEALTH_VIS, WEAPON_VIS } from './visualConfig';
+import { HEALTH_VIS, RARITY_VIS, WEAPON_VIS } from './visualConfig';
 
 /** 자원 드롭 색도 레지스트리에서 끌어온다 — 광석은 광맥 색, 조각은 노드 색. */
 const DROP_COLOR: Record<DropKind, string> = {
@@ -102,6 +105,39 @@ export const drawHealthCompass = (
 };
 
 /**
+ * 귀한 무기 위로 솟는 빛기둥과 떠오르는 반짝이. 상태 없이 시각만으로 그린다 —
+ * 파티클 풀에 넣으면 화면 밖 드롭에도 비용이 들고, 주워지는 순간 지울 방법이 필요해진다.
+ * 버린 안: 고지(outpostLayer)의 빛기둥을 같이 쓰기. 크기가 고지 기준으로 묶여 있어 드롭이
+ * 고지만큼 커지거나, 고지 쪽을 고치면 드롭까지 같이 움직인다.
+ */
+const drawBeam = (ctx: CanvasRenderingContext2D, d: NetDrop, color: string, nowMs: number): void => {
+  const V = RARITY_VIS;
+  const breathe = 0.75 + 0.25 * Math.sin((nowMs / V.beamMs) * Math.PI * 2 + d.id);
+  const top = d.y - V.beamH;
+  const w = Math.round(V.beamW * breathe);
+  const g = ctx.createLinearGradient(0, d.y, 0, top);
+  g.addColorStop(0, withAlpha(color, 0.5 * breathe));
+  g.addColorStop(1, withAlpha(color, 0));
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g;
+  ctx.fillRect(Math.round(d.x - w / 2), top, w, V.beamH);
+  ctx.fillStyle = withAlpha('#ffffff', 0.3 * breathe);
+  ctx.fillRect(Math.round(d.x - 1), top + V.beamH * 0.35, 2, V.beamH * 0.65);
+  const bright = lighten(color, 0.5);
+  for (let i = 0; i < V.sparkCount; i++) {
+    const t = (nowMs / V.sparkMs + i / V.sparkCount) % 1;
+    // 자리를 드롭 id와 순번으로 고정 — 매 프레임 무작위면 반짝이가 아니라 지글거림이다.
+    const a = (d.id * 2.39 + i * 1.7) % (Math.PI * 2);
+    const x = Math.round(d.x + Math.cos(a) * (6 + (i % 3) * 4));
+    const y = Math.round(d.y - 4 - t * V.sparkRise);
+    ctx.fillStyle = withAlpha(i % 2 === 0 ? '#ffffff' : bright, (1 - t) * 0.95);
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.restore();
+};
+
+/**
  * 바닥의 전리품. 무기는 손에 들었을 때와 **같은 그림**으로 그린다 —
  * 멀리서 "저건 창이다, 곡괭이 버리고 가자"가 성립해야 주우러 갈 이유가 생긴다.
  */
@@ -121,16 +157,30 @@ export const drawDrop = (ctx: CanvasRenderingContext2D, d: NetDrop, nowMs: numbe
   const phase = d.id * 0.7;
   const bob = Math.sin(nowMs / WEAPON_VIS.dropBobMs * Math.PI * 2 + phase) * WEAPON_VIS.dropBobPx;
   const color = d.weapon ? WEAPONS[d.weapon].color : DROP_COLOR.weapon;
+  const tier = rarityDef(d.rarity);
+  // 후광은 등급 색이 이긴다 — 바닥에서 읽혀야 하는 건 "무슨 무기"보다 "얼마나 귀한가"다.
+  // 무기 종류는 그림이 이미 말한다.
+  const glowing = tier.reveal >= REVEAL.glow;
+  const halo = glowing ? tier.color : color;
+  const pulse = glowing ? 0.5 + 0.5 * Math.sin((nowMs / RARITY_VIS.glowMs) * Math.PI * 2 + phase) : 0;
+
+  if (tier.reveal >= REVEAL.beam) drawBeam(ctx, d, tier.color, nowMs);
 
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
   ctx.ellipse(d.x, d.y + 6, 9, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = withAlpha(color, 0.16);
+  ctx.fillStyle = withAlpha(halo, glowing ? 0.22 + 0.16 * pulse : 0.16);
   ctx.beginPath();
-  ctx.arc(d.x, d.y + bob, 13, 0, Math.PI * 2);
+  ctx.arc(d.x, d.y + bob, RARITY_VIS.glowPx + (glowing ? 2 + 3 * pulse : 0), 0, Math.PI * 2);
   ctx.fill();
+  if (glowing) {
+    // 테두리 한 줄. 채운 원만 있으면 땅 색에 따라 묻힌다.
+    ctx.strokeStyle = withAlpha(tier.color, 0.55 + 0.35 * pulse);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
   ctx.restore();
 
   // 돌리지 않는다 — 도트를 돌리면 계단이 깨져 멀리서 무엇인지 안 읽힌다. 가로로 누운

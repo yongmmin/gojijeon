@@ -8,7 +8,7 @@
  * 몸은 좌우 반전만 하고, 무기만 조준 각도로 돈다. 몸까지 돌리면 도트가 깨지고
  * 귀여움이 사라진다.
  */
-import { PLAYER, WEAPONS, type NetPlayer } from '@gojijeon/shared';
+import { PLAYER, REVEAL, WEAPONS, rarityDef, type NetPlayer } from '@gojijeon/shared';
 import type { Pose } from '../net/snapshotBuffer';
 import { t } from '../i18n';
 import { shade, teamColor, withAlpha } from './colors';
@@ -22,7 +22,7 @@ import { skinOf } from './pixel/skins';
 import { propSprite } from './propSprite';
 import { drawSprite, pixelSprite, type Sprite } from './spriteCache';
 import type { SwingAnim } from './swingPose';
-import { CHAR_VIS, PIXEL, VIS } from './visualConfig';
+import { CHAR_VIS, PIXEL, RARITY_VIS, VIS } from './visualConfig';
 import { drawBareHand, drawHeldWeapon } from './weaponGlyph';
 
 const motion = new MotionTracker();
@@ -40,6 +40,8 @@ export interface CharacterStyle {
   teamMode: boolean;
   /** 싱글의 봇처럼 이름표 존재감을 낮출 대상. */
   dim: boolean;
+  /** 현상수배(1등, COMEBACK). 이름표 위에 붉은 표가 붙는다 — 모두가 노릴 표적. */
+  wanted: boolean;
   nowMs: number;
 }
 
@@ -85,7 +87,15 @@ export const drawCharacterBody = (
     cx: pose.x,
     cy: pose.y,
   };
+  // 귀한 무기는 손 뒤에 등급 색 후광. 다가가기 전에 "저 사람 전설 들었다"가 보여야 피하거나 노린다.
+  const tier = weapon ? rarityDef(p.rarity) : null;
   const drawHand = (): void => {
+    if (tier && tier.reveal >= REVEAL.glow) {
+      ctx.fillStyle = withAlpha(tier.color, 0.35);
+      ctx.beginPath();
+      ctx.arc(held.x, held.y, RARITY_VIS.handGlowPx, 0, Math.PI * 2);
+      ctx.fill();
+    }
     if (weapon && swing) drawHeldWeapon(ctx, held, weapon, swing);
     else drawBareHand(ctx, held);
   };
@@ -174,6 +184,11 @@ export const drawCharacterOverhead = (
     alpha: style.dim ? VIS.nameTag.botAlpha : 1,
     emphasis: style.isMe,
   });
+  if (style.wanted) {
+    drawNameTag(ctx, pose.x, y + LAYOUT.nameBottom - VIS.nameTag.height - 3, t('tag.wanted'), {
+      color: '#fff1f1', alpha: 1, emphasis: true, fill: 'rgba(185,28,28,0.92)',
+    });
+  }
   if (!style.isMe) return;
   const { bobAmp, bobPeriodMs } = VIS.self;
   const bob = Math.sin((style.nowMs / bobPeriodMs) * Math.PI * 2) * bobAmp;

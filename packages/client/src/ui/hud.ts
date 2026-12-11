@@ -5,7 +5,7 @@
  * 접속자 목록을 그 아래로 내린다.
  */
 import {
-  OUTPOST, PLAYER, Phase, weaponSpeedFactor, TICK_HZ, TICK_MS, TILE, TILES, Tile, WEAPONS, ZONE,
+  OUTPOST, PLAYER, Phase, REVEAL, rarityDef, weaponSpeedFactor, TICK_HZ, TICK_MS, TILE, TILES, Tile, WEAPONS, ZONE,
   type NetPlayer, type Snapshot,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
@@ -147,7 +147,14 @@ export class Hud {
     this.outpost.update(world, snap?.outpost);
 
     const def = me && me.weapon ? WEAPONS[me.weapon] : null;
-    setText(this.weaponNode, def ? loc(def.name) : t('hud.unarmed'));
+    // 귀한 무기는 이름 앞에 등급을 붙이고 등급 색으로 쓴다. 흔함은 예전 그대로 — 매번 "흔함"이
+    // 붙어 있으면 정작 등급이 붙었을 때 눈에 안 들어온다.
+    const tier = me && def ? rarityDef(me.rarity) : null;
+    const shown = tier !== null && tier.reveal >= REVEAL.glow ? tier : null;
+    setText(this.weaponNode, !def ? t('hud.unarmed')
+      : shown ? t('loot.named', { rarity: loc(shown.name), weapon: loc(def.name) })
+      : loc(def.name));
+    this.weaponNode.style.color = shown ? shown.color : '';
     const pct = Math.round((weaponSpeedFactor(me ? me.weapon : null) - 1) * 100);
     setShown(this.speedNode, pct !== 0);
     setText(this.speedNode, t('hud.speed', { pct: pct > 0 ? `+${pct}%` : `${pct}%` }));

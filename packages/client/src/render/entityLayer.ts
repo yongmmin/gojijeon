@@ -6,6 +6,7 @@
  */
 import {
   ModeId, TILE, tileCenter, tileXOf, tileYOf, type NetOutpost, type NetPlayer,
+  wantedTeam,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import type { Pose, SampledWorld } from '../net/snapshotBuffer';
@@ -58,6 +59,7 @@ export const drawEntities = (
   // 화면 밖은 이름표·HP바 비용이 아까우므로 통째로 건너뛴다.
   const pad = TILE * 2;
   const shown: Array<{ p: NetPlayer; pose: Pose; style: CharacterStyle }> = [];
+  const wanted = wantedTeam(snap.score);
   for (const p of snap.players) {
     if (!p.alive) continue;
     const pose = sample.players.get(p.id) ?? { x: p.x, y: p.y, aim: p.aim };
@@ -67,7 +69,7 @@ export const drawEntities = (
     ) continue;
     const isMe = p.id === world.youId;
     // 싱글에서 봇 이름까지 또렷하면 정작 내 이름이 묻힌다. 봇은 한 단계 내린다.
-    shown.push({ p, pose, style: { isMe, teamMode, dim: single && p.bot, nowMs } });
+    shown.push({ p, pose, style: { isMe, teamMode, dim: single && p.bot, wanted: p.team === wanted, nowMs } });
   }
   // 아래에 선 사람이 앞으로. 머리가 큰 캐릭터라 순서가 틀리면 얼굴이 몸통을 뚫고 나온다.
   shown.sort((a, b) => a.pose.y - b.pose.y);

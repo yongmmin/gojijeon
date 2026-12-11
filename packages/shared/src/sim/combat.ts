@@ -10,6 +10,7 @@ import { DT, MINING, PLAYER, TILE, BUILDING } from '../config/balance.js';
 import { angleDelta, dist2, inBounds, tileIndex, toTileX, toTileY } from '../math.js';
 import { Tile } from '../tiles.js';
 import { STARTING_WEAPON, swingSeconds, tileDps, weaponDef, type WeaponDef, type WeaponId } from '../weapons.js';
+import { RarityId, rarityDef } from '../rarity.js';
 import type { Player, Projectile, World } from '../types.js';
 import { circleFits, getTile, nextId } from './world.js';
 import { coreAt, damagePlayer, damageTile } from './damage.js';
@@ -86,11 +87,13 @@ export const resolveSwing = (w: World, p: Player): void => {
   // 원거리·투척은 투사체를 낳고 끝난다.
   if (def?.projectile) {
     spawnProjectile(w, p, p.weapon as WeaponId);
-    if (def.consumable) p.weapon = null;
+    if (def.consumable) { p.weapon = null; p.weaponRarity = RarityId.COMMON; }
     return;
   }
 
   const damage = def?.damage ?? 6;
+  // 등급은 사람에게만 곱한다. 아래 지형·코어 위력은 맨 피해를 쓴다(balance.ts RARITY).
+  const scale = rarityDef(p.weaponRarity).damageMultiplier;
   const range = def?.range ?? TILE * 1.1;
   const halfArc = def?.halfArc ?? Math.PI / 5;
 
@@ -107,7 +110,7 @@ export const resolveSwing = (w: World, p: Player): void => {
     }
     best = other; bestD = d2;
   }
-  if (best) damagePlayer(w, best, damage, p.id, p.x, p.y);
+  if (best) damagePlayer(w, best, damage * scale, p.id, p.x, p.y);
 
   // 2. 지형·건물·코어. 적을 때렸어도 같이 판정한다 — 벽에 몰린 적을 치면
   //    뒤의 벽도 깎이는 게 직관에 맞는다.
@@ -151,6 +154,7 @@ export const spawnProjectile = (w: World, p: Player, weapon: WeaponId): void => 
   const spec = def.projectile;
   if (!spec) return;
   const muzzle = 16;
+  const scale = rarityDef(p.weaponRarity).damageMultiplier;
   w.projectiles.push({
     id: nextId(w),
     owner: p.id,
@@ -160,11 +164,12 @@ export const spawnProjectile = (w: World, p: Player, weapon: WeaponId): void => 
     vx: Math.cos(p.aim) * spec.speed,
     vy: Math.sin(p.aim) * spec.speed,
     radius: spec.radius,
-    damage: spec.damage,
+    damage: spec.damage * scale,
     tileDamage: spec.tileDamage,
     dieTick: w.tick + (def.explosion ? def.explosion.fuseTicks : spec.lifetimeTicks),
     weapon,
     explodesAs: def.explosion ? weapon : null,
+    damageScale: scale,
   });
 };
 
@@ -193,6 +198,7 @@ export const spawnBolt = (
     dieTick: w.tick + lifetimeTicks,
     weapon: null,
     explodesAs: null,
+    damageScale: 1,
   });
 };
 
@@ -249,7 +255,7 @@ export const explode = (w: World, pr: Projectile): void => {
     if (d > ex.radius) continue;
     const falloff = 1 - (d / ex.radius) * 0.5;
     // 자폭도 아프다. 던지고 도망칠 시간을 계산하게 만든다.
-    damagePlayer(w, target, ex.damage * falloff, pr.owner, pr.x, pr.y, 40);
+    damagePlayer(w, target, ex.damage * pr.damageScale * falloff, pr.owner, pr.x, pr.y, 40);
   }
 
   const ctx = toTileX(pr.x), cty = toTileY(pr.y);

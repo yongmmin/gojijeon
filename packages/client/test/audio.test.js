@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { TILES, Tile, WEAPONS } from '@gojijeon/shared';
+import { RARITIES, REVEAL, RarityId, TILES, Tile, WEAPONS } from '@gojijeon/shared';
 import { eventCue, hardness, strikeCue } from '../dist-ts/audio/cues.js';
 import { VoiceGate, mergeFrame, place } from '../dist-ts/audio/mix.js';
 import { RECIPES } from '../dist-ts/audio/recipes.js';
@@ -72,6 +72,17 @@ test('남이 줍는 소리는 나지 않는다 — 봇이 광석을 쓸어 담�
 test('전투 개시에만 개시음이 난다', () => {
   assert.equal(eventCue({ t: 'phase', phase: 'combat', endTick: 0, round: 1 }, ctx()).id, 'combatStart');
   assert.equal(eventCue({ t: 'phase', phase: 'prep', endTick: 0, round: 1 }, ctx()), null);
+});
+
+test('빛기둥이 서는 등급부터는 팡파르, 그 밑은 평소 전리품 소리다', () => {
+  const loot = (rarity) => eventCue({ t: 'loot', x: 0, y: 0, weapon: 'dagger', rarity }, ctx());
+  for (const r of RARITIES) {
+    assert.equal(
+      loot(r.id).id, r.reveal >= REVEAL.beam ? 'fanfare' : 'loot',
+      `${r.name.ko}: 화면의 빛기둥과 귀의 팡파르가 어긋나면 "좋은 게 나왔다"가 한쪽으로만 전해진다`,
+    );
+  }
+  assert.ok(loot(RarityId.LEGENDARY).tone > loot(RarityId.EPIC).tone, '전설과 영웅이 같은 팡파르다');
 });
 
 // ── 휘두르기 → 소리 (kind·타일 속성으로만 갈린다) ───────────────────────────────
@@ -207,6 +218,26 @@ test('고지 진행음은 칸이 오를 때만, 우리 팀과 남의 팀이 다�
     heard.push(...sfx.update([], w, 0, 0).map((p) => p.id));
   }
   assert.deepEqual(heard, ['captureTick', 'captureTickEnemy']);
+});
+
+test('내가 눕힌 처치는 거리와 상관없이 처치음이 내 귀에 붙는다', () => {
+  const kill = eventCue({ t: 'death', id: 3, by: 1, weapon: null }, ctx());
+  assert.equal(kill.id, 'kill');
+  assert.equal(kill.x, null, '멀리서 화살로 잡으면 확인이 안 온다');
+  assert.equal(eventCue({ t: 'death', id: 3, by: 2, weapon: null }, ctx()).id, 'death');
+  assert.equal(eventCue({ t: 'death', id: 1, by: 1, weapon: null }, ctx()).id, 'death', '내 자폭은 처치가 아니다');
+});
+
+test('심장 박동은 점령 마지막 몇 칸에서만, 진행음에 겹쳐 난다', () => {
+  const sfx = new GameSfx();
+  const w = fakeWorld();
+  const me = player({ id: 1, team: 1 });
+  const beats = [];
+  for (let step = 1; step < 10; step++) {
+    w.snapshot = snap(step, [me], { capturing: 2, progress: step / 10 + 0.01 });
+    if (sfx.update([], w, 0, 0).some((p) => p.id === 'heartbeat')) beats.push(step);
+  }
+  assert.deepEqual(beats, [7, 8, 9], '처음부터 뛰면 긴장이 아니라 소음이다');
 });
 
 // ── 소리표 ────────────────────────────────────────────────────────────────────

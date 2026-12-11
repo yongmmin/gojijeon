@@ -10,6 +10,7 @@ import { GameSfx } from '../audio';
 import { Camera } from '../render/camera';
 import { Effects } from '../render/effects';
 import { HitFeedback } from '../render/hitFeedback';
+import { Juice } from '../render/juice';
 import { Minimap } from '../render/minimap';
 import { SwingAnim } from '../render/swingPose';
 import { TileLayer } from '../render/tileLayer';
@@ -23,9 +24,13 @@ import { SelfPose } from '../net/selfPose';
 import { BuildPalette } from '../ui/buildPalette';
 import { LootPanel } from '../ui/lootPanel';
 import { Hud } from '../ui/hud';
-import { Announce } from '../ui/announce';
+import { Announce, announceLoot } from '../ui/announce';
+import { StreakFeed } from '../ui/streakFeed';
 import { RoundEndPanel, roundReason, type RoundResult } from '../ui/roundEndPanel';
 import { Overlay } from '../ui/overlay';
+import { Toasts } from '../ui/toast';
+import { ProgressTracker, selfOf } from '../progress/tracker';
+import { profile, saveProfile, today } from '../progress/store';
 import { updatePauseMenu, updateStatusOverlay } from '../ui/statusOverlay';
 import type { Scene, SceneContext } from './scene';
 import { t } from '../i18n';
@@ -44,7 +49,17 @@ export class GameScene implements Scene {
   private readonly overlay = new Overlay();
   /** 전투 개시처럼 한 프레임에 터져야 하는 알림. */
   private readonly announce = new Announce();
+  private readonly feed = new StreakFeed();
+  /** 피격 멈칫·처치 파편·연속 처치·고지 절정. 빼도 게임은 그대로다. */
+  private readonly juice = new Juice({
+    banner: (title, sub, variant) => this.announce.show(title, sub, this.nowMs, variant),
+    feed: (text, color) => this.feed.push(text, color, this.nowMs),
+    cue: (id, tone) => this.sfx.cue(id, tone),
+  });
   private readonly result = new RoundEndPanel();
+  /** 내 경험치·미션. 씬이 매치마다 새로 생기므로 매치 정산의 시작점도 여기다. */
+  private readonly progress = new ProgressTracker(profile(), saveProfile, today);
+  private readonly toasts = new Toasts();
   /** 구역이 좁아지기 시작한 순간을 한 번만 알리기 위한 기억. */
   private wasShrinking = false;
   /** 일시정지 메뉴는 사망·라운드 종료 안내보다 위에 떠야 한다. */
@@ -76,7 +91,7 @@ export class GameScene implements Scene {
     this.pause.root.style.zIndex = '40';
     ctx.uiRoot.append(
       this.hud.root, this.loot.root, this.build.root,
-      this.announce.root, this.result.root, this.overlay.root, this.pause.root,
+      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root, this.toasts.root,
     );
     // 첫 교전 전에 구워 둔다. 늦어도 폴백 도형이 나오지만 한 번 깜빡이는 것도 피한다.
     prewarmWeaponSprites();
@@ -88,6 +103,7 @@ export class GameScene implements Scene {
     this.nowMs = now;
 
     this.sample = buffer.sample(now);
+    this.cam.punch = this.juice.zoom(now);
     this.cam.setViewport(view.w, view.h, Math.min(2, window.devicePixelRatio || 1));
 
     const me = world.me;
@@ -104,6 +120,7 @@ export class GameScene implements Scene {
       }
     }
 
+    this.juice.pose(this.sample, now);
     const pose = me ? this.sample.players.get(me.id) : undefined;
     const myX = pose ? pose.x : me ? me.x : this.cam.x;
     const myY = pose ? pose.y : me ? me.y : this.cam.y;
@@ -140,16 +157,28 @@ export class GameScene implements Scene {
     );
 
     const events = world.drainEvents();
+    const gained = this.progress.observe(events, selfOf(world));
+    for (const m of gained.completed) {
+      this.toasts.show(t('progress.toast', { name: t(`mission.${m.stat}`, { n: m.target }), xp: m.xp }));
+    }
     for (const ev of events) {
       if (ev.t === 'roundEnd') {
-        this.lastResult = { kind: 'round', team: ev.winner, reason: roundReason(world, ev.winner) };
+        this.lastResult = { kind: 'round', team: ev.winner, reason: roundReason(world, ev.winner), award: gained.award };
       } else if (ev.t === 'matchEnd') {
         // 매치 종료는 직전 라운드의 근거를 그대로 쓴다 — 매치는 라운드 승수로 갈린다.
-        this.lastResult = { kind: 'match', team: ev.winner, reason: this.lastResult?.reason ?? null };
+        this.lastResult = { kind: 'match', team: ev.winner, reason: this.lastResult?.reason ?? null, award: gained.award };
       }
       // 준비 시간이 10초뿐이라 상단 글자가 바뀌는 것만으로는 아무도 못 알아챈다.
       else if (ev.t === 'phase' && ev.phase === Phase.COMBAT) {
         this.announce.show(t('announce.fight'), t('announce.fightSub'), now);
+      } else if (ev.t === 'loot') {
+        announceLoot(this.announce, ev, me, now);
+      } else if (ev.t === 'wanted' && (ev.id === world.youId || ev.victim === world.youId)) {
+        const mine = ev.id === world.youId;
+        this.announce.show(
+          t(mine ? 'announce.bountyClaimed' : 'announce.bountyLost'),
+          t(mine ? 'announce.bountyClaimedSub' : 'announce.bountyLostSub'), now, mine ? 'gold' : 'lost',
+        );
       }
     }
 
@@ -164,6 +193,9 @@ export class GameScene implements Scene {
     this.anim.ingest(events, this.nowMs);
     this.sfx.update(events, world, this.cam.x, this.cam.y);
     this.effects.update(dtMs);
+    this.juice.ingest(events, world, now);
+    this.juice.update(dtMs, now);
+    this.feed.update(now);
 
     this.tiles.sync(world);
     this.minimap.sync(world);
@@ -205,7 +237,9 @@ export class GameScene implements Scene {
     const zone = world.snapshot?.zone;
     if (zone) drawZone(ctx, zone, this.cam, this.nowMs);
     this.effects.render(ctx);
+    this.juice.drawWorld(ctx, world, this.nowMs);
     ctx.restore();
+    this.juice.drawScreen(ctx, view.w, view.h, this.nowMs);
 
     drawScreenLayer(ctx, {
       world, cam: this.cam, minimap: this.minimap, effects: this.effects,
@@ -216,7 +250,7 @@ export class GameScene implements Scene {
   destroy(): void {
     for (const node of [
       this.hud.root, this.loot.root, this.build.root,
-      this.announce.root, this.result.root, this.overlay.root, this.pause.root,
+      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root, this.toasts.root,
     ]) {
       node.remove();
     }

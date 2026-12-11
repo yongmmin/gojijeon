@@ -8,17 +8,17 @@
  * **내 화면 전체의 상태**라 수명이 다른 물건이다.
  */
 import {
-  STRUCTURES, TILE, TILES, Tile, WEAPONS, tileCenter, tileXOf, tileYOf,
+  REVEAL, STRUCTURES, TILE, TILES, Tile, WEAPONS, rarityDef, tileCenter, tileXOf, tileYOf,
   type GameEvent, type PlayerId, type TileId,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import { teamColor, withAlpha } from './colors';
 import { EffectPool } from './effectPool';
 import { darken, lighten } from './pixel/color';
-import { Shake, blastShake } from './pixel/fx';
+import { Shake, blastShake, hitShake } from './pixel/fx';
 import { loc, t } from '../i18n';
 import { teamLabel } from './teamLabel';
-import { FX_VIS, HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
+import { DIG_VIS, FX_VIS, HEALTH_VIS, HIT_JUICE, HIT_VIS, RARITY_VIS, VIS } from './visualConfig';
 
 export class Effects {
   private readonly pool = new EffectPool();
@@ -126,16 +126,17 @@ export class Effects {
         const pop = dir === null ? 0 : dir;
         this.pool.text(ev.x, ev.y - 14, String(Math.round(ev.dmg)), mine ? '#fca5a5' : '#fde68a', {
           font: HIT_VIS.damageFontBig,
-          pixel: FX_VIS.digitPx,
+          pixel: FX_VIS.digitPx + (ev.dmg >= HIT_JUICE.bigHitDmg ? 1 : 0),
           vx: Math.cos(pop) * HIT_VIS.damagePopSpeed,
           vy: Math.sin(pop) * HIT_VIS.damagePopSpeed - 40,
         });
+        // 흔들림은 피해에 비례한다(HIT_JUICE) — 곡괭이와 창이 똑같이 흔들리면 무거운 한 방이 안 무겁다.
         if (mine) {
           this.hurtFlash = 1;
-          this.shaker.kick(FX_VIS.hurtShakePx, FX_VIS.hurtShakeMs);
+          this.shaker.kick(hitShake(ev.dmg, HIT_JUICE.hurtShakeBase, HIT_JUICE.hurtShakePerDmg), FX_VIS.hurtShakeMs);
         } else if (ev.by === world.youId) {
           // 때린 손맛. 맞은 쪽보다 훨씬 작고 짧다 — 연타 중에 조준이 흔들리면 안 된다.
-          this.shaker.kick(FX_VIS.attackShakePx, FX_VIS.attackShakeMs);
+          this.shaker.kick(hitShake(ev.dmg, HIT_JUICE.attackShakeBase, HIT_JUICE.attackShakePerDmg), FX_VIS.attackShakeMs);
         }
         break;
       }
@@ -184,12 +185,18 @@ export class Effects {
         break;
       }
       case 'tileBroken': {
-        const color = TILES[ev.was].color;
+        const def = TILES[ev.was];
         const x = tileCenter(tileXOf(ev.tile));
         const y = tileCenter(tileYOf(ev.tile));
-        this.pool.burst(x, y, color, VIS.burstCount + 4, VIS.dustLifeMs);
-        this.pool.burst(x, y, lighten(color, 0.25), VIS.burstCount, VIS.dustLifeMs);
-        this.pool.puff(x, y, darken(color, 0.1), 4, FX_VIS.smokeLifeMs * 0.6);
+        this.pool.burst(x, y, def.color, VIS.burstCount + 4, VIS.dustLifeMs);
+        this.pool.burst(x, y, lighten(def.color, 0.25), VIS.burstCount, VIS.dustLifeMs);
+        this.pool.burst(x, y, darken(def.color, 0.35), DIG_VIS.chunkCount, VIS.dustLifeMs * 1.2);
+        this.pool.puff(x, y, darken(def.color, 0.1), 4, FX_VIS.smokeLifeMs * 0.6);
+        // 광석이 나오는 칸은 동전처럼 반짝인다. 한 칸 한 칸이 작은 보상이어야 파는 손이 안 멈춘다.
+        if (def.oreYield > 0) {
+          const n = Math.min(DIG_VIS.coinSparklesMax, DIG_VIS.coinSparkles + Math.floor(def.oreYield / 2));
+          this.pool.sparkle(x, y, DIG_VIS.coinColor, n, VIS.dustLifeMs * 1.6);
+        }
         break;
       }
       case 'build':
@@ -217,11 +224,25 @@ export class Effects {
       }
       case 'loot': {
         // 땅에서 무기가 나오는 순간은 이 게임에서 제일 중요한 사건이다.
-        // 흙먼지 위로 무기 색 링과 이름을 띄워, 파던 사람이 놓치지 않게 한다.
+        // 흙먼지 위로 링과 이름을 띄워, 파던 사람이 놓치지 않게 한다.
+        // 등급이 오를수록 링이 커지고 조각이 늘어난다 — 색을 못 읽어도 크기로 "이번 건 다르다"를 안다.
         const def = WEAPONS[ev.weapon];
-        this.pool.ring(ev.x, ev.y, 4, 46, def.color, 3);
-        this.pool.burst(ev.x, ev.y, def.color, VIS.burstCount, VIS.dustLifeMs);
-        this.pool.text(ev.x, ev.y - 14, loc(def.name), def.color, { life: VIS.damageTextLifeMs * 1.6 });
+        const tier = rarityDef(ev.rarity);
+        const glowing = tier.reveal >= REVEAL.glow;
+        const col = glowing ? tier.color : def.color;
+        const R = RARITY_VIS;
+        this.pool.ring(ev.x, ev.y, 4, R.revealRingPx + ev.rarity * R.revealRingStep, col, 3);
+        this.pool.burst(ev.x, ev.y, col, VIS.burstCount * (1 + ev.rarity), VIS.dustLifeMs);
+        if (tier.reveal >= REVEAL.beam) {
+          this.pool.flash(ev.x, ev.y, R.revealFlashPx * (1 + ev.rarity * 0.25), col, FX_VIS.flashLifeMs * 1.6);
+          this.pool.ring(ev.x, ev.y, 2, R.revealRingPx, withAlpha('#ffffff', 0.85), 2);
+          this.pool.sparkle(ev.x, ev.y, lighten(col, 0.5), R.revealSparkles * ev.rarity, VIS.dustLifeMs * 2, 14);
+        }
+        const name = glowing ? t('loot.named', { rarity: loc(tier.name), weapon: loc(def.name) }) : loc(def.name);
+        this.pool.text(ev.x, ev.y - 14, name, col, {
+          life: VIS.damageTextLifeMs * (1.6 + 0.4 * ev.rarity),
+          font: tier.reveal >= REVEAL.beam ? HIT_VIS.damageFontBig : undefined,
+        });
         break;
       }
       case 'bounty': {

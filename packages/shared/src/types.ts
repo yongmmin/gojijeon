@@ -2,6 +2,7 @@
 import type { StructureId } from './buildings.js';
 import type { TileId } from './tiles.js';
 import type { WeaponId } from './weapons.js';
+import type { Rarity } from './rarity.js';
 
 export type PlayerId = number;
 /** 0은 무소속(FFA에서는 플레이어마다 고유 팀 번호를 준다). */
@@ -59,6 +60,8 @@ export interface Player {
   alive: boolean;
   /** 손에 든 단 하나. 맨손이면 null. */
   weapon: WeaponId | null;
+  /** 든 무기의 등급. 맨손·곡괭이는 흔함. weapon과 언제나 같이 바뀐다. */
+  weaponRarity: Rarity;
   res: Resources;
   /** 현재 휘두르는 중이면 판정이 일어날 틱. 아니면 0. */
   swingHitTick: number;
@@ -106,6 +109,11 @@ export interface Projectile {
   weapon: WeaponId | null;
   /** 폭탄처럼 터지는 투사체는 여기에 무기 id가 담긴다. */
   explodesAs: WeaponId | null;
+  /**
+   * 쏠 때 든 무기의 등급 피해 배수. damage에는 이미 곱해져 있고, 폭발 피해만 이걸 따로 곱한다.
+   * 쏜 순간에 굳힌다 — 화살이 날아가는 사이 무기를 바꿔도 이미 쏜 화살은 그대로다.
+   */
+  damageScale: number;
 }
 
 export type DropKind = 'weapon' | 'ore' | 'shard' | 'health';
@@ -115,6 +123,8 @@ export interface Drop {
   kind: DropKind;
   /** kind가 weapon일 때만. */
   weapon: WeaponId | null;
+  /** 무기 드롭의 등급. 자원·구급품은 흔함. 주우면 그대로 손으로 옮겨 간다. */
+  rarity: Rarity;
   amount: number;
   x: number;
   y: number;
@@ -221,8 +231,10 @@ export type GameEvent =
   | { t: 'build'; tile: number; type: StructureId; team: TeamId }
   | { t: 'structureDown'; tile: number }
   | { t: 'explosion'; x: number; y: number; radius: number }
-  | { t: 'loot'; x: number; y: number; weapon: WeaponId }
+  | { t: 'loot'; x: number; y: number; weapon: WeaponId; rarity: Rarity }
   | { t: 'bounty'; id: PlayerId; ore: number; shard: number }
+  /** 현상수배(1등)가 적에게 잡혔다. id = 잡은 사람. */
+  | { t: 'wanted'; id: PlayerId; victim: PlayerId }
   | { t: 'pickup'; id: PlayerId; kind: DropKind; weapon: WeaponId | null; amount: number }
   | { t: 'heal'; id: PlayerId; amount: number; x: number; y: number }
   | { t: 'coreHit'; team: TeamId; hp: number }

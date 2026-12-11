@@ -122,6 +122,20 @@ export class EffectPool {
     }
   }
 
+  /**
+   * 천천히 떠오르며 꺼지는 반짝이. 동전·보석이 "반짝" 하는 순간이다 —
+   * burst는 사방으로 튀고 멈춰서 파편으로 읽히고, puff는 부풀어서 연기로 읽힌다.
+   */
+  sparkle(x: number, y: number, color: string, count: number, life: number, spread = 10): void {
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * spread * 2, y: y + (Math.random() - 0.5) * spread,
+        vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 30,
+        life: life * (0.6 + Math.random() * 0.4), max: life, size: 2, color, grow: 0, lift: 34,
+      });
+    }
+  }
+
   flash(x: number, y: number, r: number, color: string, life: number): void {
     this.flashes.push({ x, y, r, life, max: life, color });
   }

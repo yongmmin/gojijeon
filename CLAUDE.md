@@ -18,11 +18,12 @@
 
 무기·건물·타일은 **데이터로 정의**한다.
 
-- `packages/shared/src/weapons.ts` · `buildings.ts` · `tiles.ts`
+- `packages/shared/src/weapons.ts` · `rarity.ts` · `buildings.ts` · `tiles.ts`
 - 새 무기를 넣는 일은 표에 항목 하나를 더하는 것으로 끝나야 한다.
   전투·굴착·드랍·렌더·UI가 전부 그 표를 읽는다.
 - **`if (weapon === 'bow')` 같은 분기를 만들지 않는다.** 종류별로 달라야 하면
   `weaponDef.kind`(melee/ranged/shield/throwable)로 가른다.
+  등급도 같다 — `if (rarity === 전설)` 대신 `rarityDef(r)`의 배수·`reveal` 문턱을 읽는다.
 - 클라의 무기 스프라이트처럼 본질적으로 개별 예술인 것만 예외이고,
   그때도 **없으면 `kind` 폴백으로 그려지는 경로를 반드시 남긴다.**
 

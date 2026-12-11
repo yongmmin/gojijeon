@@ -12,22 +12,27 @@ import { circleFits, getTile } from '../../sim/world.js';
 import { Tile, isMineable } from '../../tiles.js';
 import { type Drop, type Player, type TeamId, type World } from '../../types.js';
 import { STARTING_WEAPON, swingSeconds, weaponDef, type WeaponId } from '../../weapons.js';
+import { RarityId, rarityDef, type Rarity } from '../../rarity.js';
 
 /**
  * 무기의 전투 가치(초당 피해 단위). 레지스트리에서 파생하므로 무기를 추가해도
  * 손댈 필요가 없다. 종류별로 "피해"의 뜻이 달라서 kind로만 가른다.
+ *
+ * 등급은 전투가 곱하는 그대로 피해 쪽에만 곱한다. 그래서 "흔한 창 vs 전설 단검"을
+ * 사람과 같은 저울로 잰다 — 등급 순위를 따로 두면 전설 방패를 들고 창을 지나치는 봇이 생긴다.
  */
-export const weaponValue = (id: WeaponId | null): number => {
+export const weaponValue = (id: WeaponId | null, rarity: Rarity = RarityId.COMMON): number => {
   if (!id) return 0;
   const def = weaponDef(id);
+  const scale = rarityDef(rarity).damageMultiplier;
   switch (def.kind) {
     // 폭탄은 한 번 쓰면 맨손이 된다. 초당 피해로 환산하면 단검보다 높게 나와서
     // 단검을 버리고 폭탄을 줍는 봇이 생겼다 — 따로 낮게 매긴다.
-    case 'throwable': return (def.explosion?.damage ?? 0) * BOT.throwableWorthPerDamage;
-    case 'shield': return def.damage / swingSeconds(def) + BOT.shieldWorth;
+    case 'throwable': return (def.explosion?.damage ?? 0) * scale * BOT.throwableWorthPerDamage;
+    case 'shield': return (def.damage * scale) / swingSeconds(def) + BOT.shieldWorth;
     default: {
       const perHit = def.projectile ? def.projectile.damage : def.damage;
-      return perHit / swingSeconds(def);
+      return (perHit * scale) / swingSeconds(def);
     }
   }
 };
@@ -35,7 +40,7 @@ export const weaponValue = (id: WeaponId | null): number => {
 const BASE_VALUE = weaponValue(STARTING_WEAPON);
 
 /** 기본 지급품(곡괭이)보다 나은 걸 들었는가. 아니면 싸움을 피한다. */
-export const isArmed = (p: Player): boolean => weaponValue(p.weapon) > BASE_VALUE;
+export const isArmed = (p: Player): boolean => weaponValue(p.weapon, p.weaponRarity) > BASE_VALUE;
 
 export const outpostCenter = (w: World): { x: number; y: number } =>
   ({ x: tileCenter(w.outpost.tx), y: tileCenter(w.outpost.ty) });
@@ -180,14 +185,14 @@ export const digTarget = (w: World, p: Player): { tx: number; ty: number } | nul
 
 /** 지금 든 것보다 확실히 나은 무기 드롭. 가치 차이에서 거리 값을 뺀 점수로 고른다. */
 export const bestUpgrade = (w: World, p: Player): { drop: Drop; gain: number } | null => {
-  const mine = weaponValue(p.weapon);
+  const mine = weaponValue(p.weapon, p.weaponRarity);
   let best: { drop: Drop; gain: number } | null = null;
   let bestScore = 0;
   for (const d of w.drops) {
     if (d.kind !== 'weapon' || w.tick < d.pickupTick) continue;
     const dd = dist2(p.x, p.y, d.x, d.y);
     if (dd > BOT.lootRange ** 2) continue;
-    const gain = weaponValue(d.weapon) - mine;
+    const gain = weaponValue(d.weapon, d.rarity) - mine;
     const score = gain - Math.sqrt(dd) / TILE;
     if (gain > 0 && score > bestScore) { bestScore = score; best = { drop: d, gain }; }
   }

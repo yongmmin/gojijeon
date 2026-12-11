@@ -571,7 +571,7 @@ export class Room {
         x: Math.round(p.x * 10) / 10,
         y: Math.round(p.y * 10) / 10,
         aim: Math.round(p.aim * 100) / 100,
-        hp: p.hp, alive: p.alive, weapon: p.weapon,
+        hp: p.hp, alive: p.alive, weapon: p.weapon, rarity: p.weaponRarity,
         swing: p.swingHitTick > 0 ? p.swingHitTick - w.tick : 0,
         ore: p.res.ore, shard: p.res.shard,
         kills: p.kills, deaths: p.deaths,
@@ -592,7 +592,7 @@ export class Room {
     }));
 
     const drops: NetDrop[] = w.drops.map((d) => ({
-      id: d.id, kind: d.kind, weapon: d.weapon, amount: d.amount,
+      id: d.id, kind: d.kind, weapon: d.weapon, rarity: d.rarity, amount: d.amount,
       x: Math.round(d.x), y: Math.round(d.y),
     }));
 
