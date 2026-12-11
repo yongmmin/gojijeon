@@ -7,7 +7,7 @@
 import {
   decodeServer, encodeClient, type ClientMessage, type ModeId, type ServerMessage,
 } from '@gojijeon/shared';
-import { clearRoom, loadToken, saveRoomCode, saveToken } from './session';
+import { clearRoom, loadSkin, loadToken, saveRoomCode, saveToken } from './session';
 
 export type ConnStatus = 'connecting' | 'open' | 'closed';
 
@@ -41,7 +41,12 @@ const BACKOFF_MAX_MS = 5000;
  */
 const CONNECT_TIMEOUT_MS = 6000;
 
-const socketUrl = (): string => `${location.origin.replace(/^http/, 'ws')}/ws`;
+/**
+ * 포털에 올리면 페이지는 포털 도메인에서 열리고 게임 서버는 우리 도메인에 있다.
+ * 그래서 주소를 빌드 설정으로 받는다. 비어 있으면 같은 호스트(LAN·자체 호스팅).
+ */
+const socketUrl = (): string =>
+  import.meta.env.VITE_SERVER_URL || `${location.origin.replace(/^http/, 'ws')}/ws`;
 
 export class Connection {
   private ws: WebSocket | null = null;
@@ -253,8 +258,8 @@ export class Connection {
     const token = loadToken();
     this.send(
       it.kind === 'create'
-        ? { t: 'create', name: it.name, token, mode: it.mode, single: it.single, bots: it.bots }
-        : { t: 'join', name: it.name, token, code: it.code },
+        ? { t: 'create', name: it.name, token, mode: it.mode, single: it.single, bots: it.bots, skin: loadSkin() }
+        : { t: 'join', name: it.name, token, code: it.code, skin: loadSkin() },
     );
   }
 }

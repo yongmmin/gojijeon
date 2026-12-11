@@ -39,9 +39,11 @@ export type ClientMessage =
       /** 싱글이면 나 말고 전부 컴퓨터이고, 코드로 남이 들어올 수 없다. */
       single: boolean;
       bots: number;
+      /** 외형. 없으면 0번 — 예전 클라·도구가 보내는 메시지도 그대로 받는다. */
+      skin?: number;
     }
   /** 코드로 기존 방에 들어간다. token이 그 방의 것이면 원래 자리로 복귀한다. */
-  | { t: 'join'; name: string; token: string | null; code: string }
+  | { t: 'join'; name: string; token: string | null; code: string; skin?: number }
   /** 방에서 나간다. 서버는 'left'로 답하고 클라는 메뉴로 돌아간다. */
   | { t: 'leave' }
   | { t: 'input'; seq: number; mx: number; my: number; aim: number; buttons: number }
@@ -90,6 +92,7 @@ export interface NetPlayer {
   /** 부활까지 남은 틱. 살아 있거나 부활이 없는 모드면 0. */
   respawnIn: number;
   bot: boolean;
+  skin: number;
 }
 
 export interface NetProjectile {
@@ -187,6 +190,7 @@ export interface LobbyPlayer {
   ready: boolean;
   connected: boolean;
   bot: boolean;
+  skin: number;
 }
 
 export type ServerMessage =

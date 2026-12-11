@@ -10,7 +10,7 @@
 import type { WebSocket } from 'ws';
 import {
   MATCH, ModeId, NET, OUTPOST, Phase, TICK_MS,
-  applyAction, createPlayer, createWorld, encodeRLE, encodeServer, getMode,
+  applyAction, createPlayer, randomSkin, createWorld, encodeRLE, encodeServer, getMode,
   isZoneShrinking, resetMatch, respawn, standings, startRound, stepWorld, zoneCenter, zoneRadius,
   type GameEvent, type GameMode, type LobbyPlayer, type NetDrop, type NetPlayer,
   type NetProjectile, type NetStructure, type Player, type PlayerAction, type PlayerId,
@@ -158,10 +158,10 @@ export class Room {
   // ── 사람 입퇴장 ────────────────────────────────────────────────────────────
 
   /** 새 사람을 받는다. 자리가 없으면 null. */
-  addHuman(socket: WebSocket, name: string, token: string): PlayerId | null {
+  addHuman(socket: WebSocket, name: string, token: string, skin = 0): PlayerId | null {
     if (this.isFull) return null;
     const id = this.nextPlayerId++;
-    const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id));
+    const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id), false, skin);
     p.spectating = true;
     this.clients.set(id, this.makeClient(id, socket, token));
     if (this.hostId === 0) this.hostId = id;
@@ -274,7 +274,7 @@ export class Room {
     while (this.brains.size < want) {
       const id = this.nextPlayerId++;
       const p = createPlayer(
-        this.world, id, botName(this.brains.size), this.mode.assignTeam(this.world, id), true,
+        this.world, id, botName(this.brains.size), this.mode.assignTeam(this.world, id), true, randomSkin(),
       );
       p.spectating = true;
       this.brains.set(id, new BotBrain(id));
@@ -375,7 +375,9 @@ export class Room {
    */
   private changeMode(modeId: ModeId): void {
     const humans = [...this.clients.keys()].map((id) => ({
-      id, name: this.world.players.get(id)?.name ?? '이름없음',
+      id,
+      name: this.world.players.get(id)?.name ?? '이름없음',
+      skin: this.world.players.get(id)?.skin ?? 0,
     }));
     const bots = this.brains.size;
 
@@ -388,8 +390,8 @@ export class Room {
     });
     this.brains.clear();
 
-    for (const { id, name } of humans) {
-      const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id));
+    for (const { id, name, skin } of humans) {
+      const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id), false, skin);
       p.connected = true;
       p.spectating = true;
     }
@@ -450,6 +452,7 @@ export class Room {
       ready: p.bot ? true : (this.clients.get(p.id)?.ready ?? false),
       connected: p.connected,
       bot: p.bot,
+      skin: p.skin,
     }));
     const msg: ServerMessage = {
       t: 'lobby', room: this.roomInfo(), players, canStart: this.canStart(),
@@ -529,6 +532,7 @@ export class Room {
         mining: p.miningTile,
         respawnIn: !p.alive && p.respawnTick > w.tick ? p.respawnTick - w.tick : 0,
         bot: p.bot,
+        skin: p.skin,
       });
     }
 

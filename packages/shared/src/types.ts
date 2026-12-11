@@ -77,6 +77,8 @@ export interface Player {
   connected: boolean;
   /** 컴퓨터가 조종하는가. 서버만 쓰는 값이지만 클라도 표시에 쓴다. */
   bot: boolean;
+  /** 외형 번호(cosmetics.ts). 규칙에는 영향이 없다. */
+  skin: number;
   /** 관전 중인가(죽어서 라운드 아웃됐거나, 라운드 도중 합류). */
   spectating: boolean;
   input: InputState;

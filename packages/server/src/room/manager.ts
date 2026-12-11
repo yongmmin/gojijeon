@@ -9,7 +9,7 @@ import type { WebSocket } from 'ws';
 import {
   MATCH, ModeId, NET,
   ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
-  encodeServer, isRoomCode, normalizeRoomCode,
+  encodeServer, isRoomCode, normalizeRoomCode, toSkin,
   type PlayerId,
 } from '@gojijeon/shared';
 import { Room, type RoomStatus } from './room.js';
@@ -130,7 +130,7 @@ export class RoomManager {
     room.start();
 
     const token = newToken();
-    const id = room.addHuman(socket, sanitizeName(m.name), token);
+    const id = room.addHuman(socket, sanitizeName(m.name), token, toSkin(m.skin));
     if (id === null) {
       this.destroy(code);
       this.deny(socket, '방을 만들지 못했습니다');
@@ -178,7 +178,7 @@ export class RoomManager {
 
     // 2. 신규.
     const fresh = newToken();
-    const id = room.addHuman(socket, name, fresh);
+    const id = room.addHuman(socket, name, fresh, toSkin(m.skin));
     if (id === null) {
       this.deny(socket, `정원이 찼습니다 (${MATCH.maxPlayers}명)`);
       return null;

@@ -4,6 +4,7 @@ export * from './tiles.js';
 export * from './weapons.js';
 export * from './buildings.js';
 export * from './types.js';
+export * from './cosmetics.js';
 export * from './map/generator.js';
 export * from './modes/index.js';
 export * from './sim/world.js';

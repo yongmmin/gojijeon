@@ -7,9 +7,12 @@
  * 토큰과 방 코드는 한 쌍이다. 토큰만 있고 어느 방 것인지 모르면 복귀할 수 없으므로
  * 항상 같이 저장하고 같이 버린다.
  */
+import { randomSkin, toSkin } from '@gojijeon/shared';
+
 const KEY_TOKEN = 'burrow.token';
 const KEY_NAME = 'burrow.name';
 const KEY_CODE = 'burrow.code';
+const KEY_SKIN = 'burrow.skin';
 
 const read = (key: string): string | null => {
   try {
@@ -40,6 +43,16 @@ export const saveToken = (token: string): void => write(KEY_TOKEN, token);
 
 export const loadName = (): string | null => read(KEY_NAME);
 export const saveName = (name: string): void => write(KEY_NAME, name);
+
+/** 고른 외형. 처음이면 무작위로 하나 골라 저장한다 — 모두가 0번이면 다 똑같아 보인다. */
+export const loadSkin = (): number => {
+  const saved = Number(read(KEY_SKIN));
+  if (read(KEY_SKIN) !== null && toSkin(saved) === saved) return saved;
+  const skin = randomSkin();
+  write(KEY_SKIN, String(skin));
+  return skin;
+};
+export const saveSkin = (skin: number): void => write(KEY_SKIN, String(toSkin(skin)));
 
 export const loadRoomCode = (): string | null => read(KEY_CODE);
 export const saveRoomCode = (code: string): void => write(KEY_CODE, code);
