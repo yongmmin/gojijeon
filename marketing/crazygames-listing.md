@@ -56,5 +56,8 @@ Action (또는 .io)
 - 멀티플레이: 서버 배포 전까지 없음(혼자 하기만). 서버가 생기면 `VITE_SERVER_URL`을 넣어 다시 빌드한다.
 - 빌드: `node tools/crazygames-build.mjs` → `release/hold-the-hill-crazygames-<커밋>.zip`
 - 커버: `marketing/cover-1920x1080.png`, `cover-800x1200.png`, `cover-800x800.png`
-- 영상: `marketing/preview-landscape.*`, `preview-portrait.*` (`npm run dev` 후 `/?showcase=landscape|portrait`, 미리보기 창을 앞에 띄운 채로)
+- 영상: `marketing/preview-landscape.mp4`, `preview-portrait.mp4` (저장소에는 안 넣는다)
+  1. `npm run dev` 후 Chrome에서 `/?showcase=landscape`, `/?showcase=portrait`를 열고 탭을 앞에 둔 채 기다린다
+     (고지 싸움이 붙으면 18.5초 녹화, 탭 제목이 saved로 바뀌면 끝).
+  2. 브라우저 녹화는 용량이 50MB를 넘으므로 `swift tools/compress-video.swift marketing/preview-<방향>.mp4 14`로 줄인다.
 - 제출 전 체크리스트(포털): 다른 사람이 처음부터 끝까지 한 판을 해 봐야 한다.

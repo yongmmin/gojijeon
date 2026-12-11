@@ -5,3 +5,6 @@ dist/
 dist-ts/
 mapshot-*.png
 release/
+# 미리보기 영상은 수십 MB라 저장소에 두지 않는다. 촬영 모드(/?showcase)로 다시 만든다.
+marketing/*.mp4
+marketing/*.webm
