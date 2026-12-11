@@ -75,7 +75,7 @@ packages/
 npm run dev        # 서버(8080) + Vite(5173). 개발 중에는 5173을 연다
 npm run host       # 빌드 후 한 포트에서 전부 서빙. 팀원에게 줄 주소가 콘솔에 뜬다
 npm run typecheck
-npm test           # 규칙 (1초)
+npm test           # 규칙 (1초). 클라 소리 테스트는 typecheck 산출물(dist-ts)을 읽는다
 npm run test:e2e   # 진짜 소켓으로 붙는 서버 통합 테스트
 npm run sim        # 봇만으로 한 판을 30ms 만에 돌려 보고 숫자로 확인
 npm run mapshot    # 생성된 맵을 PNG로 찍어 눈으로 본다
@@ -108,4 +108,4 @@ npm run mapshot    # 생성된 맵을 PNG로 찍어 눈으로 본다
 
 - **시야(전장의 안개)** — `VISION.enabled`가 `false`. 켜려면 서버가 플레이어별로
   보이는 엔티티를 걸러야 한다. 가장 무거운 조각이라 미뤄 두었다.
-- 사운드, 채팅 UI(프로토콜에는 있음)
+- 음악(효과음은 `client/src/audio/`에 Web Audio 합성으로 있다), 채팅 UI(프로토콜에는 있음)

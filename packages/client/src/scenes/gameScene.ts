@@ -6,6 +6,7 @@
 import {
   BUILDABLE, Phase, TILES, Tile, type StructureId,
 } from '@gojijeon/shared';
+import { GameSfx } from '../audio';
 import { Camera } from '../render/camera';
 import { Effects } from '../render/effects';
 import { HitFeedback } from '../render/hitFeedback';
@@ -37,6 +38,7 @@ export class GameScene implements Scene {
   private readonly anim = new SwingAnim();
   /** 맞은 몸의 번쩍임과 깎여 나가는 체력 잔상. */
   private readonly hits = new HitFeedback();
+  private readonly sfx = new GameSfx();
   private readonly hud: Hud;
   private readonly overlay = new Overlay();
   /** 전투 개시처럼 한 프레임에 터져야 하는 알림. */
@@ -158,6 +160,7 @@ export class GameScene implements Scene {
     this.wasShrinking = shrinking;
     this.effects.ingest(events, world);
     this.hits.ingest(events, this.nowMs);
+    this.sfx.update(events, world, this.cam.x, this.cam.y);
     this.effects.update(dtMs);
 
     this.tiles.sync(world);
