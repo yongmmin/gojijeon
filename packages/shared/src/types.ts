@@ -233,6 +233,8 @@ export type GameEvent =
   | { t: 'explosion'; x: number; y: number; radius: number }
   | { t: 'loot'; x: number; y: number; weapon: WeaponId; rarity: Rarity }
   | { t: 'bounty'; id: PlayerId; ore: number; shard: number }
+  /** 현상수배(1등)가 적에게 잡혔다. id = 잡은 사람. */
+  | { t: 'wanted'; id: PlayerId; victim: PlayerId }
   | { t: 'pickup'; id: PlayerId; kind: DropKind; weapon: WeaponId | null; amount: number }
   | { t: 'heal'; id: PlayerId; amount: number; x: number; y: number }
   | { t: 'coreHit'; team: TeamId; hp: number }

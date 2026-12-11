@@ -4,7 +4,8 @@
  * 근접·투사체·폭발·포탑이 전부 여기를 거친다. 방어 판정과 사망 처리가
  * 한 군데에만 있어야 "방패가 어떤 공격에는 안 먹힌다" 같은 버그가 안 생긴다.
  */
-import { LOOT, PLAYER, RARITY, RESOURCE, TILE } from '../config/balance.js';
+import { COMEBACK, LOOT, PLAYER, RARITY, RESOURCE, TILE } from '../config/balance.js';
+import { wantedTeam } from './standings.js';
 import { structureDef } from '../buildings.js';
 import { angleDelta, inBounds, tileIndex } from '../math.js';
 import { Tile, TILES, type TileId } from '../tiles.js';
@@ -89,7 +90,14 @@ export const killPlayer = (w: World, p: Player, by: PlayerId): void => {
   const dropped = p.weapon;
   if (dropped) {
     // 등급도 같이 떨어진다. 전설을 든 사람을 잡으면 그 전설이 내 것이 된다 — 킬의 또 다른 보상.
-    dropWeapon(w, p.x, p.y, dropped, p.weaponRarity);
+    // 현상수배(1등)를 적이 잡으면 한 등급 더 — 모두가 1등을 노릴 이유(COMEBACK).
+    const killerTeam = w.players.get(by)?.team;
+    const wanted = killerTeam !== undefined && killerTeam !== p.team && p.team === wantedTeam(w);
+    const rarity = wanted
+      ? (Math.min(RarityId.LEGENDARY, p.weaponRarity + COMEBACK.wantedRarityBonus) as Rarity)
+      : p.weaponRarity;
+    dropWeapon(w, p.x, p.y, dropped, rarity);
+    if (wanted) w.events.push({ t: 'wanted', id: by, victim: p.id });
     p.weapon = null;
     p.weaponRarity = RarityId.COMMON;
   }
@@ -157,7 +165,7 @@ const trimWeaponDrops = (w: World): void => {
  * 파다가 무기를 주우려면 곡괭이를 놓아야 하므로 보상이 곧 딜레마가 된다.
  */
 export const rollTileLoot = (
-  w: World, tx: number, ty: number, was: TileId, rnd: () => number = Math.random,
+  w: World, tx: number, ty: number, was: TileId, rnd: () => number = Math.random, byTeam: TeamId | null = null,
 ): WeaponId | null => {
   const chance =
     was === Tile.ORE_VEIN ? LOOT.oreVeinChance
@@ -169,7 +177,15 @@ export const rollTileLoot = (
 
   const weapon = rollWeapon(rnd());
   // 종류와 등급은 따로 굴린다. 둘을 한 표로 묶으면 무기 하나를 넣을 때마다 등급 칸이 네 배로 는다.
-  const rarity = rollRarity(rnd(), was === Tile.CACHE ? RARITY.cacheFloor : RarityId.COMMON);
+  const floor = was === Tile.CACHE ? RARITY.cacheFloor : RarityId.COMMON;
+  // 1등보다 라운드를 덜 이긴 쪽은 여러 번 굴려 가장 좋은 것(COMEBACK). 확률표는 그대로 두고 운만 준다.
+  const leader = wantedTeam(w);
+  const behind = byTeam !== null && leader !== null && byTeam !== leader;
+  let rarity = rollRarity(rnd(), floor);
+  for (let i = 1; behind && i < COMEBACK.trailingRarityRolls; i++) {
+    const again = rollRarity(rnd(), floor);
+    if (again > rarity) rarity = again;
+  }
   const x = tx * TILE + TILE / 2;
   const y = ty * TILE + TILE / 2;
   // 파낸 사람이 바로 집을 수 있어야 한다. 채굴 중 줍기 지연은 방해만 된다.
@@ -255,7 +271,7 @@ export const damageTile = (
   const ore = TILES[id].oreYield;
   setTile(w, tx, ty, Tile.EMPTY);
   w.events.push({ t: 'tileBroken', tile: i, was: id });
-  rollTileLoot(w, tx, ty, id);
+  rollTileLoot(w, tx, ty, id, Math.random, byTeam);
   rollTileHealth(w, tx, ty, id);
   return { broke: true, ore, hit: true };
 };

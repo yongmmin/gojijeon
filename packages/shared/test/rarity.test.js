@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {
   Button, PLAYER, Phase, RARITY, RARITIES, RarityId, Tile, WeaponId,
   createPlayer, createWorld, dropHeld, killPlayer, pickup, rarityOdds, rollRarity,
-  rollTileLoot, stepWorld, teamMode, tileCenter, tileIndex,
+  ModeId, rollTileLoot, stepWorld, teamMode, tileCenter, tileIndex, wantedTeam,
 } from '@gojijeon/shared';
 // 봇 저울은 공개 API가 아니라 내부 모듈에서 직접 읽는다.
 import { bestUpgrade, weaponValue } from '../dist/host/ai/sense.js';
@@ -170,4 +170,39 @@ test('봇은 같은 무기라도 더 높은 등급을 업그레이드로 본다'
     x: tileCenter(41), y: tileCenter(40), dieTick: 1e9, pickupTick: 0,
   });
   assert.equal(bestUpgrade(w, bot)?.drop.id, 99, '바로 옆 전설 단검을 업그레이드로 안 본다');
+});
+
+test('라운드를 1등보다 덜 이긴 쪽이 판 무기는 등급을 두 번 굴려 좋은 쪽을 갖는다', () => {
+  const w = createWorld({ seed: 21, mode: ModeId.FFA, spawnCount: 8 });
+  w.score = { 0: 2, 1: 0 };
+  // 무기 확률 통과(0) → 종류(0) → 등급 1차(흔함) → 2차(전설 끝자락)
+  const seq = [0, 0, 0, 0.999];
+  rollTileLoot(w, 40, 40, Tile.SOFT_WALL, () => seq.shift(), 1);
+  assert.equal(w.drops.at(-1).rarity, RarityId.LEGENDARY, '뒤진 쪽의 운이 없으면 2:0이 된 판을 아무도 계속하지 않는다');
+  const seq2 = [0, 0, 0, 0.999];
+  rollTileLoot(w, 41, 40, Tile.SOFT_WALL, () => seq2.shift(), 0);
+  assert.equal(w.drops.at(-1).rarity, RarityId.COMMON, '1등에게까지 운을 주면 역전 장치가 아니라 그냥 확률 상승이다');
+});
+
+test('혼자 가장 많이 이긴 사람만 현상수배가 되고, 동점이면 아무도 아니다', () => {
+  const w = createWorld({ seed: 22, mode: ModeId.FFA, spawnCount: 8 });
+  assert.equal(wantedTeam(w), null, '아무도 못 이긴 첫 라운드에 표적이 있으면 안 된다');
+  w.score = { 0: 1, 1: 1 };
+  assert.equal(wantedTeam(w), null);
+  w.score = { 0: 2, 1: 1 };
+  assert.equal(wantedTeam(w), 0);
+});
+
+test('현상수배를 적이 잡으면 그가 든 무기가 한 등급 올라 떨어진다', () => {
+  const w = createWorld({ seed: 23, mode: ModeId.FFA, spawnCount: 8 });
+  const a = createPlayer(w, 1, 'a', 0);
+  const b = createPlayer(w, 2, 'b', 1);
+  w.score = { 0: 2 };
+  a.alive = true;
+  a.weapon = WeaponId.SPEAR;
+  a.weaponRarity = RarityId.RARE;
+  killPlayer(w, a, b.id);
+  const drop = w.drops.find((d) => d.kind === 'weapon');
+  assert.equal(drop.rarity, RarityId.EPIC, '1등을 잡아도 얻는 게 같으면 아무도 1등을 노리지 않는다');
+  assert.ok(w.events.some((e) => e.t === 'wanted' && e.id === b.id), '클라가 "현상금 획득"을 띄울 사건이 없다');
 });

@@ -69,3 +69,18 @@ export const standings = (w: World): Standing[] => {
 /** 매치를 가져가기까지 남은 라운드 승수. 0이면 이미 이겼다. */
 export const roundsRemaining = (score: number, roundsToWin: number): number =>
   Math.max(0, roundsToWin - score);
+
+/**
+ * 현상수배(1등) 팀. 라운드 승수가 혼자 가장 많을 때만 있다 — 동점이거나 아무도 못 이겼으면 없다.
+ * 역전 장치(COMEBACK)가 이걸 기준으로 뒤진 쪽과 표적을 가른다.
+ */
+export const wantedTeam = (w: World): TeamId | null => {
+  let best: TeamId | null = null;
+  let top = 0;
+  let tied = false;
+  for (const [team, score] of Object.entries(w.score)) {
+    if (score > top) { top = score; best = Number(team); tied = false; }
+    else if (score === top && score > 0) tied = true;
+  }
+  return tied ? null : best;
+};
