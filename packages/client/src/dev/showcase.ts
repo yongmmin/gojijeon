@@ -5,13 +5,12 @@
  * 가로 1080p(16:9)와 세로 1080p(2:3), 첫 프레임은 정지 커버, 마우스 커서·문구·검은 띠 금지.
  *
  * 그래서 **게임 캔버스만** 녹화한다. HUD·커서는 DOM이라 애초에 안 찍힌다. 내 자리는
- * 봇이 조종하고(어려움, 팀전 4대4), 전투가 시작되기 직전부터 찍어 봉쇄벽이 무너지고
- * 모두가 고지로 몰려드는 순간이 영상의 몸통이 된다. 녹화용 캔버스를 따로 두는 이유는
- * 정확한 출력 해상도와 첫 프레임 커버 때문이다.
+ * 봇이 조종하고(어려움, 팀전 4대4), 내가 고지에 닿아 싸움이 붙는 순간부터 찍는다
+ * (HILL_TILES 참고). 녹화용 캔버스를 따로 두는 이유는 정확한 출력 해상도와 첫 프레임 커버다.
  *
  * 상태는 document.title로 알린다(자동화가 끝났는지 읽을 수 있게).
  */
-import { ModeId, Phase, TICK_MS } from '@gojijeon/shared';
+import { ModeId, Phase, TILE } from '@gojijeon/shared';
 import type { Connection } from '../net/connection';
 import type { ClientWorld } from '../net/clientWorld';
 import { lang } from '../i18n';
@@ -25,8 +24,15 @@ type Format = keyof typeof FORMATS;
 
 /** 커버 정지 화면 길이. 너무 짧으면 첫 프레임만 커버이고 바로 게임으로 튄다. */
 const COVER_MS = 1200;
-/** 전투 시작 몇 ms 전부터 찍나. 봉쇄벽이 무너지기 직전의 긴장을 조금 담는다. */
-const LEAD_MS = 1500;
+/**
+ * 언제부터 찍나: 내가 고지 근처(HILL_TILES 안)에 있고, 고지가 점령·경합 중이거나 다른
+ * 사람이 가까이 있을 때. 처음에는 "전투 시작 직전"부터 찍었는데, 봇 조종은 무기부터 캐러
+ * 가서 19초 내내 입구에서 땅만 팠다. 고지 싸움이 이 게임의 얼굴이다.
+ */
+const HILL_TILES = 6;
+const CROWD_TILES = 9;
+/** 그런 순간이 이만큼 안 오면 그냥 찍는다(멈춰 버리지 않게). */
+const GIVE_UP_MS = 120_000;
 
 export interface ShowcaseDeps {
   conn: Connection;
@@ -67,7 +73,8 @@ const drawCover = (
 
 export const runShowcase = async ({ conn, world, canvas, name }: ShowcaseDeps): Promise<void> => {
   const format: Format = new URLSearchParams(location.search).get('showcase') === 'portrait' ? 'portrait' : 'landscape';
-  const secs = Number(new URLSearchParams(location.search).get('secs')) || 19;
+  // 포털은 20초를 넘기면 자른다. 커버 정지 화면을 포함해 넉넉히 안쪽으로.
+  const secs = Number(new URLSearchParams(location.search).get('secs')) || 18.5;
   // 포털 이용자 대부분이 영어권이다. 이름표·캔버스 글자를 영어로 찍는다.
   if (lang() !== 'en') {
     saveLang('en');
@@ -81,14 +88,28 @@ export const runShowcase = async ({ conn, world, canvas, name }: ShowcaseDeps): 
   conn.autopilot = true;
   conn.createRoom({ name, mode: ModeId.TEAM, single: true, bots: 7, difficulty: 'hard' });
 
-  // 전투 시작 LEAD_MS 전까지 기다린다.
+  // 고지 싸움이 벌어지는 순간까지 기다린다.
+  let combatSince = 0;
   await new Promise<void>((resolve) => {
     const check = (): void => {
       const s = world.snapshot;
-      const left = s ? (s.phaseEndTick - s.tick) * TICK_MS : Infinity;
-      // 프레임이 드문 환경(숨은 탭)에서는 그 순간을 지나칠 수 있다. 이미 전투면 바로 찍는다.
-      if (s && ((s.phase === Phase.PREP && left <= LEAD_MS) || s.phase === Phase.COMBAT)) resolve();
-      else requestAnimationFrame(check);
+      const me = world.me;
+      if (s && s.phase === Phase.COMBAT) {
+        if (combatSince === 0) combatSince = performance.now();
+        const hx = (s.outpost.tx + 0.5) * TILE;
+        const hy = (s.outpost.ty + 0.5) * TILE;
+        const near = (p: { x: number; y: number }, tiles: number): boolean =>
+          Math.hypot(p.x - hx, p.y - hy) < tiles * TILE;
+        const atHill = me !== null && me.alive && near(me, HILL_TILES);
+        const crowd = s.players.filter((p) => p.alive && p.id !== world.youId && near(p, CROWD_TILES)).length;
+        const action = s.outpost.capturing !== null || s.outpost.contested || crowd > 0;
+        status(`waiting — ${atHill ? 'at hill' : 'travelling'}, crowd ${crowd}`);
+        if ((atHill && action) || performance.now() - combatSince > GIVE_UP_MS) {
+          resolve();
+          return;
+        }
+      }
+      requestAnimationFrame(check);
     };
     check();
   });
