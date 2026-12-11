@@ -612,7 +612,8 @@ export class Room {
         shrinking: isZoneShrinking(w),
       },
       standings: standings(w),
-      roundsToWin: MATCH.roundsToWin,
+      roundsToWin: this.mode.match.kind === 'firstTo' ? this.mode.match.wins : 0,
+      matchRounds: this.mode.match.kind === 'fixed' ? this.mode.match.rounds : 0,
       intermissionTicks: MATCH.intermissionTicks,
       outpost: {
         tx: w.outpost.tx,
@@ -623,8 +624,8 @@ export class Room {
         contested: w.outpost.contested,
         radius: OUTPOST.radius,
         hold: Object.fromEntries(Object.entries(w.holdTicks)),
-        // 개인전에서만 승리 조건이다. 팀전에서는 0을 보내 클라가 막대를 안 그리게 한다.
-        holdToWin: this.mode.id === ModeId.FFA ? OUTPOST.holdToWinTicks : 0,
+        // 0이면 클라가 막대를 안 그린다(누적 보유로 이기지 않는 모드).
+        holdToWin: this.mode.holdGoalTicks?.(w) ?? 0,
       },
       tileDelta,
       structAdd,

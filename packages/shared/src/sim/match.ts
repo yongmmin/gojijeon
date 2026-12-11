@@ -64,15 +64,43 @@ const dropBarriers = (w: World): void => {
   w.barrierTiles = [];
 };
 
-const endRound = (w: World, winner: TeamId | null): void => {
+/**
+ * 매치가 끝났으면 우승 팀(무승부면 null), 아직이면 undefined.
+ *
+ * 고정 라운드 매치의 동점은 매치 전체 점령 시간으로 가른다. 이 게임에서 이기는 길이
+ * 고지를 오래 들고 있는 것이라, 승수 다음 기준도 같은 것이어야 설명이 한 줄로 된다.
+ */
+export const matchOutcome = (w: World, mode: GameMode): TeamId | null | undefined => {
+  const f = mode.match;
+  if (f.kind === 'firstTo') {
+    const champion = Object.entries(w.score).find(([, v]) => v >= f.wins);
+    return champion ? Number(champion[0]) : undefined;
+  }
+  if (w.round < f.rounds) return undefined;
+  const teams = new Set([...Object.keys(w.score), ...Object.keys(w.matchHoldTicks)].map(Number));
+  let best: TeamId | null = null;
+  let bestKey: [number, number] = [-1, -1];
+  for (const team of teams) {
+    const key: [number, number] = [w.score[team] ?? 0, w.matchHoldTicks[team] ?? 0];
+    const cmp = key[0] - bestKey[0] || key[1] - bestKey[1];
+    if (cmp > 0) { best = team; bestKey = key; }
+    else if (cmp === 0) best = null;
+  }
+  return best;
+};
+
+const endRound = (w: World, mode: GameMode, winner: TeamId | null): void => {
   if (winner !== null) w.score[winner] = (w.score[winner] ?? 0) + 1;
+  for (const [team, ticks] of Object.entries(w.holdTicks)) {
+    w.matchHoldTicks[Number(team)] = (w.matchHoldTicks[Number(team)] ?? 0) + ticks;
+  }
   w.events.push({ t: 'roundEnd', winner });
 
-  const champion = Object.entries(w.score).find(([, v]) => v >= MATCH.roundsToWin);
-  if (champion) {
+  const champion = matchOutcome(w, mode);
+  if (champion !== undefined) {
     w.phase = Phase.MATCH_END;
     w.phaseEndTick = w.tick + MATCH.intermissionTicks;
-    w.events.push({ t: 'matchEnd', winner: Number(champion[0]) });
+    w.events.push({ t: 'matchEnd', winner: champion });
     return;
   }
   setPhase(w, Phase.ROUND_END, MATCH.intermissionTicks);
@@ -145,8 +173,8 @@ export const updateMatch = (w: World, mode: GameMode): void => {
 
     case Phase.COMBAT: {
       const outcome = mode.checkRoundEnd(w);
-      if (outcome) { endRound(w, outcome.winner); break; }
-      if (w.tick >= w.phaseEndTick) endRound(w, mode.onTimeUp(w).winner);
+      if (outcome) { endRound(w, mode, outcome.winner); break; }
+      if (w.tick >= w.phaseEndTick) endRound(w, mode, mode.onTimeUp(w).winner);
       break;
     }
 
@@ -166,6 +194,7 @@ export const updateMatch = (w: World, mode: GameMode): void => {
 export const resetMatch = (w: World): void => {
   w.round = 0;
   w.score = {};
+  w.matchHoldTicks = {};
   w.phase = Phase.LOBBY;
   w.phaseEndTick = 0;
   w.holdTicks = {};

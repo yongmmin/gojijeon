@@ -180,6 +180,8 @@ export interface World {
   round: number;
   /** 팀별 라운드 승수. */
   score: Record<TeamId, number>;
+  /** 이번 매치에서 끝난 라운드들의 팀별 점령 시간 합(틱). 고정 라운드 매치의 동점 판정. */
+  matchHoldTicks: Record<TeamId, number>;
 
   tiles: Uint8Array;
   /** 굴착 진행도. 타일 정의 hp에서 깎여 내려간다. */

@@ -7,9 +7,17 @@
  * 상대를 밀어내기 위한 수단이 된다.
  */
 import { MATCH, OUTPOST } from '../config/balance.js';
+import { clamp } from '../math.js';
 import { leadingHolder } from '../sim/outpost.js';
 import { ModeId, type TeamId, type World } from '../types.js';
 import type { GameMode, RoundOutcome } from './mode.js';
+
+/** 지금 방 인원에서 라운드를 가져가는 데 필요한 누적 점령 틱. */
+export const ffaHoldGoalTicks = (w: World): number => {
+  const h = OUTPOST.holdToWin;
+  const t = clamp((w.players.size - h.fewPlayers) / (h.manyPlayers - h.fewPlayers), 0, 1);
+  return Math.round(h.fewTicks + (h.manyTicks - h.fewTicks) * t);
+};
 
 export const ffaMode: GameMode = {
   id: ModeId.FFA,
@@ -19,6 +27,7 @@ export const ffaMode: GameMode = {
     en: 'Everyone for themselves. Whoever holds the Hill longest takes the round.',
   },
   spawnCount: MATCH.maxPlayers,
+  match: { kind: 'fixed', rounds: MATCH.ffaRounds },
 
   // FFA에서는 플레이어마다 고유한 팀 번호를 준다. 그러면 "같은 팀이 아니면 적"
   // 규칙 하나로 전투 코드가 그대로 돌아간다.
@@ -38,11 +47,14 @@ export const ffaMode: GameMode = {
   allowsRespawn: () => true,
 
   checkRoundEnd: (w) => {
+    const goal = ffaHoldGoalTicks(w);
     for (const [team, ticks] of Object.entries(w.holdTicks)) {
-      if (ticks >= OUTPOST.holdToWinTicks) return { winner: Number(team) };
+      if (ticks >= goal) return { winner: Number(team) };
     }
     return null;
   },
 
   onTimeUp: (w): RoundOutcome => ({ winner: leadingHolder(w) }),
+
+  holdGoalTicks: ffaHoldGoalTicks,
 };

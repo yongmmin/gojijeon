@@ -136,7 +136,11 @@ export class Hud {
       this.updateZone(snap.zone, me);
       const remain = ((snap.phaseEndTick - snap.tick) * TICK_MS) / 1000;
       setText(this.clockNode, formatClock(remain));
-      setText(this.scoreNode, t('hud.round', { n: snap.round, score: formatScore(world, snap.score) }));
+      // 고정 라운드 매치는 몇 라운드 남았는지가 곧 매치 진행도다.
+      const score = formatScore(world, snap.score);
+      setText(this.scoreNode, snap.matchRounds > 0
+        ? t('hud.roundOf', { n: snap.round, total: snap.matchRounds, score })
+        : t('hud.round', { n: snap.round, score }));
       this.standings.table.update(world);
     }
     setShown(this.hintsNode, this.helpOpen ?? true);

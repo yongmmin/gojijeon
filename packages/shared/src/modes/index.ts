@@ -9,5 +9,6 @@ export const MODES: Readonly<Record<ModeId, GameMode>> = {
 };
 
 export const getMode = (id: ModeId): GameMode => MODES[id];
-export type { GameMode, RoundOutcome } from './mode.js';
+export type { GameMode, MatchFormat, RoundOutcome } from './mode.js';
+export { ffaHoldGoalTicks } from './ffa.js';
 export { ffaMode, teamMode };

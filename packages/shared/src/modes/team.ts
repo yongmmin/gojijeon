@@ -1,5 +1,5 @@
 /** 팀전: 상대 코어를 부수면 즉시 승리. 죽어도 8초 뒤 기지에서 부활한다. */
-import { OUTPOST, TICK_HZ } from '../config/balance.js';
+import { MATCH, OUTPOST, TICK_HZ } from '../config/balance.js';
 import { damageCore } from '../sim/damage.js';
 import { ModeId, type TeamId, type World } from '../types.js';
 import type { GameMode, RoundOutcome } from './mode.js';
@@ -14,6 +14,7 @@ export const teamMode: GameMode = {
     en: 'Holding the Hill drains the enemy Core. Or go smash it yourself.',
   },
   spawnCount: TEAM_COUNT,
+  match: { kind: 'firstTo', wins: MATCH.roundsToWin },
 
   assignTeam: (w) => {
     const counts = [0, 0];
