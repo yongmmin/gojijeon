@@ -28,6 +28,9 @@ import { Announce, announceLoot } from '../ui/announce';
 import { StreakFeed } from '../ui/streakFeed';
 import { RoundEndPanel, roundReason, type RoundResult } from '../ui/roundEndPanel';
 import { Overlay } from '../ui/overlay';
+import { Toasts } from '../ui/toast';
+import { ProgressTracker, selfOf } from '../progress/tracker';
+import { profile, saveProfile, today } from '../progress/store';
 import { updatePauseMenu, updateStatusOverlay } from '../ui/statusOverlay';
 import type { Scene, SceneContext } from './scene';
 import { t } from '../i18n';
@@ -54,6 +57,9 @@ export class GameScene implements Scene {
     cue: (id, tone) => this.sfx.cue(id, tone),
   });
   private readonly result = new RoundEndPanel();
+  /** 내 경험치·미션. 씬이 매치마다 새로 생기므로 매치 정산의 시작점도 여기다. */
+  private readonly progress = new ProgressTracker(profile(), saveProfile, today);
+  private readonly toasts = new Toasts();
   /** 구역이 좁아지기 시작한 순간을 한 번만 알리기 위한 기억. */
   private wasShrinking = false;
   /** 일시정지 메뉴는 사망·라운드 종료 안내보다 위에 떠야 한다. */
@@ -85,7 +91,7 @@ export class GameScene implements Scene {
     this.pause.root.style.zIndex = '40';
     ctx.uiRoot.append(
       this.hud.root, this.loot.root, this.build.root,
-      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root,
+      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root, this.toasts.root,
     );
     // 첫 교전 전에 구워 둔다. 늦어도 폴백 도형이 나오지만 한 번 깜빡이는 것도 피한다.
     prewarmWeaponSprites();
@@ -151,12 +157,16 @@ export class GameScene implements Scene {
     );
 
     const events = world.drainEvents();
+    const gained = this.progress.observe(events, selfOf(world));
+    for (const m of gained.completed) {
+      this.toasts.show(t('progress.toast', { name: t(`mission.${m.stat}`, { n: m.target }), xp: m.xp }));
+    }
     for (const ev of events) {
       if (ev.t === 'roundEnd') {
-        this.lastResult = { kind: 'round', team: ev.winner, reason: roundReason(world, ev.winner) };
+        this.lastResult = { kind: 'round', team: ev.winner, reason: roundReason(world, ev.winner), award: gained.award };
       } else if (ev.t === 'matchEnd') {
         // 매치 종료는 직전 라운드의 근거를 그대로 쓴다 — 매치는 라운드 승수로 갈린다.
-        this.lastResult = { kind: 'match', team: ev.winner, reason: this.lastResult?.reason ?? null };
+        this.lastResult = { kind: 'match', team: ev.winner, reason: this.lastResult?.reason ?? null, award: gained.award };
       }
       // 준비 시간이 10초뿐이라 상단 글자가 바뀌는 것만으로는 아무도 못 알아챈다.
       else if (ev.t === 'phase' && ev.phase === Phase.COMBAT) {
@@ -240,7 +250,7 @@ export class GameScene implements Scene {
   destroy(): void {
     for (const node of [
       this.hud.root, this.loot.root, this.build.root,
-      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root,
+      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root, this.toasts.root,
     ]) {
       node.remove();
     }

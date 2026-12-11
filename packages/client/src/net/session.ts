@@ -15,6 +15,7 @@ const KEY_CODE = 'burrow.code';
 const KEY_SKIN = 'burrow.skin';
 const KEY_LANG = 'burrow.lang';
 const KEY_PLAYED = 'burrow.played';
+const KEY_PROGRESS = 'burrow.progress';
 
 const read = (key: string): string | null => {
   try {
@@ -60,6 +61,10 @@ export const saveSkin = (skin: number): void => write(KEY_SKIN, String(toSkin(sk
 /** 한 판이라도 시작해 봤는가. 처음 온 사람만 메뉴를 건너뛰고 바로 판에 들어간다. */
 export const hasPlayed = (): boolean => read(KEY_PLAYED) === '1';
 export const markPlayed = (): void => write(KEY_PLAYED, '1');
+
+/** 성장 기록(JSON). 모양 검사는 progress/profile.ts가 한다 — 여기는 문자열만 나른다. */
+export const loadProgress = (): string | null => read(KEY_PROGRESS);
+export const saveProgress = (json: string): void => write(KEY_PROGRESS, json);
 
 export const loadLang = (): string | null => read(KEY_LANG);
 export const saveLang = (lang: string): void => write(KEY_LANG, lang);

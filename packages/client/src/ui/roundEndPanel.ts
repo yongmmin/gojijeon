@@ -12,6 +12,8 @@ import type { ClientWorld } from '../net/clientWorld';
 import { teamLabel } from '../render/teamLabel';
 import { el, formatClock, setShown, setText } from './dom';
 import { StandingsTable } from './standingsTable';
+import { XpPanel } from './xpPanel';
+import type { Award } from '../progress/tracker';
 import { t } from '../i18n';
 
 /** 이 초 이하로 남으면 카운트다운을 강조한다. */
@@ -22,6 +24,8 @@ export interface RoundResult {
   team: number | null;
   /** 왜 이겼는가. 판정이 애매하면 null이고, 그때는 승자만 크게 보여준다. */
   reason: string | null;
+  /** 이번 정산에서 내가 번 경험치. 관전으로 들어와 센 게 없으면 null. */
+  award: Award | null;
 }
 
 export class RoundEndPanel {
@@ -32,6 +36,7 @@ export class RoundEndPanel {
   private readonly clockNode = el('div', { class: 'result-clock' });
   private readonly hintNode = el('div', { class: 'hint center' });
   private readonly table = new StandingsTable('full');
+  private readonly xp = new XpPanel();
   private signature = '';
 
   constructor() {
@@ -39,6 +44,7 @@ export class RoundEndPanel {
       this.titleNode,
       this.reasonNode,
       this.table.root,
+      this.xp.root,
       this.clockNode,
       this.hintNode,
     ]);
@@ -80,6 +86,7 @@ export class RoundEndPanel {
     }
 
     this.table.update(world);
+    this.xp.show(result.award);
 
     const remain = ((snap.phaseEndTick - snap.tick) * TICK_MS) / 1000;
     setText(
