@@ -9,6 +9,9 @@
  *   1. 상황 모음(bot-scenarios.mjs)을 전부 통과 — 이기지만 멍청해 보이는 봇을 막는 울타리.
  *   2. 현재 최선과 섞어 붙인 팀전·개인전에서 이긴다 — 먼저 적게 보고, 될 것 같으면 더 본다.
  *   3. 멍청해 보이는 지표(제자리·멀리 쫓기·도망 전환)가 나빠지지 않는다.
+ *   4. 판이 결판난다 — 후보끼리만 돌린 판의 시간 초과 비율이 늘지 않는다. 첫 실행에서
+ *      "고지 위 적 최우선(foeOnPoint 56)"이 상대는 이겼지만 모두 고지에 엉겨 아무도 점령을
+ *      못 끝냈다(바로 시작 설정 시간 초과 2% → 42%). 대결 승률만으로는 이걸 못 본다.
  *
  *   node tools/tune.mjs [반복 수=20] [난이도=normal]
  *
@@ -132,12 +135,41 @@ const looks = (wts, games = 12) => {
   return { still: agg.still / agg.ticks, far: agg.far / Math.max(1, agg.fight), flee: agg.flee / games };
 };
 
+/** 후보끼리만 돌린 판에서 전투 5분을 다 쓴 비율. "바로 시작"(개인전 4)과 팀전 4인. */
+const stalls = (wts, games = 20) => {
+  let stalled = 0, total = 0;
+  for (const [modeId, n] of [['ffa', 4], ['team', 4]]) {
+    for (let g = 0; g < games; g++) {
+      const mode = getMode(modeId);
+      const w = createWorld({ seed: 400000 + g, mode: modeId, spawnCount: mode.spawnCount });
+      const brains = [];
+      for (let i = 0; i < n; i++) {
+        const p = createPlayer(w, i + 1, botName(i), mode.assignTeam(w, i + 1), true);
+        brains.push([p, new BotBrain(p.id, DIFF, wts)]);
+      }
+      startRound(w, mode);
+      const round = w.round;
+      let cs = null;
+      for (let t = 0; t < TICK_HZ * 400; t++) {
+        for (const [p, b] of brains) b.think(w, p);
+        stepWorld(w, mode);
+        if (w.phase === Phase.COMBAT) cs ??= w.tick;
+        if (w.round !== round || w.phase === Phase.ROUND_END || w.phase === Phase.MATCH_END) break;
+      }
+      total++;
+      if (cs !== null && (w.tick - cs) / TICK_HZ >= 299) stalled++;
+    }
+  }
+  return stalled / total;
+};
+
 const looksOk = (c, b) => c.still <= b.still + 0.015 && c.far <= b.far + 0.03 && c.flee <= b.flee * 1.2 + 2;
 const fmt = (l) => `제자리 ${(l.still * 100).toFixed(1)}% · 멀리 쫓기 ${(l.far * 100).toFixed(0)}% · 도망 전환 ${l.flee.toFixed(0)}/판`;
 
 let best = existsSync(`${OUT}best.json`) ? JSON.parse(readFileSync(`${OUT}best.json`, 'utf8')) : DEFAULT_WEIGHTS;
 let bestLooks = looks(best);
-console.log(`시작 — ${fmt(bestLooks)}`);
+let bestStalls = stalls(best);
+console.log(`시작 — ${fmt(bestLooks)} · 시간 초과 ${(bestStalls * 100).toFixed(0)}%`);
 
 for (let it = 1; it <= ITERS; it++) {
   const t0 = Date.now();
@@ -160,11 +192,15 @@ for (let it = 1; it <= ITERS; it++) {
         rec.result = `확인 대결 탈락(${(overall * 100).toFixed(0)}%, 360판)`;
       } else {
         const l = looks(cand);
+        const st = l && looksOk(l, bestLooks) ? stalls(cand) : 1;
         if (!looksOk(l, bestLooks)) {
           rec.result = `모습 탈락(${fmt(l)})`;
+        } else if (st > bestStalls + 0.08) {
+          rec.result = `결판 탈락(시간 초과 ${(bestStalls * 100).toFixed(0)}% → ${(st * 100).toFixed(0)}%)`;
         } else {
           best = cand;
           bestLooks = l;
+          bestStalls = st;
           writeFileSync(`${OUT}best.json`, JSON.stringify(best, null, 2));
           rec.result = `채택! 승률 ${(overall * 100).toFixed(0)}% · ${fmt(l)}`;
         }
