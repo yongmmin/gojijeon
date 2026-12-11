@@ -32,14 +32,14 @@ test('외형은 최소 6종이고, 머리 실루엣이 전부 서로 다르다',
   const seen = new Map();
   for (let i = 0; i < SKINS.length; i++) {
     const m = mask(composeCharacter(i, TEAM_COLORS[0], POSES[0]));
-    assert.ok(!seen.has(m), `${SKINS[i].name}의 실루엣이 ${seen.get(m)}와 똑같다 — 색만 다른 외형은 같은 팀 안에서 구분되지 않는다`);
-    seen.set(m, SKINS[i].name);
+    assert.ok(!seen.has(m), `${SKINS[i].name.en}의 실루엣이 ${seen.get(m)}와 똑같다 — 색만 다른 외형은 같은 팀 안에서 구분되지 않는다`);
+    seen.set(m, SKINS[i].name.en);
   }
 });
 
 test('모든 외형·팀·자세 조합이 팔레트 오타 없이 조립되고 크기가 같다', () => {
   for (let s = 0; s < SKINS.length; s++) {
-    for (const row of SKINS[s].head) assert.equal(row.length, HEAD_W, `${SKINS[s].name} 머리 행 "${row}"의 폭`);
+    for (const row of SKINS[s].head) assert.equal(row.length, HEAD_W, `${SKINS[s].name.en} 머리 행 "${row}"의 폭`);
     for (const team of TEAM_COLORS) {
       for (const pose of POSES) {
         const g = composeCharacter(s, team, pose);
@@ -65,10 +65,10 @@ test('팀색을 바꾸면 팀색 칸만 바뀌고 얼굴·모자는 그대로다
     for (let i = 0; i < a.px.length; i++) {
       if (a.px[i] === b.px[i]) continue;
       changed++;
-      assert.ok(ta.has(a.px[i]) && tb.has(b.px[i]), `${SKINS[s].name}: 팀색이 아닌 칸(${i})까지 바뀌었다`);
+      assert.ok(ta.has(a.px[i]) && tb.has(b.px[i]), `${SKINS[s].name.en}: 팀색이 아닌 칸(${i})까지 바뀌었다`);
     }
     // 몸통이 통째로 팀색이어야 어떤 외형이든 팀이 한눈에 읽힌다.
-    assert.ok(changed >= 30, `${SKINS[s].name}: 팀색 칸이 ${changed}개뿐 — 팀 구분이 안 된다`);
+    assert.ok(changed >= 30, `${SKINS[s].name.en}: 팀색 칸이 ${changed}개뿐 — 팀 구분이 안 된다`);
   }
 });
 

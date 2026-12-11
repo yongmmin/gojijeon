@@ -18,7 +18,7 @@
  */
 import {
   BOT, Button, Phase, dist2,
-  type BotDifficulty, type Player, type PlayerId, type World,
+  type BotDifficulty, type Lang, type Player, type PlayerId, type World,
 } from '@gojijeon/shared';
 import { act } from './ai/act.js';
 import { decide, idlePlan, type Intent, type Mind } from './ai/decide.js';
@@ -120,12 +120,18 @@ export class BotBrain {
   }
 }
 
-const BOT_NAMES = [
-  '두더지', '광부', '삽질왕', '굴착기', '지렁이', '땅꾼', '곡괭이', '뚫사',
-];
+/**
+ * 봇 이름은 방을 만든 사람의 언어로 짓는다. 영어권 판에 한글 이름이 섞이면
+ * 사람인지 봇인지보다 "글자가 깨졌나"가 먼저 눈에 걸린다.
+ */
+const BOT_NAMES: Readonly<Record<Lang, readonly string[]>> = {
+  ko: ['두더지', '광부', '삽질왕', '굴착기', '지렁이', '땅꾼', '곡괭이', '뚫사'],
+  en: ['Mole', 'Miner', 'Digger', 'Driller', 'Wormy', 'Burrow', 'Pickaxe', 'Tunnels'],
+};
+const BOT_FALLBACK: Readonly<Record<Lang, string>> = { ko: '봇', en: 'Bot' };
 
-export const botName = (index: number): string =>
-  index < BOT_NAMES.length ? BOT_NAMES[index] : `봇${index + 1}`;
+export const botName = (index: number, lang: Lang = 'ko'): string =>
+  BOT_NAMES[lang][index] ?? `${BOT_FALLBACK[lang]}${index + 1}`;
 
 /** 방이 매 틱 호출한다. stepWorld 직전에 봇들의 입력을 채워 넣는 것이 전부다. */
 export const driveBots = (w: World, brains: Map<PlayerId, BotBrain>): void => {

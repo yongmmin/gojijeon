@@ -177,4 +177,14 @@ export const ko = {
   'gate.title': '가로로 돌려 주세요',
   'gate.detail': '세로로는 맵이 거의 보이지 않습니다.',
   'gate.skip': '그냥 진행',
+
+  // ── 캔버스 위 글자(render/) ──
+  'fx.blocked': '막힘',
+  'fx.captured': '{team} 고지 점령!',
+  'fx.bounty': '+{ore} 광석 · +{shard} 조각',
+  'fx.contested': '경합!',
+  'tag.me': '나 ({name})',
+  'team.n': '{n}팀',
+  'team.me': '나',
+  'zone.warn': '구역 밖 — 안으로!',
 };

@@ -11,6 +11,7 @@
  */
 import { TILE } from '@gojijeon/shared';
 import type { Camera } from './camera';
+import { t } from '../i18n';
 import { withAlpha } from './colors';
 import { ZONE_VIS as Z } from './visualConfig';
 
@@ -128,8 +129,9 @@ export const drawZoneWarning = (
   ctx.strokeStyle = 'rgba(0,0,0,0.9)';
   ctx.fillStyle = '#ffffff';
   const ty = cy - Z.arrowLift - Z.textRise;
-  ctx.strokeText(Z.warnText, cx, ty);
-  ctx.fillText(Z.warnText, cx, ty);
+  const warn = t('zone.warn');
+  ctx.strokeText(warn, cx, ty);
+  ctx.fillText(warn, cx, ty);
   ctx.restore();
 };
 

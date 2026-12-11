@@ -12,11 +12,7 @@
  * 정규식이 아니라 TypeScript 파서로 읽는다. 주석 안의 따옴표나 템플릿 리터럴
  * 조각을 정규식으로 가르다가 오탐·누락이 나는 것을 피하려고.
  *
- * 당분간 제외 (다른 작업이 동시에 고치고 있어 병합 뒤 t()로 옮긴다)
- *  - packages/client/src/render/**
- *  - packages/client/src/audio/**
- *  - packages/server/src/room/ai.ts   — 봇 이름은 일부러 한국어로 둔다
- *  - packages/shared/src/config/balance.ts
+ * 제외: packages/shared/src/config/balance.ts — 사람에게 보이는 문장이 없다(숫자뿐).
  *
  *   npm run i18ncheck
  */
@@ -27,9 +23,6 @@ import ts from 'typescript';
 const ROOT = new URL('..', import.meta.url).pathname;
 const SCAN = ['packages/client/src', 'packages/shared/src', 'packages/server/src'];
 const EXCLUDE = [
-  'packages/client/src/render/',
-  'packages/client/src/audio/',
-  'packages/server/src/room/ai.ts',
   'packages/shared/src/config/balance.ts',
   'packages/client/src/i18n/ko.ts',
 ];
@@ -44,9 +37,13 @@ const walk = (dir) =>
 
 /** `ko: '...'` 꼴이면 레지스트리의 한국어 칸이다. */
 const isKoValue = (node) =>
-  ts.isPropertyAssignment(node.parent) &&
-  node.parent.initializer === node &&
-  node.parent.name.getText() === 'ko';
+  ts.isPropertyAssignment(holder(node)) &&
+  holder(node).initializer === holderValue(node) &&
+  holder(node).name.getText() === 'ko';
+
+/** `ko: ['..', '..']`처럼 배열에 담긴 경우(봇 이름 목록)도 같은 한국어 칸으로 본다. */
+const holderValue = (node) => (ts.isArrayLiteralExpression(node.parent) ? node.parent : node);
+const holder = (node) => holderValue(node).parent;
 
 const problems = [];
 for (const base of SCAN) {

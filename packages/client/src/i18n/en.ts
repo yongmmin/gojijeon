@@ -167,4 +167,14 @@ export const en: Record<keyof typeof ko, string> = {
   'gate.title': 'Rotate to landscape',
   'gate.detail': 'The map barely fits in portrait.',
   'gate.skip': 'Continue anyway',
+
+  // ── 캔버스 위 글자(render/) ──
+  'fx.blocked': 'Blocked',
+  'fx.captured': '{team} took the Hill!',
+  'fx.bounty': '+{ore} Ore · +{shard} Shard',
+  'fx.contested': 'Contested!',
+  'tag.me': 'You ({name})',
+  'team.n': 'Team {n}',
+  'team.me': 'You',
+  'zone.warn': 'Outside the zone — get in!',
 };

@@ -10,6 +10,7 @@
  */
 import { PLAYER, WEAPONS, type NetPlayer } from '@gojijeon/shared';
 import type { Pose } from '../net/snapshotBuffer';
+import { t } from '../i18n';
 import { shade, teamColor, withAlpha } from './colors';
 import type { HitLook } from './hitFeedback';
 import { hpBar } from './hpBar';
@@ -156,7 +157,7 @@ export const drawCharacterOverhead = (
   const y = pose.y + spawnLook(hit.sinceSpawn).dy;
   // 적 체력바는 만난 순간부터 보여야 싸울지 도망갈지 정할 수 있다 — 항상 그린다.
   hpBar(ctx, pose.x, y + LAYOUT.hpY, VIS.hpBarWidth, p.hp / PLAYER.maxHp, hit);
-  const label = style.isMe ? `나 (${p.name})` : p.name;
+  const label = style.isMe ? t('tag.me', { name: p.name }) : p.name;
   drawNameTag(ctx, pose.x, y + LAYOUT.nameBottom, label, {
     color: style.isMe ? '#ffffff' : style.teamMode ? shade(teamColor(p.team), 1.35) : '#e5e7eb',
     alpha: style.dim ? VIS.nameTag.botAlpha : 1,

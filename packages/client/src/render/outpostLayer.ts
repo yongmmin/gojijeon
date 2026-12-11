@@ -12,6 +12,7 @@
  * 점령·빼앗김의 순간(빛 폭발·흔들림)은 이벤트라 effects.ts가 맡는다.
  */
 import { tileCenter, type NetOutpost } from '@gojijeon/shared';
+import { t } from '../i18n';
 import { teamColor, withAlpha } from './colors';
 import { lighten } from './pixel/color';
 import { hash } from './pixel/tileArt';
@@ -188,8 +189,9 @@ const drawGauge = (
     ctx.fillStyle = blinking(nowMs) ? O.contest : '#ffffff';
     ctx.strokeStyle = 'rgba(0,0,0,0.85)';
     ctx.lineWidth = 4;
-    ctx.strokeText('경합!', cx, cy + r + 12);
-    ctx.fillText('경합!', cx, cy + r + 12);
+    const word = t('fx.contested');
+    ctx.strokeText(word, cx, cy + r + 12);
+    ctx.fillText(word, cx, cy + r + 12);
   }
   ctx.restore();
 };

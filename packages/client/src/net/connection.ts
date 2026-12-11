@@ -7,6 +7,7 @@
 import {
   decodeServer, encodeClient, type ClientMessage, type ModeId, type ServerMessage,
 } from '@gojijeon/shared';
+import { lang } from '../i18n';
 import { clearRoom, loadSkin, loadToken, saveRoomCode, saveToken } from './session';
 
 export type ConnStatus = 'connecting' | 'open' | 'closed';
@@ -258,7 +259,7 @@ export class Connection {
     const token = loadToken();
     this.send(
       it.kind === 'create'
-        ? { t: 'create', name: it.name, token, mode: it.mode, single: it.single, bots: it.bots, skin: loadSkin() }
+        ? { t: 'create', name: it.name, token, mode: it.mode, single: it.single, bots: it.bots, skin: loadSkin(), lang: lang() }
         : { t: 'join', name: it.name, token, code: it.code, skin: loadSkin() },
     );
   }

@@ -200,7 +200,6 @@ export const ZONE_VIS = {
 
   /** 내가 밖에 있을 때의 화면 가장자리 경고. */
   warnAlpha: 0.34,
-  warnText: '구역 밖 — 안으로!',
   warnFont: '800 30px system-ui, sans-serif',
   /** 위아래 띠에만 빗금을 넣는다. 화면 전체에 치면 아무것도 안 보인다. */
   stripeBand: 54,

@@ -7,6 +7,11 @@
  *
  * 어느 언어를 보일지는 클라가 고른다(서버는 언어를 모른다).
  */
+export type Lang = 'ko' | 'en';
+
+/** 믿을 수 없는 입력을 언어로. 모르면 영어 — 포털 사용자 대부분이 영어권이다. */
+export const toLang = (v: unknown): Lang => (v === 'ko' ? 'ko' : 'en');
+
 export interface LocalText {
   readonly ko: string;
   readonly en: string;

@@ -16,6 +16,7 @@ import { teamColor, withAlpha } from './colors';
 import { EffectPool } from './effectPool';
 import { darken, lighten } from './pixel/color';
 import { Shake, blastShake } from './pixel/fx';
+import { loc, t } from '../i18n';
 import { teamLabel } from './teamLabel';
 import { FX_VIS, HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
 
@@ -143,7 +144,7 @@ export class Effects {
         this.pool.ring(ev.x, ev.y, 8, 30, '#60a5fa', 4);
         this.pool.ring(ev.x, ev.y, 4, 16, withAlpha('#ffffff', 0.8), 2);
         this.pool.burst(ev.x, ev.y, '#bfdbfe', 8, VIS.particleLifeMs * 0.7);
-        this.pool.text(ev.x, ev.y - 16, '막힘', '#bfdbfe', { life: VIS.damageTextLifeMs * 0.8 });
+        this.pool.text(ev.x, ev.y - 16, t('fx.blocked'), '#bfdbfe', { life: VIS.damageTextLifeMs * 0.8 });
         break;
       case 'death': {
         const pos = this.playerPos(world, ev.id);
@@ -172,7 +173,7 @@ export class Effects {
         const me = world.me;
         const far = me ? Math.hypot(me.x - ev.x, me.y - ev.y) > FX_VIS.captureShakeNear : false;
         this.shaker.kick(FX_VIS.captureShakePx * (far ? FX_VIS.captureShakeFarScale : 1), FX_VIS.captureShakeMs);
-        this.pool.text(ev.x, ev.y - 30, `${teamLabel(world, ev.team)} 고지 점령!`, col, {
+        this.pool.text(ev.x, ev.y - 30, t('fx.captured', { team: teamLabel(world, ev.team) }), col, {
           life: VIS.damageTextLifeMs * 2, font: HIT_VIS.damageFontBig,
         });
         break;
@@ -220,14 +221,14 @@ export class Effects {
         const def = WEAPONS[ev.weapon];
         this.pool.ring(ev.x, ev.y, 4, 46, def.color, 3);
         this.pool.burst(ev.x, ev.y, def.color, VIS.burstCount, VIS.dustLifeMs);
-        this.pool.text(ev.x, ev.y - 14, def.name, def.color, { life: VIS.damageTextLifeMs * 1.6 });
+        this.pool.text(ev.x, ev.y - 14, loc(def.name), def.color, { life: VIS.damageTextLifeMs * 1.6 });
         break;
       }
       case 'bounty': {
         const pos = this.playerPos(world, ev.id);
         if (pos) {
           this.pool.text(
-            pos.x, pos.y - 34, `+${ev.ore} 광석 · +${ev.shard} 조각`,
+            pos.x, pos.y - 34, t('fx.bounty', { ore: ev.ore, shard: ev.shard }),
             TILES[Tile.SHARD_NODE].color, { life: VIS.damageTextLifeMs * 1.4 },
           );
         }

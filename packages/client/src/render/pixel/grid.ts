@@ -32,14 +32,14 @@ export const fromRows = (rows: readonly string[], pal: Palette): Grid => {
   const w = h === 0 ? 0 : rows[0].length;
   const px: (string | null)[] = [];
   for (const row of rows) {
-    if (row.length !== w) throw new Error(`도트 행 길이가 다릅니다: "${row}" (${row.length} ≠ ${w})`);
+    if (row.length !== w) throw new Error(`Pixel row width mismatch: "${row}" (${row.length} ≠ ${w})`);
     for (const ch of row) {
       if (ch === CLEAR) {
         px.push(null);
         continue;
       }
       const c = pal[ch];
-      if (c === undefined) throw new Error(`팔레트에 없는 문자: "${ch}"`);
+      if (c === undefined) throw new Error(`Character not in palette: "${ch}"`);
       px.push(c);
     }
   }

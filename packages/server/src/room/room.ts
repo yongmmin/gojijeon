@@ -15,6 +15,7 @@ import {
   type GameEvent, type GameMode, type LobbyPlayer, type NetDrop, type NetPlayer,
   type NetProjectile, type NetStructure, type Player, type PlayerAction, type PlayerId,
   type LeftReason, type RoomInfo, type ServerMessage, type Snapshot, type World,
+  type Lang,
 } from '@gojijeon/shared';
 import { BotBrain, botName, driveBots } from './ai.js';
 
@@ -60,6 +61,8 @@ export interface RoomOptions {
   mode: ModeId;
   single: boolean;
   seed?: number;
+  /** 봇 이름 언어. */
+  lang?: Lang;
 }
 
 export class Room {
@@ -81,7 +84,10 @@ export class Room {
   private accumulator = 0;
   private lastStepAt = 0;
 
-  constructor({ code, mode, single, seed }: RoomOptions) {
+  private readonly lang: Lang;
+
+  constructor({ code, mode, single, seed, lang = 'en' }: RoomOptions) {
+    this.lang = lang;
     this.code = code;
     this.single = single;
     this.mode = getMode(mode);
@@ -281,7 +287,7 @@ export class Room {
     while (this.brains.size < want) {
       const id = this.nextPlayerId++;
       const p = createPlayer(
-        this.world, id, botName(this.brains.size), this.mode.assignTeam(this.world, id), true, randomSkin(),
+        this.world, id, botName(this.brains.size, this.lang), this.mode.assignTeam(this.world, id), true, randomSkin(),
       );
       p.spectating = true;
       this.brains.set(id, new BotBrain(id));

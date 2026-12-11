@@ -41,6 +41,8 @@ export type ClientMessage =
       bots: number;
       /** 외형. 없으면 0번 — 예전 클라·도구가 보내는 메시지도 그대로 받는다. */
       skin?: number;
+      /** 만든 사람의 언어. 봇 이름을 그 언어로 짓는다(서버는 그 밖에 언어를 모른다). */
+      lang?: 'ko' | 'en';
     }
   /** 코드로 기존 방에 들어간다. token이 그 방의 것이면 원래 자리로 복귀한다. */
   | { t: 'join'; name: string; token: string | null; code: string; skin?: number }

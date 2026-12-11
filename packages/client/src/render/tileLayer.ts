@@ -72,7 +72,7 @@ export class TileLayer {
 
   constructor() {
     const ctx = this.canvas.getContext('2d');
-    if (!ctx) throw new Error('2D 컨텍스트를 만들 수 없습니다');
+    if (!ctx) throw new Error('Cannot create a 2D canvas context');
     this.ctx = ctx;
   }
 
