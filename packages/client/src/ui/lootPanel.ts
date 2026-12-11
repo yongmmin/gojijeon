@@ -7,16 +7,12 @@
  * 목록은 LOOT_POOL을 그대로 순회한다. 무기가 늘면 항목도 따라 늘고,
  * dropWeight만 바꿔도 여기 숫자가 맞춰 움직인다.
  */
-import { LOOT, LOOT_POOL, RESOURCE, STRUCTURES, TILES, Tile, lootOdds, type WeaponDef } from '@gojijeon/shared';
-import { loc, t, type MsgKey } from '../i18n';
+import {
+  LOOT, LOOT_POOL, RARITIES, RESOURCE, STRUCTURES, TILES, Tile, lootOdds, rarityOdds,
+} from '@gojijeon/shared';
+import { loc, t } from '../i18n';
 import { weaponIcon } from './weaponIcon';
 import { el, setShown } from './dom';
-
-const RARITY_LABEL: Record<WeaponDef['rarity'], MsgKey> = {
-  common: 'loot.rarity.common',
-  uncommon: 'loot.rarity.uncommon',
-  rare: 'loot.rarity.rare',
-};
 
 export class LootPanel {
   readonly root = el('div', { class: 'panel', id: 'loot' });
@@ -60,14 +56,24 @@ export class LootPanel {
         el('div', { class: 'chip', title: loc(def.blurb) }, [
           icon.node,
           el('span', { text: loc(def.name) }),
-          el('span', {
-            class: 'cost',
-            text: `${t(RARITY_LABEL[def.rarity])} ${Math.round(odds.get(def.id) ?? 0)}%`,
-          }),
+          el('span', { class: 'cost', text: `${Math.round(odds.get(def.id) ?? 0)}%` }),
         ]),
       );
     }
     this.root.append(row);
+
+    // 등급은 종류와 따로 굴린다. 색을 여기서 한 번 보여 줘야 바닥의 금빛이 "전설"로 읽힌다.
+    const tiers = el('div', { class: 'chips' });
+    for (const o of rarityOdds()) {
+      const r = RARITIES[o.id];
+      const chip = el('div', { class: 'chip' }, [
+        el('span', { text: loc(r.name) }),
+        el('span', { class: 'cost', text: `${Math.round(o.percent)}%` }),
+      ]);
+      chip.style.color = r.color;
+      tiers.append(chip);
+    }
+    this.root.append(el('div', { class: 'muted', text: t('loot.tiers') }), tiers);
 
     this.root.append(
       el('div', {

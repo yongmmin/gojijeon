@@ -11,7 +11,7 @@
  * 새 무기나 타일을 레지스트리에 넣으면 소리도 그 자리에서 따라온다.
  */
 import {
-  Phase, TILE, TILES, WEAPONS, clamp, secs, tileCenter, tileXOf, tileYOf,
+  Phase, RARITIES, REVEAL, TILE, TILES, WEAPONS, clamp, rarityDef, secs, tileCenter, tileXOf, tileYOf,
   type GameEvent, type NetPlayer, type PlayerId, type TeamId, type TileId,
   type WeaponDef, type WeaponKind,
 } from '@gojijeon/shared';
@@ -19,7 +19,7 @@ import {
 export type CueId =
   | 'swing' | 'shoot' | 'throw' | 'dig' | 'clank' | 'tileBreak'
   | 'hit' | 'hurt' | 'blocked' | 'explosion' | 'death' | 'spawn'
-  | 'loot' | 'pickup' | 'pickupWeapon' | 'heal'
+  | 'loot' | 'fanfare' | 'pickup' | 'pickupWeapon' | 'heal'
   | 'build' | 'structureDown' | 'coreHit'
   | 'captureTick' | 'captureTickEnemy' | 'capture' | 'captureLost'
   | 'combatStart' | 'roundEnd' | 'victory' | 'defeat';
@@ -94,7 +94,8 @@ const tileAt = (tile: number): { x: number; y: number } => ({
   y: tileCenter(tileYOf(tile)),
 });
 
-const RARITY_TONE = { common: 0, uncommon: 0.5, rare: 1 } as const;
+/** 등급 0..1. 맨 위 등급이 1이다. */
+const TOP_RARITY = RARITIES.length - 1;
 
 /** 승패. 팀이 없으면(관전) 누가 이겼든 중립으로 끝낸다. */
 const resultCue = (winner: TeamId | null, myTeam: TeamId | null): CueId => {
@@ -129,8 +130,9 @@ export const eventCue = (ev: GameEvent, c: CueContext): Cue | null => {
       return at('structureDown', tileAt(ev.tile));
     case 'explosion':
       return at('explosion', ev, clamp(ev.radius / (TILE * 3), 0, 1));
+    // 빛기둥이 서는 등급부터는 팡파르다. 눈이 다른 데 있어도 귀가 "방금 좋은 게 나왔다"를 안다.
     case 'loot':
-      return at('loot', ev, RARITY_TONE[WEAPONS[ev.weapon].rarity]);
+      return at(rarityDef(ev.rarity).reveal >= REVEAL.beam ? 'fanfare' : 'loot', ev, ev.rarity / TOP_RARITY);
     // 남이 줍는 소리까지 들리면 봇 여럿이 광석을 쓸어 담을 때 귀가 시끄럽다.
     case 'bounty':
       return ev.id === c.youId ? ui('pickup', 1) : null;

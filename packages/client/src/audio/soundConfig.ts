@@ -53,6 +53,7 @@ export const SOUND = {
     death: 0.7,
     spawn: 0.35,
     loot: 0.6,
+    fanfare: 0.75,
     pickup: 0.5,
     pickupWeapon: 0.55,
     heal: 0.45,

@@ -9,6 +9,7 @@ import type { StructureId } from '../buildings.js';
 import type { BotDifficulty } from '../config/balance.js';
 import type { PlayerAction } from '../sim/actions.js';
 import type { WeaponId } from '../weapons.js';
+import type { Rarity } from '../rarity.js';
 import type {
   DropKind, GameEvent, ModeId, Phase, PlayerId, TeamId,
 } from '../types.js';
@@ -89,6 +90,8 @@ export interface NetPlayer {
   hp: number;
   alive: boolean;
   weapon: WeaponId | null;
+  /** 든 무기의 등급(rarity.ts). 0..3 정수 하나라 스냅샷이 거의 안 는다. */
+  rarity: Rarity;
   /** 휘두르는 중이면 판정까지 남은 틱. 0이면 대기. */
   swing: number;
   ore: number;
@@ -113,6 +116,8 @@ export interface NetProjectile {
 
 export interface NetDrop {
   id: number; kind: DropKind; weapon: WeaponId | null; amount: number; x: number; y: number;
+  /** 무기 드롭의 등급. 자원·구급품은 0. */
+  rarity: Rarity;
 }
 
 export interface NetStructure {

@@ -152,9 +152,9 @@ export const ko = {
   'announce.zoneSub': '경계 안으로',
 
   // ── 전리품 안내판(C) ──
-  'loot.rarity.common': '흔함',
-  'loot.rarity.uncommon': '드묾',
-  'loot.rarity.rare': '희귀',
+  'loot.tiers': '같은 무기도 자루마다 등급이 있다 — 높을수록 사람에게 더 아프다',
+  'loot.reveal': '{rarity} {weapon}!',
+  'loot.revealSub': '피해 +{pct}%',
   'loot.title': '무기는 만들 수 없다. 땅에서 나온다.',
   'loot.odds': '{dirt} {dirtPct} · {vein} {veinPct} 확률로 드랍 · 죽은 사람도 들고 있던 걸 떨군다',
   'loot.medkit':

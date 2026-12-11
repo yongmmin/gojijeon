@@ -2,6 +2,7 @@ export * from './config/balance.js';
 export * from './math.js';
 export * from './tiles.js';
 export * from './weapons.js';
+export * from './rarity.js';
 export * from './buildings.js';
 export * from './types.js';
 export * from './text.js';

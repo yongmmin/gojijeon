@@ -48,7 +48,7 @@ const anim = new SwingAnim();
 const strikes = new Map<number, number>();
 
 const player = (id: number, weapon: WeaponId, x: number, y: number, aim: number, swing: number): NetPlayer => ({
-  id, name: '', team: 0, x, y, aim, hp: 100, alive: true, weapon, swing,
+  id, name: '', team: 0, x, y, aim, hp: 100, alive: true, weapon, rarity: 0, swing,
   ore: 0, shard: 0, kills: 0, deaths: 0, connected: true, spectating: false,
   mining: -1, respawnIn: 0, bot: false, skin: id % 8,
 });

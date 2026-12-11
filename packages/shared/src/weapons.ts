@@ -11,6 +11,10 @@
  *
  * 무기를 추가할 때는 아래 WEAPONS에 정의 하나를 더하면 끝이다. 드랍 표도
  * dropWeight에서 자동으로 만들어지므로, 새 무기는 넣는 즉시 땅에서 나온다.
+ *
+ * 귀함은 종류가 아니라 한 자루마다 붙는다(rarity.ts). 예전에는 여기에 종류별 고정
+ * 등급(흔함·드묾·희귀)이 있었지만, 표시용일 뿐 규칙에 아무 영향이 없었고 자루별 등급과
+ * 이름이 겹쳐 지웠다. 종류가 얼마나 드문지는 dropWeight가 이미 말한다.
  */
 import { TICK_HZ, TILE, secs } from './config/balance.js';
 import type { LocalText } from './text.js';
@@ -57,8 +61,6 @@ export interface WeaponDef {
    * 비율만 의미가 있고, 절대 확률은 balance.ts의 LOOT가 정한다.
    */
   readonly dropWeight: number;
-  /** 귀함의 표시. 드랍 연출과 HUD 색 강조에만 쓴다. */
-  readonly rarity: 'common' | 'uncommon' | 'rare';
   /** 근접 피해. ranged는 projectile 쪽 값을 쓴다. */
   readonly damage: number;
   /** 근접 사거리(px). */
@@ -88,7 +90,6 @@ export interface WeaponDef {
 
 const base = {
   dropWeight: 0,
-  rarity: 'common',
   damage: 0,
   range: TILE * 1.4,
   halfArc: Math.PI / 5,
@@ -126,7 +127,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '짧고 빠르다. 붙으면 이기지만 거리를 벌리면 아무것도 못 한다. 흔했었지만 이제는 아니다.',
       en: 'Short and fast. Deadly up close, helpless at range. Rarer than it used to be.',
     },
-    dropWeight: 15, rarity: 'common',
+    dropWeight: 15,
     damage: 16, range: TILE * 1.1, halfArc: Math.PI / 4,
     windupTicks: secs(0.08), recoverTicks: secs(0.22),
     speedMultiplier: 1.15,
@@ -137,7 +138,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '작게 자주 맞힌다. 활만큼 멀리 못 가지만 훨씬 빠르고, 붙어도 쏠 수 있다.',
       en: 'Small, rapid hits. Less range than the Bow, but much faster, and it works up close.',
     },
-    dropWeight: 16, rarity: 'common',
+    dropWeight: 16,
     // 활(12칸)과 근접(1~2칸) 사이를 메운다. 중거리에서 견제하는 자리.
     range: TILE * 7,
     windupTicks: secs(0.08), recoverTicks: secs(0.22),
@@ -150,7 +151,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '근접 중 가장 길다. 선딜이 길어 헛치면 그대로 얻어맞는다.',
       en: 'Longest melee reach. Slow windup: miss and you eat the counter.',
     },
-    dropWeight: 13, rarity: 'uncommon',
+    dropWeight: 13,
     damage: 30, range: TILE * 2.3, halfArc: Math.PI / 9,
     windupTicks: secs(0.3), recoverTicks: secs(0.5),
     speedMultiplier: 0.95,
@@ -161,7 +162,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '통로 끝에서 일방적으로 때린다. 붙히면 무력하다.',
       en: 'Rules long tunnels. Helpless once they close in.',
     },
-    dropWeight: 11, rarity: 'uncommon',
+    dropWeight: 11,
     range: TILE * 12,
     windupTicks: secs(0.35), recoverTicks: secs(0.45),
     speedMultiplier: 0.92,
@@ -178,7 +179,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '공격이 없다. 대신 정면을 거의 무효화한다. 좁은 통로를 혼자 막는 역할.',
       en: 'No real attack. Blocks almost everything from the front. Holds a narrow tunnel alone.',
     },
-    dropWeight: 10, rarity: 'uncommon',
+    dropWeight: 10,
     damage: 4, range: TILE * 1.0,
     windupTicks: secs(0.1), recoverTicks: secs(0.7),
     // 0.78이었다. 공격이 사실상 없는데 가장 느리기까지 해서 들 이유가 없는 무기였다.
@@ -193,7 +194,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '짓고 부순다. 전투력은 낮지만 이게 없으면 기지가 없다.',
       en: 'Builds and breaks. Weak in a fight, but no Hammer, no base.',
     },
-    dropWeight: 15, rarity: 'common',
+    dropWeight: 15,
     // 곡괭이를 올린 만큼 같이 올린다. 도구가 기본 지급품보다 약하면
     // 망치를 드는 이유가 건설밖에 안 남는다.
     damage: 15, range: TILE * 1.3,
@@ -207,7 +208,7 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
       ko: '벽을 통째로 지운다. 한 번 쓰면 사라지고, 던진 뒤 당신은 맨손이다.',
       en: 'Erases walls. Single use: after the throw, you\'re empty-handed.',
     },
-    dropWeight: 21, rarity: 'common',
+    dropWeight: 21,
     range: TILE * 6,
     windupTicks: secs(0.3), recoverTicks: secs(0.6),
     speedMultiplier: 0.9,

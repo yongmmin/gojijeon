@@ -5,6 +5,7 @@ import { generateMap } from '../map/generator.js';
 import { inBounds, tileIndex } from '../math.js';
 import { Tile, TILES, type TileId } from '../tiles.js';
 import { STARTING_WEAPON } from '../weapons.js';
+import { RarityId } from '../rarity.js';
 import { clampIntoZone } from './zone.js';
 import {
   ModeId, Phase, emptyInput,
@@ -119,6 +120,7 @@ export const createPlayer = (
     hp: PLAYER.maxHp,
     alive: false,
     weapon: STARTING_WEAPON,
+    weaponRarity: RarityId.COMMON,
     res: { ore: 0, shard: 0 },
     swingHitTick: 0,
     readyTick: 0,
@@ -183,6 +185,7 @@ export const respawn = (w: World, p: Player): void => {
   p.alive = true;
   p.spectating = false;
   p.weapon = STARTING_WEAPON;
+  p.weaponRarity = RarityId.COMMON;
   p.swingHitTick = 0;
   p.readyTick = w.tick;
   p.miningTile = -1;

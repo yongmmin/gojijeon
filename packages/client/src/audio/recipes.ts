@@ -109,6 +109,15 @@ export const RECIPES: Readonly<Record<CueId, (tone: number) => Voice[]>> = {
     note(1568, 0.14, 0.16, 0.45, 'sine'),
     ...(t >= 0.5 ? [note(2093, 0.21, 0.22, 0.4, 'sine')] : []),
   ],
+  // 영웅·전설. 위로 치솟는 장조 아르페지오 + 반짝이는 고음. 전설(tone 1)은 한 옥타브 더 올라가 길게 끈다.
+  fanfare: (t) => [
+    note(523, 0, 0.1, 0.5, 'square'),
+    note(659, 0.08, 0.1, 0.5, 'square'),
+    note(784, 0.16, 0.1, 0.5, 'square'),
+    note(1047, 0.24, lerp(0.3, 0.55, t), 0.55, 'square'),
+    note(2093, 0.24, lerp(0.3, 0.55, t), 0.25, 'sine'),
+    ...(t >= 1 ? [note(1568, 0.4, 0.5, 0.4, 'triangle'), note(3136, 0.48, 0.4, 0.2, 'sine')] : []),
+  ],
   // 동전 소리. 조각(tone 1)은 광석보다 한 단 높다.
   pickup: (t) => [
     note(lerp(990, 1320, t), 0, 0.05, 0.3, 'square'),

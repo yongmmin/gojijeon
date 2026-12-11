@@ -4,11 +4,12 @@
  * 근접·투사체·폭발·포탑이 전부 여기를 거친다. 방어 판정과 사망 처리가
  * 한 군데에만 있어야 "방패가 어떤 공격에는 안 먹힌다" 같은 버그가 안 생긴다.
  */
-import { LOOT, PLAYER, RESOURCE, TILE } from '../config/balance.js';
+import { LOOT, PLAYER, RARITY, RESOURCE, TILE } from '../config/balance.js';
 import { structureDef } from '../buildings.js';
 import { angleDelta, inBounds, tileIndex } from '../math.js';
 import { Tile, TILES, type TileId } from '../tiles.js';
 import { rollWeapon, weaponDef, type WeaponId } from '../weapons.js';
+import { RarityId, rollRarity, type Rarity } from '../rarity.js';
 import { Phase, type Core, type Player, type PlayerId, type TeamId, type World } from '../types.js';
 import { getTile, setTile, nextId } from './world.js';
 import { shove } from './movement.js';
@@ -87,8 +88,10 @@ export const killPlayer = (w: World, p: Player, by: PlayerId): void => {
   // 떨어지는 연출을 만들 수 없다.
   const dropped = p.weapon;
   if (dropped) {
-    dropWeapon(w, p.x, p.y, dropped);
+    // 등급도 같이 떨어진다. 전설을 든 사람을 잡으면 그 전설이 내 것이 된다 — 킬의 또 다른 보상.
+    dropWeapon(w, p.x, p.y, dropped, p.weaponRarity);
     p.weapon = null;
+    p.weaponRarity = RarityId.COMMON;
   }
   const ore = Math.floor(p.res.ore * PLAYER.dropResourceRatio);
   if (ore > 0) { p.res.ore -= ore; dropResource(w, p.x, p.y, 'ore', ore); }
@@ -114,9 +117,11 @@ export const killPlayer = (w: World, p: Player, by: PlayerId): void => {
 
 const scatter = (): number => (Math.random() - 0.5) * TILE * 0.8;
 
-export const dropWeapon = (w: World, x: number, y: number, weapon: WeaponId, pickupDelay = 10): void => {
+export const dropWeapon = (
+  w: World, x: number, y: number, weapon: WeaponId, rarity: Rarity = RarityId.COMMON, pickupDelay = 10,
+): void => {
   w.drops.push({
-    id: nextId(w), kind: 'weapon', weapon, amount: 1,
+    id: nextId(w), kind: 'weapon', weapon, rarity, amount: 1,
     x: x + scatter(), y: y + scatter(),
     dieTick: w.tick + RESOURCE.weaponDropLifetimeTicks,
     pickupTick: w.tick + pickupDelay,
@@ -163,11 +168,13 @@ export const rollTileLoot = (
   if (chance <= 0 || rnd() >= chance) return null;
 
   const weapon = rollWeapon(rnd());
+  // 종류와 등급은 따로 굴린다. 둘을 한 표로 묶으면 무기 하나를 넣을 때마다 등급 칸이 네 배로 는다.
+  const rarity = rollRarity(rnd(), was === Tile.CACHE ? RARITY.cacheFloor : RarityId.COMMON);
   const x = tx * TILE + TILE / 2;
   const y = ty * TILE + TILE / 2;
   // 파낸 사람이 바로 집을 수 있어야 한다. 채굴 중 줍기 지연은 방해만 된다.
-  dropWeapon(w, x, y, weapon, 0);
-  w.events.push({ t: 'loot', x, y, weapon });
+  dropWeapon(w, x, y, weapon, rarity, 0);
+  w.events.push({ t: 'loot', x, y, weapon, rarity });
   return weapon;
 };
 
@@ -185,7 +192,7 @@ export const dropResource = (
   w: World, x: number, y: number, kind: 'ore' | 'shard', amount: number,
 ): void => {
   w.drops.push({
-    id: nextId(w), kind, weapon: null, amount,
+    id: nextId(w), kind, weapon: null, rarity: RarityId.COMMON, amount,
     x: x + scatter(), y: y + scatter(),
     dieTick: w.tick + RESOURCE.dropLifetimeTicks,
     pickupTick: w.tick + 6,
@@ -200,7 +207,7 @@ export const dropResource = (
  */
 export const dropHealth = (w: World, x: number, y: number, amount: number): void => {
   w.drops.push({
-    id: nextId(w), kind: 'health', weapon: null, amount,
+    id: nextId(w), kind: 'health', weapon: null, rarity: RarityId.COMMON, amount,
     x: x + scatter(), y: y + scatter(),
     dieTick: w.tick + RESOURCE.healthDropLifetimeTicks,
     pickupTick: w.tick + 6,

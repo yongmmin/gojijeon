@@ -145,9 +145,9 @@ export const en: Record<keyof typeof ko, string> = {
   'announce.zone': 'Zone closing',
   'announce.zoneSub': 'Get inside',
 
-  'loot.rarity.common': 'Common',
-  'loot.rarity.uncommon': 'Uncommon',
-  'loot.rarity.rare': 'Rare',
+  'loot.tiers': 'Every weapon rolls a tier — higher tiers hit people harder',
+  'loot.reveal': '{rarity} {weapon}!',
+  'loot.revealSub': '+{pct}% damage',
   'loot.title': "You can't craft weapons. Dig them up.",
   'loot.odds': '{dirt} {dirtPct} · {vein} {veinPct} chance to drop one · the fallen drop theirs',
   'loot.medkit':
