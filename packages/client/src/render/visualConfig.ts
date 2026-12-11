@@ -19,13 +19,10 @@ export const VIS = {
   /** 이름표 알약. */
   nameTag: { padX: 6, padY: 2, height: 16, radius: 6, gap: 14, botAlpha: 0.38 },
 
-  /** 내 캐릭터 표식(링 + 머리 위 마커). */
+  /** 내 캐릭터 표식(발밑 링 + 머리 위 마커). 마커 높이는 charAnim.overheadLayout이 정한다. */
   self: {
     ringGap: 4,
     ringWidth: 2.5,
-    markerSize: 9,
-    /** 캐릭터 반지름 바깥으로 이만큼 위에 마커 꼭짓점을 둔다. */
-    markerGap: 40,
     bobAmp: 3,
     bobPeriodMs: 1100,
   },
@@ -47,15 +44,9 @@ export const VIS = {
   /** 미니맵(화면 우상단). size는 넓은 화면에서의 한 변 = 상한. 실제 값은 minimapLayout(). */
   minimap: { size: 168, margin: 12, alpha: 0.9 },
 
-  /** 굴착 진행 오버레이의 최대 어둡기. */
-  mineOverlayAlpha: 0.55,
-
   /** 스냅샷 버퍼가 들고 있는 최대 과거(ms). */
   snapshotHistoryMs: 1000,
 
-  /** 내가 맞았을 때만 흔든다. 길거나 크면 조준이 불가능해지므로 한 뼘만. */
-  shakeMaxPx: 5,
-  shakeLifeMs: 220,
 } as const;
 
 /** 미니맵 한 변이 짧은 변에서 차지하는 비율과 그 하한. */
@@ -102,35 +93,24 @@ export const minimapLayout = (viewW: number, viewH: number, touch: boolean): Min
 };
 
 /**
- * 무기 그림의 보조 재질색.
- *
- * 무기를 알아보게 하는 **고유색은 WEAPONS[id].color**에서 오고, 여기 있는 건
- * 나무 자루·금속·가죽처럼 어느 무기에나 똑같이 쓰이는 재질뿐이다. 무기 색을
- * 여기에 복제하면 레지스트리와 화면이 따로 놀게 된다.
+ * 도트 그림 밖에서 쓰는 재질색. 무기·소품의 재질색은 각 도트 팔레트(pixel/*Pixels.ts)에 있다 —
+ * 그림과 색이 한 파일에 있어야 고칠 때 둘이 따로 놀지 않는다.
  */
 export const MATERIAL = {
-  /** 어떤 타일 위에서도 실루엣이 읽히게 하는 외곽선. */
-  outline: '#0b0d12',
-  wood: '#8a5a33',
-  woodDark: '#5a3a20',
-  leather: '#3f3f46',
-  metal: '#cbd5e1',
-  metalDark: '#64748b',
-  string: '#e5e7eb',
+  /** 던진 폭탄 심지 불꽃. */
   spark: '#fde68a',
-  gloss: 'rgba(255,255,255,0.38)',
 } as const;
 
 export const WEAPON_VIS = {
-  /** 스프라이트 래스터화 배율. 화면 확대가 없는 2D라 2배면 계단이 보이지 않는다. */
-  spriteScale: 2,
   /** 캐릭터 중심에서 손까지. 몸통 밖으로 나와야 무기가 몸에 묻히지 않는다. */
   handGap: 3,
-  /** 바닥 드롭: 뭔지 알아보되 주인공보다 커 보이면 안 된다. */
-  dropScale: 0.78,
-  dropBobPx: 2.5,
+  /**
+   * 바닥 드롭 배율. 0.5 또는 1만 쓴다 — 그 사이 값은 아트 픽셀이 들쭉날쭉한 폭으로 찍힌다.
+   * 0.5(아트 1칸 = 1px)는 1080p에서 단검이 점으로 보여 1을 골랐다.
+   */
+  dropScale: 1,
+  dropBobPx: 2,
   dropBobMs: 1700,
-  dropSpinMs: 5200,
 } as const;
 
 /**
@@ -167,10 +147,9 @@ export const SWING = {
 
 /** 구급품. 회복량·확률은 balance.ts 소관이고 여기 있는 건 생김새뿐이다. */
 export const HEALTH_VIS = {
-  case: '#f1f5f9',
   cross: '#ef4444',
-  /** 바닥에 놓였을 때 가로 길이(px). 무기보다 작지만 후광으로 눈에 띈다. */
-  sizePx: 17,
+  /** 후광 반지름(px). 상자는 작아도 후광으로 눈에 띈다. */
+  glowPx: 17,
   pulseMs: 1100,
   bobPx: 2,
   /** 화면 밖 구급품을 가리키는 범위(px)와 화면 가장자리에서 띄우는 여백. */
@@ -252,7 +231,23 @@ export const OUTPOST_VIS = {
   fieldAlpha: 0.07,
   /** 미니맵 위 고지 표식 한 변(px). */
   minimapMark: 7,
+  /** 빛기둥 높이·폭과 숨 주기. */
+  beamH: 150,
+  beamW: 18,
+  beamMs: 1700,
+  /** 반경 안쪽에서 바깥으로 퍼지는 맥동 링 주기. */
+  ringMs: 1800,
+  /** 떠오르는 불티 수·주기·높이. */
+  sparkCount: 16,
+  sparkMs: 2000,
+  sparkRise: 70,
+  /** 깃발 펄럭임 한 장(ms). */
+  flagFrameMs: 260,
+  /** 점령 게이지 칸 수. 매끈한 호 대신 칸으로 끊어야 도트 화면에 맞는다. */
+  gaugeSegments: 24,
 } as const;
+
+export * from './pixelVisual.js';
 
 /** 팀 색. 팀 번호를 인덱스로 돌려 쓴다 — 팀 수가 늘어도 코드를 고칠 필요가 없다. */
 export const TEAM_COLORS: readonly string[] = [
