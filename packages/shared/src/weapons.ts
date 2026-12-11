@@ -181,7 +181,10 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
     dropWeight: 10, rarity: 'uncommon',
     damage: 4, range: TILE * 1.0,
     windupTicks: secs(0.1), recoverTicks: secs(0.7),
-    speedMultiplier: 0.78,
+    // 0.78이었다. 공격이 사실상 없는데 가장 느리기까지 해서 들 이유가 없는 무기였다.
+    // 맨손과 같게 둔다 — 단검(1.15)보다 빠르면 추격과 도주를 둘 다 방패가 가져간다.
+    // 고지 앞에서 버티기만 하는 판이 늘면 속도 대신 block.reduction을 낮춘다.
+    speedMultiplier: 1.05,
     block: { reduction: 0.8, halfArc: Math.PI / 2.4 },
   }),
   [WeaponId.HAMMER]: def({

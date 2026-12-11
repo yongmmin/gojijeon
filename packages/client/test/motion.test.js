@@ -84,6 +84,10 @@ test('걸음은 간 거리로 세서, 빠른 무기를 들면 같은 시간에 �
     return changes;
   };
   const base = 168;
-  assert.ok(steps(base * 1.15) > steps(base * 0.78), '단검과 방패의 걸음 박자가 같다');
+  const speeds = Object.values(WEAPONS).map((d) => d.speedMultiplier);
+  assert.ok(
+    steps(base * Math.max(...speeds)) > steps(base * Math.min(...speeds)),
+    '가장 빠른 무기와 가장 느린 무기의 걸음 박자가 같다 — 속도 차이가 눈에 안 보인다',
+  );
   assert.ok(CHAR_VIS.stridePx > 0);
 });
