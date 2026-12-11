@@ -8,6 +8,7 @@ import {
   decodeServer, encodeClient, type BotDifficulty, type ClientMessage, type ModeId, type ServerMessage,
 } from '@gojijeon/shared';
 import { lang } from '../i18n';
+import { platform } from '../platform';
 import { LocalSocket } from './localSocket';
 import { clearRoom, loadSkin, loadToken, saveRoomCode, saveToken } from './session';
 
@@ -65,6 +66,14 @@ const CONNECT_TIMEOUT_MS = 6000;
  */
 const socketUrl = (): string =>
   import.meta.env.VITE_SERVER_URL || `${location.origin.replace(/^http/, 'ws')}/ws`;
+
+/**
+ * 같이 하기를 열 수 있는가. 포털에 올린 빌드는 페이지와 같은 호스트에 게임 서버가
+ * 없으므로 서버 주소를 따로 받아야만 멀티가 된다. 주소 없이 포털용으로 빌드했다면
+ * 혼자 하기만 내보낸다 — 눌러도 연결 실패만 뜨는 버튼은 심사에서 "깨진 기능"이다.
+ */
+export const multiplayerAvailable = (): boolean =>
+  !!import.meta.env.VITE_SERVER_URL || platform.id === 'web';
 
 export class Connection {
   private ws: SocketLike | null = null;

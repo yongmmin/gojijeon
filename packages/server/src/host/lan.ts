@@ -46,7 +46,7 @@ export const printBanner = (port: number): void => {
     console.log(
       '\n' +
         box([
-          'Hilltop - server running',
+          'Hold the Hill - server running',
           '',
           'Open:',
           `   ${publicUrl}`,
@@ -62,7 +62,7 @@ export const printBanner = (port: number): void => {
   console.log(
     '\n' +
       box([
-        'Hilltop - LAN server',
+        'Hold the Hill - LAN server',
         '',
         'Send this address to your team:',
         ...(addrs.length > 0
