@@ -115,12 +115,17 @@
       /* 전체 화면을 덮는 상태 오버레이(연결 끊김·사망·라운드 종료). */
       .screen {
         position: absolute; inset: 0; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 14px;
+        align-items: center; justify-content: flex-start; gap: 14px;
         background: rgba(6, 8, 12, .72); pointer-events: auto; text-align: center;
         /* 대기실은 코드·목록·설정이 다 들어가 화면보다 길어질 수 있다.
            잘려서 '시작하기'가 사라지면 방을 시작할 방법이 없어진다. */
         overflow-y: auto; padding: 20px 0;
       }
+      /* 가운데 정렬은 justify-content: center가 아니라 위아래 auto 여백으로 한다.
+         center는 내용이 화면보다 길 때 위쪽을 스크롤로도 닿지 않는 곳으로 밀어낸다 —
+         800×450에서 게임 제목이 그렇게 잘려 있었다. */
+      .screen > :first-child { margin-top: auto; }
+      .screen > :last-child { margin-bottom: auto; }
       .screen.soft { background: rgba(6, 8, 12, .45); }
       .screen h1 { margin: 0; font-size: 34px; letter-spacing: -.5px; }
       /* 부제는 게임이 뭔지 설명하는 유일한 문장이다. 작게 쓰면 아무도 안 읽는다. */
@@ -224,6 +229,17 @@
       .menu-card button.choice:hover:not(:disabled) { background: #1b2331; border-color: #44506a; }
       .choice .ct { font-size: 18px; font-weight: 700; }
       .choice .cd { font-size: 13px; color: var(--muted); line-height: 1.55; }
+      /* 높이가 낮은 화면(포털의 800×450, 가로 폰). 첫 화면이 스크롤 없이 한눈에 들어와야
+         '바로 시작'과 두 선택지를 같이 본다. 글자 크기는 두고 여백만 줄인다. */
+      @media (max-height: 520px) {
+        .screen { gap: 8px; padding: 10px 0; }
+        .screen h1 { font-size: 26px; }
+        .screen > .muted { font-size: 13px; }
+        .menu-card { padding: 14px 20px; gap: 10px; }
+        .menu-step { gap: 10px; }
+        .menu-card button.quick-play { min-height: 48px; margin: 0 0 6px; }
+        .menu-card button.choice { min-height: 72px; padding: 10px 40px 10px 16px; }
+      }
       /* 선택 표시는 은은한 채우기로는 안 보인다. 테두리 + 체크를 같이 쓴다. */
       .menu-card button.choice.on { border-color: var(--accent); background: #14242a; }
       .choice.on::after {
