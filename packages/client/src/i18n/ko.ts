@@ -153,6 +153,7 @@ export const ko = {
 
   // ── 전리품 안내판(C) ──
   'loot.tiers': '같은 무기도 자루마다 등급이 있다 — 높을수록 사람에게 더 아프다',
+  'loot.named': '{rarity} {weapon}',
   'loot.reveal': '{rarity} {weapon}!',
   'loot.revealSub': '피해 +{pct}%',
   'loot.title': '무기는 만들 수 없다. 땅에서 나온다.',

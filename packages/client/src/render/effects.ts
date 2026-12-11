@@ -8,7 +8,7 @@
  * **내 화면 전체의 상태**라 수명이 다른 물건이다.
  */
 import {
-  STRUCTURES, TILE, TILES, Tile, WEAPONS, tileCenter, tileXOf, tileYOf,
+  REVEAL, STRUCTURES, TILE, TILES, Tile, WEAPONS, rarityDef, tileCenter, tileXOf, tileYOf,
   type GameEvent, type PlayerId, type TileId,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
@@ -18,7 +18,7 @@ import { darken, lighten } from './pixel/color';
 import { Shake, blastShake } from './pixel/fx';
 import { loc, t } from '../i18n';
 import { teamLabel } from './teamLabel';
-import { DIG_VIS, FX_VIS, HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
+import { DIG_VIS, FX_VIS, HEALTH_VIS, HIT_VIS, RARITY_VIS, VIS } from './visualConfig';
 
 export class Effects {
   private readonly pool = new EffectPool();
@@ -223,11 +223,25 @@ export class Effects {
       }
       case 'loot': {
         // 땅에서 무기가 나오는 순간은 이 게임에서 제일 중요한 사건이다.
-        // 흙먼지 위로 무기 색 링과 이름을 띄워, 파던 사람이 놓치지 않게 한다.
+        // 흙먼지 위로 링과 이름을 띄워, 파던 사람이 놓치지 않게 한다.
+        // 등급이 오를수록 링이 커지고 조각이 늘어난다 — 색을 못 읽어도 크기로 "이번 건 다르다"를 안다.
         const def = WEAPONS[ev.weapon];
-        this.pool.ring(ev.x, ev.y, 4, 46, def.color, 3);
-        this.pool.burst(ev.x, ev.y, def.color, VIS.burstCount, VIS.dustLifeMs);
-        this.pool.text(ev.x, ev.y - 14, loc(def.name), def.color, { life: VIS.damageTextLifeMs * 1.6 });
+        const tier = rarityDef(ev.rarity);
+        const glowing = tier.reveal >= REVEAL.glow;
+        const col = glowing ? tier.color : def.color;
+        const R = RARITY_VIS;
+        this.pool.ring(ev.x, ev.y, 4, R.revealRingPx + ev.rarity * R.revealRingStep, col, 3);
+        this.pool.burst(ev.x, ev.y, col, VIS.burstCount * (1 + ev.rarity), VIS.dustLifeMs);
+        if (tier.reveal >= REVEAL.beam) {
+          this.pool.flash(ev.x, ev.y, R.revealFlashPx * (1 + ev.rarity * 0.25), col, FX_VIS.flashLifeMs * 1.6);
+          this.pool.ring(ev.x, ev.y, 2, R.revealRingPx, withAlpha('#ffffff', 0.85), 2);
+          this.pool.sparkle(ev.x, ev.y, lighten(col, 0.5), R.revealSparkles * ev.rarity, VIS.dustLifeMs * 2, 14);
+        }
+        const name = glowing ? t('loot.named', { rarity: loc(tier.name), weapon: loc(def.name) }) : loc(def.name);
+        this.pool.text(ev.x, ev.y - 14, name, col, {
+          life: VIS.damageTextLifeMs * (1.6 + 0.4 * ev.rarity),
+          font: tier.reveal >= REVEAL.beam ? HIT_VIS.damageFontBig : undefined,
+        });
         break;
       }
       case 'bounty': {

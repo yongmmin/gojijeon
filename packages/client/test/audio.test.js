@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { TILES, Tile, WEAPONS } from '@gojijeon/shared';
+import { RARITIES, REVEAL, RarityId, TILES, Tile, WEAPONS } from '@gojijeon/shared';
 import { eventCue, hardness, strikeCue } from '../dist-ts/audio/cues.js';
 import { VoiceGate, mergeFrame, place } from '../dist-ts/audio/mix.js';
 import { RECIPES } from '../dist-ts/audio/recipes.js';
@@ -72,6 +72,17 @@ test('남이 줍는 소리는 나지 않는다 — 봇이 광석을 쓸어 담�
 test('전투 개시에만 개시음이 난다', () => {
   assert.equal(eventCue({ t: 'phase', phase: 'combat', endTick: 0, round: 1 }, ctx()).id, 'combatStart');
   assert.equal(eventCue({ t: 'phase', phase: 'prep', endTick: 0, round: 1 }, ctx()), null);
+});
+
+test('빛기둥이 서는 등급부터는 팡파르, 그 밑은 평소 전리품 소리다', () => {
+  const loot = (rarity) => eventCue({ t: 'loot', x: 0, y: 0, weapon: 'dagger', rarity }, ctx());
+  for (const r of RARITIES) {
+    assert.equal(
+      loot(r.id).id, r.reveal >= REVEAL.beam ? 'fanfare' : 'loot',
+      `${r.name.ko}: 화면의 빛기둥과 귀의 팡파르가 어긋나면 "좋은 게 나왔다"가 한쪽으로만 전해진다`,
+    );
+  }
+  assert.ok(loot(RarityId.LEGENDARY).tone > loot(RarityId.EPIC).tone, '전설과 영웅이 같은 팡파르다');
 });
 
 // ── 휘두르기 → 소리 (kind·타일 속성으로만 갈린다) ───────────────────────────────

@@ -146,6 +146,7 @@ export const en: Record<keyof typeof ko, string> = {
   'announce.zoneSub': 'Get inside',
 
   'loot.tiers': 'Every weapon rolls a tier — higher tiers hit people harder',
+  'loot.named': '{rarity} {weapon}',
   'loot.reveal': '{rarity} {weapon}!',
   'loot.revealSub': '+{pct}% damage',
   'loot.title': "You can't craft weapons. Dig them up.",

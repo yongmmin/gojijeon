@@ -8,6 +8,9 @@
  * 조작을 막지 않는다(pointer-events 없음) — 알림 때문에 첫 한 걸음이 늦으면
  * 알림이 오히려 손해다.
  */
+import { REVEAL, WEAPONS, rarityDef, type GameEvent, type NetPlayer } from '@gojijeon/shared';
+import { loc, t } from '../i18n';
+import { RARITY_VIS } from '../render/visualConfig';
 import { el, setShown } from './dom';
 
 /** 뜬 뒤 이만큼 살아 있다가 사라진다. 길면 정작 고지가 안 보인다. */
@@ -26,8 +29,10 @@ export class Announce {
     setShown(this.root, false);
   }
 
-  show(title: string, sub: string, nowMs: number): void {
+  /** `color`는 제목 글자색. 비우면 CSS 기본색(전투 시작 등). */
+  show(title: string, sub: string, nowMs: number, color = ''): void {
     this.titleNode.textContent = title;
+    this.titleNode.style.color = color;
     this.subNode.textContent = sub;
     this.shownAt = nowMs;
     setShown(this.root, true);
@@ -51,3 +56,23 @@ export class Announce {
     setShown(this.root, false);
   }
 }
+
+/**
+ * 가까이서 전설급 무기가 나오면 화면 한가운데 "전설 단검!".
+ *
+ * 내 근처만 띄운다 — 누가 팠는지는 이벤트에 없지만, 내 화면 안에서 나왔다면 내가 팠거나
+ * 내가 뺏으러 갈 수 있는 거리다. 맵 반대편 것까지 띄우면 4인 판에서도 화면이 자주 가려진다.
+ */
+export const announceLoot = (
+  a: Announce, ev: Extract<GameEvent, { t: 'loot' }>, me: NetPlayer | null, nowMs: number,
+): void => {
+  const tier = rarityDef(ev.rarity);
+  if (tier.reveal < REVEAL.announce || !me) return;
+  if (Math.hypot(me.x - ev.x, me.y - ev.y) > RARITY_VIS.announceRangePx) return;
+  a.show(
+    t('loot.reveal', { rarity: loc(tier.name).toUpperCase(), weapon: loc(WEAPONS[ev.weapon].name).toUpperCase() }),
+    t('loot.revealSub', { pct: Math.round((tier.damageMultiplier - 1) * 100) }),
+    nowMs,
+    tier.color,
+  );
+};

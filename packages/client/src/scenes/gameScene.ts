@@ -23,7 +23,7 @@ import { SelfPose } from '../net/selfPose';
 import { BuildPalette } from '../ui/buildPalette';
 import { LootPanel } from '../ui/lootPanel';
 import { Hud } from '../ui/hud';
-import { Announce } from '../ui/announce';
+import { Announce, announceLoot } from '../ui/announce';
 import { RoundEndPanel, roundReason, type RoundResult } from '../ui/roundEndPanel';
 import { Overlay } from '../ui/overlay';
 import { updatePauseMenu, updateStatusOverlay } from '../ui/statusOverlay';
@@ -150,6 +150,8 @@ export class GameScene implements Scene {
       // 준비 시간이 10초뿐이라 상단 글자가 바뀌는 것만으로는 아무도 못 알아챈다.
       else if (ev.t === 'phase' && ev.phase === Phase.COMBAT) {
         this.announce.show(t('announce.fight'), t('announce.fightSub'), now);
+      } else if (ev.t === 'loot') {
+        announceLoot(this.announce, ev, me, now);
       }
     }
 
