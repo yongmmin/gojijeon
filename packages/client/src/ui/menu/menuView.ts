@@ -12,6 +12,8 @@ import { el, setShown, setText } from '../dom';
 import { BotStepper } from './botStepper';
 import { DifficultyPicker } from './difficultyPicker';
 import { SkinPicker } from './skinPicker';
+import { progressCard } from './progressCard';
+import { currentLevel } from '../../progress/store';
 import { choiceCard, choiceGrid } from './choiceCard';
 import { CodeEntry } from './codeEntry';
 import { ModePicker } from './modePicker';
@@ -59,6 +61,8 @@ export class MenuView {
    * 방 안에서 새로고침하면 판이 끊긴다.
    */
   private readonly langBtn: HTMLButtonElement;
+  /** 레벨·미션. 언어 버튼처럼 방에 묶이지 않은 첫 화면에서만 — 대기실에서는 자리를 다툰다. */
+  private readonly progress = progressCard();
   private readonly singleMode: ModePicker;
   private readonly createMode: ModePicker;
   private readonly singleBots: BotStepper;
@@ -82,7 +86,7 @@ export class MenuView {
     this.createMode = new ModePicker(handlers.onMode);
     this.singleBots = new BotStepper(1, handlers.onBots);
     this.difficulty = new DifficultyPicker(handlers.onDifficulty);
-    this.skins = new SkinPicker(handlers.onSkin);
+    this.skins = new SkinPicker(handlers.onSkin, currentLevel());
     this.codeEntry = new CodeEntry(handlers.onCodeChange, handlers.onJoin);
     this.room = new RoomPanel(handlers);
 
@@ -120,6 +124,7 @@ export class MenuView {
       // 부제는 게임 설명이다. 이름이 고지전인데 고지 얘기가 없으면 안 된다.
       el('div', { class: 'muted', text: t('menu.tagline') }),
       card,
+      this.progress,
       this.langBtn,
     );
   }
@@ -148,6 +153,7 @@ export class MenuView {
     // 방이 이미 잡혔다면 남은 것은 경기 시작뿐이다 — "만드는 중"이 아니다.
     setText(this.pendingNode, t(m.room ? PENDING_TEXT.room : PENDING_TEXT[m.step]));
     setShown(this.langBtn, m.step === 'name' && m.room === null && !m.pending);
+    setShown(this.progress, m.step === 'name' && m.room === null);
     setShown(this.leaveRow, m.room !== null && m.step !== 'room');
     setShown(this.noticeNode, m.notice !== null);
     setText(this.noticeNode, m.notice ?? '');
