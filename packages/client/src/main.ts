@@ -228,3 +228,8 @@ const frame = (now: number): void => {
 
 requestAnimationFrame(frame);
 platform.loadingDone();
+
+// 개발 전용: 포털 미리보기 영상 촬영(dev/showcase.ts). 배포 빌드에서는 이 분기와 모듈이 통째로 빠진다.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('showcase')) {
+  void import('./dev/showcase').then((m) => m.runShowcase({ conn, world, canvas, name: menuState.name }));
+}

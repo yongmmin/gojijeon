@@ -24,3 +24,4 @@ export * from './protocol/codec.js';
 export * from './protocol/rle.js';
 export * from './host/room.js';
 export * from './host/ai.js';
+export * from './host/ai/weights.js';

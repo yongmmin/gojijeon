@@ -8,13 +8,14 @@
  * 넣을 때마다 여기를 고쳐야 한다.
  */
 import { BOT, BUILDING, MINING, PLAYER, TICK_HZ, TILE } from '../../config/balance.js';
-import { dist2 } from '../../math.js';
+import { dist2, tileCenter } from '../../math.js';
 import { applyAction } from '../../sim/actions.js';
 import { losClear } from '../../sim/combat.js';
 import { type Player, type World } from '../../types.js';
 import { weaponDef, type WeaponDef } from '../../weapons.js';
 import type { Mind } from './decide.js';
-import { diggableAhead, outpostCenter, pickDirection, wallDistance } from './sense.js';
+import { hillStep } from './flow.js';
+import { clearance, diggableAhead, outpostCenter, pickDirection, wallDistance } from './sense.js';
 
 /** 실행이 겨누는 표적: 판단 순간에 본 위치·속도를 난이도만큼 앞질러 짐작한 것. */
 type Seen = Pick<Player, 'x' | 'y' | 'vx' | 'vy'>;
@@ -39,7 +40,12 @@ const travel = (w: World, p: Player, m: Mind, x: number, y: number, o: Output): 
   const look = BOT.steerLookTiles * TILE;
   const dir = pickDirection(w, p, want, 1.0, 1);
   // 뚫린 길이 원하는 방향과 충분히 맞을 때만 돌아간다. 아니면 곧장 판다.
-  const angle = dir.clear >= look * 0.99 ? dir.angle : want;
+  let angle = dir.clear >= look * 0.99 ? dir.angle : want;
+  // 바로 앞이 못 파는 벽(암반·남의 것 아닌 건물)이면 판다고 될 일이 아니다. 더 넓게 돌 길을
+  // 찾는다. 예전에는 좌우 57° 안에서만 찾아, 그 밖에 길이 있으면 벽에 대고 걷기만 했다.
+  if (clearance(w, p, angle, TILE) < TILE * 0.6 && !diggableAhead(w, p.team, p.x, p.y, angle, digReach(p))) {
+    angle = pickDirection(w, p, want, Math.PI * 0.9, 2).angle;
+  }
   o.move = angle;
   o.aim = angle;
 
@@ -57,6 +63,27 @@ const travel = (w: World, p: Player, m: Mind, x: number, y: number, o: Output): 
     return; // 폭탄으로는 팔 수 없으니 안 휘두른다(휘두르면 던져진다).
   }
   if (diggableAhead(w, p.team, p.x, p.y, angle, digReach(p))) o.fire = true;
+};
+
+/**
+ * 고지로 간다: 거리 지도(flow.ts)를 따라 한 칸씩. 다음 칸이 벽이면 판다.
+ * 지도에 길이 없거나(완전히 갇힘) 이미 고지 둘레 안이면 예전 방식(앞만 보고 걷기)으로.
+ * 폭탄은 팔 수 없다. 길이 트여 있으면 지도를 따라가고, 다음 칸이 벽일 때만 예전 방식에
+ * 맡긴다 — 거기에 멀리 벽에 던져 길을 내는 판단이 있다. (처음에는 폭탄을 들면 지도를 통째로
+ * 안 썼더니, 2분 안에 고지에 못 온 봇의 절반이 폭탄을 든 봇이었다.)
+ */
+const toHill = (w: World, p: Player, m: Mind, o: Output): void => {
+  const c = outpostCenter(w);
+  const def = p.weapon ? weaponDef(p.weapon) : null;
+  const step = hillStep(w, p.x, p.y);
+  if (!step || (step.solid && def?.kind === 'throwable')) {
+    travel(w, p, m, c.x, c.y, o);
+    return;
+  }
+  const a = angleTo(p, tileCenter(step.tx), tileCenter(step.ty));
+  o.move = a;
+  o.aim = a;
+  if (step.solid && diggableAhead(w, p.team, p.x, p.y, a, digReach(p))) o.fire = true;
 };
 
 /** 적에게서 멀어지되 뚫린 쪽으로. 막다른 곳이면 판다. */
@@ -87,6 +114,9 @@ const melee = (w: World, p: Player, m: Mind, foe: Seen, o: Output): void => {
   const def = p.weapon ? weaponDef(p.weapon) : null;
   const reach = (def?.range ?? TILE) + PLAYER.radius;
   const d = Math.sqrt(dist2(p.x, p.y, foe.x, foe.y));
+  // 버린 안: 선딜이 끝날 때 적이 있을 자리를 한 번 더 내다보고 그 자리가 사거리 안일 때만
+  // 휘두르기. foe는 이미 recall()로 내다본 위치라 예측이 겹쳐, 휘둘러야 할 때 안 휘둘렀다
+  // (옛 봇 상대 승률 61% → 43%, 300판).
   const to = angleTo(p, foe.x, foe.y);
   if (d > reach * 0.85 || !losClear(w, p.x, p.y, foe.x, foe.y)) {
     travel(w, p, m, foe.x, foe.y, o);
@@ -105,8 +135,8 @@ const melee = (w: World, p: Player, m: Mind, foe: Seen, o: Output): void => {
 const ranged = (w: World, p: Player, m: Mind, def: WeaponDef, foe: Seen, o: Output): void => {
   const d = Math.sqrt(dist2(p.x, p.y, foe.x, foe.y));
   const clear = losClear(w, p.x, p.y, foe.x, foe.y);
-  if (!clear || d > def.range * BOT.rangedKeepMax) travel(w, p, m, foe.x, foe.y, o);
-  else if (d < def.range * BOT.rangedKeepMin && m.prof.strafe > 0) escape(w, p, foe, o);
+  if (!clear || d > def.range * m.w.rangedKeepMax) travel(w, p, m, foe.x, foe.y, o);
+  else if (d < def.range * m.w.rangedKeepMin && m.prof.strafe > 0) escape(w, p, foe, o);
   else o.move = angleTo(p, foe.x, foe.y) + m.strafeSign * (Math.PI / 2);
   o.aim = aimAt(p, m, foe, def.projectile?.speed ?? 0);
   o.fire = clear && d <= def.range;
@@ -153,16 +183,23 @@ const fight = (w: World, p: Player, m: Mind, foe: Seen, o: Output): void => {
   }
 };
 
-/** 고지 둘레를 천천히 돈다. 한 점에 서 있으면 원거리의 과녁이다. */
+/**
+ * 고지를 지킨다: 둘레를 **멈추지 않고** 돌며 바깥(적이 올 쪽)을 본다.
+ *
+ * 지금 선 각에서 한 걸음 앞을 늘 목표로 잡는다 — 따라잡을 목표점을 두면 따라잡고 서서
+ * 기다린다(예전 방식, 지키는 시간의 대부분이 정지였다). 도는 방향은 봇마다 어긋난
+ * 주기로 바꾼다. 여럿이 지켜도 한 줄로 겹쳐 돌지 않게.
+ */
 const hold = (w: World, p: Player, m: Mind, o: Output): void => {
   const c = outpostCenter(w);
-  // 봇마다 출발 각을 달리 줘서 여럿이 지켜도 한 줄로 겹쳐 돌지 않게 한다.
-  const phase = ((w.tick / BOT.holdOrbitTicks) + p.id / 3) * Math.PI * 2;
-  const r = BOT.holdOrbit;
-  const gx = c.x + Math.cos(phase) * r, gy = c.y + Math.sin(phase) * r;
-  if (dist2(p.x, p.y, gx, gy) > (TILE * 0.4) ** 2) travel(w, p, m, gx, gy, o);
+  const here = Math.atan2(p.y - c.y, p.x - c.x);
+  const turn = Math.floor((w.tick + p.id * 37) / BOT.holdTurnTicks) % 2 === 0 ? 1 : -1;
+  const ahead = here + turn * BOT.holdStepRad;
+  travel(w, p, m, c.x + Math.cos(ahead) * BOT.holdOrbit, c.y + Math.sin(ahead) * BOT.holdOrbit, o);
   // 지키는 동안은 굳이 땅을 파지 않는다. 둘레를 넓히면 적의 진입로가 는다.
   o.fire = false;
+  // 걸어가는 쪽이 아니라 고지 바깥을 본다. 방패는 그래야 막고, 근접은 먼저 휘두른다.
+  o.aim = here;
 };
 
 /**
@@ -221,9 +258,13 @@ export const act = (w: World, p: Player, m: Mind): Output => {
       }
       break;
     }
-    case 'advance':
-      travel(w, p, m, plan.x, plan.y, o);
+    case 'advance': {
+      // 고지로 가는 길은 거리 지도로, 다른 곳(구역 중심 등)은 예전 방식으로.
+      const c = outpostCenter(w);
+      if (dist2(plan.x, plan.y, c.x, c.y) <= (TILE * 2) ** 2) toHill(w, p, m, o);
+      else travel(w, p, m, plan.x, plan.y, o);
       break;
+    }
   }
   return o;
 };

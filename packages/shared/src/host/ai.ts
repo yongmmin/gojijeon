@@ -22,7 +22,8 @@ import { type Lang } from '../text.js';
 import { Button, Phase, type Player, type PlayerId, type World } from '../types.js';
 import { act } from './ai/act.js';
 import { decide, idlePlan, type Intent, type Mind } from './ai/decide.js';
-import { visibleEnemies } from './ai/sense.js';
+import { pickDirection, visibleEnemies } from './ai/sense.js';
+import { DEFAULT_WEIGHTS, type BotWeights } from './ai/weights.js';
 
 export class BotBrain {
   private readonly mind: Mind;
@@ -37,7 +38,12 @@ export class BotBrain {
   /** 줍기는 눌렀다 떼야 먹힌다. 몇 틱 눌렀는지 센다. */
   private interactTicks = 0;
 
-  constructor(readonly id: PlayerId, readonly difficulty: BotDifficulty = 'normal') {
+  /** @param weights 판단 점수표·기준값. 게임에서는 기본값(balance.ts), 자동 조정에서만 바꿔 넣는다. */
+  constructor(
+    readonly id: PlayerId,
+    readonly difficulty: BotDifficulty = 'normal',
+    weights: BotWeights = DEFAULT_WEIGHTS,
+  ) {
     this.mind = {
       id,
       prof: BOT.difficulty[difficulty],
@@ -47,6 +53,8 @@ export class BotBrain {
       strafeSign: 1,
       digTarget: null,
       searchSinceTick: 0,
+      fleeUntilTick: 0,
+      w: weights,
     };
   }
 
@@ -115,7 +123,8 @@ export class BotBrain {
     this.stuck += 1;
     if (this.stuck < BOT.stuckTicks || w.tick < this.detourUntil) return;
     this.stuck = 0;
-    this.detourAngle = move + (Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2 + Math.random());
+    // 무작위로 꺾으면 또 벽이다. 원래 가려던 방향에서 가장 트인 쪽으로 비켜 간다.
+    this.detourAngle = pickDirection(w, p, move + (Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2), Math.PI * 0.6, 3).angle;
     this.detourUntil = w.tick + BOT.stuckTicks + Math.floor(Math.random() * BOT.stuckTicks);
   }
 }

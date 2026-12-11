@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>포털 커버</title>
+    <style>
+      html, body { margin: 0; background: #1b1714; color: #e5e7eb; font: 13px system-ui, sans-serif; }
+      header { padding: 12px 16px; display: flex; gap: 12px; align-items: center; }
+      section { padding: 8px 16px 24px; }
+      h2 { font-size: 13px; margin: 0 0 8px; color: #9ca3af; }
+      /* 원본은 화면에 맞게 줄여 보되 도트는 계단 그대로. 썸네일은 포털처럼 보간해 줄인다. */
+      .full { display: block; max-width: 100%; max-height: 80vh; image-rendering: pixelated; margin-top: 8px; }
+      .thumb { display: block; width: 200px; }
+    </style>
+  </head>
+  <body>
+    <header><button id="save">marketing/에 저장</button><span id="status"></span></header>
+    <main id="covers"></main>
+    <script type="module" src="./src/dev/cover/main.ts"></script>
+  </body>
+</html>

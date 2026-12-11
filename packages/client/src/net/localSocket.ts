@@ -45,7 +45,8 @@ export class LocalSocket {
     terminate: () => {},
   };
 
-  constructor() {
+  /** @param autopilot 내 자리를 봇이 조종한다(개발용 촬영 모드). */
+  constructor(private readonly autopilot = false) {
     queueMicrotask(() => {
       if (this.readyState !== 0) return;
       this.readyState = OPEN;
@@ -100,6 +101,7 @@ export class LocalSocket {
     this.you = id;
     // 서버(manager.create)와 같은 순서: 사람 → 봇(최소 1) → 바로 시작.
     room.setBots(Math.max(1, Math.floor(Number(m.bots) || 0)));
+    if (this.autopilot) room.addAutopilot(id);
     room.beginMatch();
     room.start();
   }

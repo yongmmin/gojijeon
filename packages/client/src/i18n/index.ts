@@ -23,7 +23,7 @@ export type MsgKey = keyof typeof ko;
 const DICT: Readonly<Record<Lang, Readonly<Record<MsgKey, string>>>> = { ko, en };
 
 /** 게임 이름. 영어 이름은 임시다 — 바꿀 때 여기 한 곳만 고친다. */
-export const GAME_NAME: LocalText = { ko: '고지전', en: 'Hilltop' };
+export const GAME_NAME: LocalText = { ko: '고지전', en: 'Hold the Hill' };
 
 /** 언어 전환 버튼에 쓰는 각 언어의 자기 이름. */
 export const LANG_NAME: LocalText = { ko: '한국어', en: 'EN' };

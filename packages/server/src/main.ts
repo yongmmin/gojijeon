@@ -30,7 +30,7 @@ const MIME: Record<string, string> = {
 };
 
 const NOT_BUILT = `<!doctype html><meta charset="utf-8">
-<title>Hilltop</title>
+<title>Hold the Hill</title>
 <body style="font-family:system-ui;background:#11141b;color:#e5e7eb;padding:48px;line-height:1.7">
 <h1>The client isn't built yet</h1>
 <p>Run this in a terminal:</p>

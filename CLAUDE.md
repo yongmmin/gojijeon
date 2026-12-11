@@ -55,18 +55,21 @@ packages/
 │  ├─ config/balance.ts     모든 수치의 단일 출처
 │  ├─ sim/                  이동·전투·굴착·건설·고지·라운드. 순수 로직
 │  ├─ modes/                FFA / 팀전
+│  ├─ host/                 room.ts(한 판, 소켓은 RoomSocket으로만) · ai/(봇)
 │  └─ protocol/             와이어 메시지 + RLE 압축. JSON 인코딩은 codec.ts에만
-├─ server/   ws + 방 + 20Hz 틱 + 정적 서빙
-│  └─ room/  manager.ts(방 목록·코드·세션) · room.ts(한 판) · ai.ts(컴퓨터)
+├─ server/   ws + 방 목록(room/manager.ts) + 정적 서빙
 └─ client/   Canvas 2D + DOM 오버레이. 외부 런타임 의존성 없음
+             혼자 하기는 net/localSocket.ts가 같은 Room을 브라우저 안에서 돌린다
 ```
 
-- **싱글 플레이도 그냥 방이다.** 사람 하나에 봇 여럿인 방일 뿐이라
-  싱글/멀티 분기가 서버에 거의 없다.
-- **AI에 전역 길찾기(A*)가 없다.** 이 게임은 막히면 파면 된다. 봇은 앞 3칸만 보고
-  이미 뚫린 방향을 고르고(로컬 스티어링), 없으면 판다 — 사람과 똑같은 땅굴을 남긴다.
-  A*를 얹으면 봇만 지형을 무시하는 이상한 게임이 된다. 판단은 점수 기반
-  (`server/src/room/ai/`), 난이도·판단 수치는 `balance.ts`의 `BOT`에 있다.
+- **싱글 플레이도 그냥 방이다.** 사람 하나에 봇 여럿인 방일 뿐이다. 다만 서버가 아니라
+  브라우저 안에서 돈다(net/localSocket.ts) — 서버가 죽어도 혼자 하기는 되고, 지연이 없다.
+- **봇은 고지까지 "걸리는 시간" 지도를 따라간다**(`shared/src/host/ai/flow.ts`).
+  빈 칸은 걷는 시간, 흙·광맥은 파는 시간을 더하고, 암반은 못 지나간다. 그래서 파는 게
+  빠르면 파고 돌아가는 게 빠르면 돌아간다 — 사람과 같은 판단이라 봇만 지형을 무시하지
+  않는다. 예전에는 앞 3칸만 보고 걸어서, 암반 고리에 출구가 둘뿐인 기지를 못 빠져나와
+  봇 셋 중 하나가 2분 내내 맴돌았다. 고지 말고 가까운 목표(광맥·적·드롭)는 여전히 앞만
+  보고 걷는다. 판단은 점수 기반(`host/ai/`), 난이도·판단 수치는 `balance.ts`의 `BOT`.
 - **클라 예측(prediction)은 없다.** LAN RTT가 1~3ms라 이득이 없고 복잡도만 는다.
   인터넷으로 열 일이 생기면 그때 넣는다(`sim/`이 순수라 그대로 재사용된다).
 
@@ -80,6 +83,9 @@ npm test           # 규칙 (1초). 클라 소리 테스트는 typecheck 산출�
 npm run test:e2e   # 진짜 소켓으로 붙는 서버 통합 테스트
 npm run sim        # 봇만으로 한 판을 30ms 만에 돌려 보고 숫자로 확인
 npm run mapshot    # 생성된 맵을 PNG로 찍어 눈으로 본다
+node tools/botdiag.mjs team 8 normal   # 봇이 시간을 어디에 쓰는지(제자리·막힘·추격·도망 전환)
+node tools/bot-scenarios.mjs           # 봇 상황 모음(기지 탈출·길목의 적·물러나기 등) 통과 여부
+node tools/tune.mjs 30 normal          # 봇 가중치 자기 대전 조정 → tools/tune-out/best.json (반영은 사람이)
 ```
 
 맵 생성은 코드를 읽어서 맞는지 알기가 유난히 어렵다. 진입로가 정말 기지와

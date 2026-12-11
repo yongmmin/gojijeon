@@ -94,6 +94,8 @@ export class Room {
   private mode: GameMode;
   private clients = new Map<PlayerId, Client>();
   private brains = new Map<PlayerId, BotBrain>();
+  /** 봇이 대신 조종하는 사람 자리(addAutopilot). */
+  private pilots = new Map<PlayerId, BotBrain>();
   private hostId: PlayerId = 0;
   private nextPlayerId = 1;
   private lastRound = 0;
@@ -153,6 +155,7 @@ export class Room {
 
   private step(): void {
     driveBots(this.world, this.brains);
+    if (this.pilots.size > 0) driveBots(this.world, this.pilots);
     stepWorld(this.world, this.mode);
 
     if (this.world.round !== this.lastRound) {
@@ -294,6 +297,15 @@ export class Room {
   }
 
   // ── 봇 ─────────────────────────────────────────────────────────────────────
+
+  /**
+   * 사람 자리를 봇 두뇌가 조종한다. 홍보 영상 촬영과 데모용 — 사람 입력은 그대로
+   * 받지만, 클라가 입력을 보내지 않으면 매 틱 봇이 채운다(client/dev/showcase.ts).
+   * 봇 수(setBots)에는 세지 않는다. 자리 주인은 여전히 그 사람이다.
+   */
+  addAutopilot(id: PlayerId): void {
+    if (this.world.players.has(id)) this.pilots.set(id, new BotBrain(id, this.difficulty));
+  }
 
   /** 봇 수를 정확히 `count`로 맞춘다. */
   setBots(count: number): void {

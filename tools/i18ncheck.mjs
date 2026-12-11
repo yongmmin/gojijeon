@@ -13,6 +13,7 @@
  * 조각을 정규식으로 가르다가 오탐·누락이 나는 것을 피하려고.
  *
  * 제외: packages/shared/src/config/balance.ts — 사람에게 보이는 문장이 없다(숫자뿐).
+ * 제외: packages/client/src/dev/ — 개발 전용 페이지(모션 시트·커버·촬영). 배포 빌드에 안 들어간다.
  *
  *   npm run i18ncheck
  */
@@ -24,6 +25,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const SCAN = ['packages/client/src', 'packages/shared/src', 'packages/server/src'];
 const EXCLUDE = [
   'packages/shared/src/config/balance.ts',
+  'packages/client/src/dev/',
   'packages/client/src/i18n/ko.ts',
 ];
 const HANGUL = /[가-힣]/;

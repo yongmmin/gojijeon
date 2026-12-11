@@ -56,7 +56,8 @@ export class MenuView {
   /** 단계가 바뀌는 순간에만 포커스를 옮긴다 — 매 프레임 옮기면 타이핑이 끊긴다. */
   private shownStep: MenuStep | null = null;
 
-  constructor(private readonly handlers: MenuHandlers) {
+  /** @param multiplayer 같이 하기를 보일지. 서버 사정은 씬이 알고 뷰는 결과만 받는다. */
+  constructor(private readonly handlers: MenuHandlers, private readonly multiplayer = true) {
     this.singleMode = new ModePicker(handlers.onMode);
     this.createMode = new ModePicker(handlers.onMode);
     this.singleBots = new BotStepper(1, handlers.onBots);
@@ -160,7 +161,8 @@ export class MenuView {
       quick,
       el('div', { class: 'lead', text: t('menu.nameLead') }),
       el('div', { class: 'name-row' }, [this.skins.root, this.nameInput]),
-      choiceGrid([single, multi]),
+      // 서버가 없는 빌드에서는 같이 하기 카드를 아예 두지 않는다(net/connection.ts).
+      choiceGrid(this.multiplayer ? [single, multi] : [single]),
     ]);
   }
 

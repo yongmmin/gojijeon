@@ -5,6 +5,7 @@
  * 배경은 캔버스에 아주 느리게 움직이는 지층 무늬만 깐다.
  */
 import { ModeId } from '@gojijeon/shared';
+import { multiplayerAvailable } from '../net/connection';
 import { saveLang, saveName, saveSkin } from '../net/session';
 import { BOTS_DEFAULT } from '../ui/menu/menuState';
 import { MenuView } from '../ui/menu/menuView';
@@ -17,7 +18,7 @@ export class MenuScene implements Scene {
   private t = 0;
 
   constructor(private readonly ctx: SceneContext, private readonly state: MenuState) {
-    this.view = new MenuView(this.handlers());
+    this.view = new MenuView(this.handlers(), multiplayerAvailable());
     this.ctx.uiRoot.append(this.view.root);
   }
 
