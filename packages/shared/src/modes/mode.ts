@@ -41,4 +41,10 @@ export interface GameMode {
 
   /** 전투 시간이 다 됐을 때의 판정. */
   onTimeUp(w: World): RoundOutcome;
+
+  /**
+   * 고지 누적 보유로 이기는 모드라면 그 목표(틱). 클라가 진행 막대를 그린다.
+   * 없으면 막대를 그리지 않는다(팀전은 코어로 이긴다).
+   */
+  holdGoalTicks?(w: World): number;
 }

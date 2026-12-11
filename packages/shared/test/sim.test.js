@@ -12,7 +12,7 @@ import {
   Button, LOOT, LOOT_POOL, MAP_TILES, MATCH, MINING, OUTPOST, PLAYER, Phase, RESOURCE, ZONE,
   STRUCTURES, TICK_HZ, TILE, TILES, Tile, WeaponId, looksDiggable, secs,
   WEAPONS, applyAction, build, circleFits, createPlayer, createWorld, decodeRLE, dropHeld,
-  damageTile, dropHealth, dropResource, dropWeapon, encodeRLE, ffaMode, generateMap, getTile,
+  damageTile, dropHealth, dropResource, dropWeapon, encodeRLE, ffaHoldGoalTicks, ffaMode, generateMap, getTile,
   killPlayer, lootOdds, pickSpawn,
   ModeId, pickup, respawn, rollTileHealth,
   isZoneShrinking, rollTileLoot, rollWeapon, standings, startRound, stepWorld, swingSeconds,
@@ -1117,7 +1117,8 @@ test('개인전: 고지를 충분히 오래 지키면 라운드를 가져간다'
 
   // 라운드가 끝나는 순간 멈춘다. 계속 돌리면 정산이 끝나고 다음 라운드가
   // 시작돼 페이즈가 PREP으로 넘어가 버린다.
-  const limit = OUTPOST.captureTicks + OUTPOST.holdToWinTicks + 20;
+  const goal = ffaHoldGoalTicks(w);
+  const limit = OUTPOST.captureTicks + goal + 20;
   let ticks = 0;
   while (w.phase === Phase.COMBAT && ticks < limit) { stepWorld(w, ffaMode); ticks++; }
 
@@ -1126,9 +1127,31 @@ test('개인전: 고지를 충분히 오래 지키면 라운드를 가져간다'
   // 혼자 서 있는 시간은 점령을 끝내기 전부터 쌓인다. 그래서 점령 10초 + 보유
   // 75초를 따로 기다릴 필요가 없다 — 이게 개인전 교착을 푸는 규칙이다.
   assert.ok(
-    ticks <= OUTPOST.holdToWinTicks + 5,
+    ticks <= goal + 5,
     `${ticks}틱 걸렸다 — 점령 시간이 보유 시간에 더해지고 있다`,
   );
+});
+
+test('개인전에서 고지를 지켜야 하는 시간은 사람이 많을수록 짧다', () => {
+  const goalFor = (n) => {
+    const w = createWorld({ seed: 5, mode: ModeId.FFA, spawnCount: ffaMode.spawnCount });
+    for (let i = 1; i <= n; i++) createPlayer(w, i, `p${i}`, ffaMode.assignTeam(w, i));
+    return ffaHoldGoalTicks(w);
+  };
+  const h = OUTPOST.holdToWin;
+  // 적은 판은 길게 — 너무 짧으면 두세 명 판이 첫 점령으로 그냥 끝난다.
+  assert.equal(goalFor(2), h.fewTicks, '적은 인원 쪽 목표는 더 길어지면 안 된다');
+  assert.equal(goalFor(h.fewPlayers), h.fewTicks);
+  assert.equal(goalFor(h.manyPlayers), h.manyTicks);
+  const mid = goalFor(6);
+  assert.ok(mid < h.fewTicks && mid > h.manyTicks, `6인 목표 ${mid}틱이 4인과 8인 사이가 아니다`);
+  // 많은 판일수록 끼어드는 사람이 많아 혼자 서 있는 시간이 끊긴다. 목표가 줄지 않으면
+  // 아무도 못 채우고 매 판 5분을 다 쓴다(75초 고정일 때 8인 판의 87%).
+  assert.ok(h.manyTicks < h.fewTicks, '사람이 많은 판의 목표가 더 짧아야 한다');
+});
+
+test('팀전은 코어로 이기므로 고지 누적 목표 막대가 없다', () => {
+  assert.equal(teamMode.holdGoalTicks, undefined, '팀전에 누적 목표가 생기면 클라가 엉뚱한 막대를 그린다');
 });
 
 test('개인전 시간 초과는 고지를 오래 지킨 쪽이 이긴다', () => {
