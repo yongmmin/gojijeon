@@ -37,6 +37,11 @@ export const SOUND = {
 
   /** 고지 진행음을 몇 등분마다 낼 것인가. 10이면 1초에 한 번(점령 10초 기준). */
   captureSteps: 10,
+  /**
+   * 점령 끝 몇 칸에 심장 박동을 겹치는가. 3 = 마지막 3초(화면의 3·2·1과 같은 박자).
+   * 진행음만으로는 "곧 끝난다"가 귀에 안 왔다 — 음이 올라가는 건 처음부터 계속이라서.
+   */
+  heartbeatSteps: 3,
 
   /** 소리별 기본 볼륨(0..1). 감쇠·마스터와 곱해진다. */
   cueGain: {
@@ -67,6 +72,9 @@ export const SOUND = {
     roundEnd: 0.6,
     victory: 0.7,
     defeat: 0.6,
+    kill: 0.7,
+    streak: 0.75,
+    heartbeat: 0.8,
   } satisfies Record<CueId, number>,
 } as const;
 

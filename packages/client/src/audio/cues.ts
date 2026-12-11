@@ -22,7 +22,8 @@ export type CueId =
   | 'loot' | 'pickup' | 'pickupWeapon' | 'heal'
   | 'build' | 'structureDown' | 'coreHit'
   | 'captureTick' | 'captureTickEnemy' | 'capture' | 'captureLost'
-  | 'combatStart' | 'roundEnd' | 'victory' | 'defeat';
+  | 'combatStart' | 'roundEnd' | 'victory' | 'defeat'
+  | 'kill' | 'streak' | 'heartbeat';
 
 export interface Cue {
   id: CueId;
@@ -118,7 +119,9 @@ export const eventCue = (ev: GameEvent, c: CueContext): Cue | null => {
     case 'blocked':
       return at('blocked', ev);
     case 'death':
-      return ev.id === c.youId ? ui('death', 1) : at('death', c.pos(ev.id), 0);
+      if (ev.id === c.youId) return ui('death', 1);
+      // 내가 눕혔으면 거리와 상관없이 내 귀에 "땡" — 화살로 멀리서 잡아도 확인이 와야 한다.
+      return ev.by === c.youId ? ui('kill') : at('death', c.pos(ev.id), 0);
     case 'spawn':
       return ev.id === c.youId ? ui('spawn') : at('spawn', c.pos(ev.id));
     case 'tileBroken':
