@@ -10,6 +10,7 @@
  */
 import { MATCH, type LobbyPlayer } from '@gojijeon/shared';
 import { teamColor } from '../../render/colors';
+import { t } from '../../i18n';
 import { clear, el, setShown, setText } from '../dom';
 import { BotStepper } from './botStepper';
 import { shareUrl } from './menuState';
@@ -21,14 +22,14 @@ export class RoomPanel {
 
   private readonly codeNode = el('div', { class: 'roomcode mono' });
   private readonly shareUrlNode = el('div', { class: 'share-url mono' });
-  private readonly copyBtn = el('button', { class: 'clickable', text: '복사' });
-  private readonly copiedFlag = el('span', { class: 'copied-flag', text: '복사됨' });
+  private readonly copyBtn = el('button', { class: 'clickable', text: t('room.copy') });
+  private readonly copiedFlag = el('span', { class: 'copied-flag', text: t('room.copied') });
   private readonly listBody = el('tbody');
   private readonly countNode = el('div', { class: 'step-title' });
   private readonly hostBox = el('div', { class: 'menu-col' });
   private readonly guestNode = el('div', { class: 'hint center' });
-  private readonly readyBtn = el('button', { class: 'clickable', text: '준비' });
-  private readonly startBtn = el('button', { class: 'primary clickable', text: '시작하기' });
+  private readonly readyBtn = el('button', { class: 'clickable', text: t('room.ready') });
+  private readonly startBtn = el('button', { class: 'primary clickable', text: t('room.start') });
   private readonly blockNode = el('div', { class: 'hint center' });
   private readonly modePicker: ModePicker;
   private readonly bots: BotStepper;
@@ -46,16 +47,16 @@ export class RoomPanel {
     setShown(this.copiedFlag, false);
 
     this.hostBox.append(
-      el('div', { class: 'step-title', text: '방 설정' }),
+      el('div', { class: 'step-title', text: t('room.settings') }),
       this.modePicker.root,
       this.bots.root,
     );
 
-    const leaveBtn = el('button', { class: 'clickable', text: '나가기' });
+    const leaveBtn = el('button', { class: 'clickable', text: t('menu.leave') });
     leaveBtn.addEventListener('click', () => handlers.onLeave());
 
     this.root.append(
-      el('div', { class: 'hint center', text: '이 코드를 같이 할 사람에게 불러 주세요' }),
+      el('div', { class: 'hint center', text: t('room.shareLead') }),
       this.codeNode,
       el('div', { class: 'share-row' }, [this.shareUrlNode, this.copyBtn, this.copiedFlag]),
       this.countNode,
@@ -76,7 +77,7 @@ export class RoomPanel {
 
     const me = m.players.find((p) => p.id === m.youId);
     this.iAmReady = me ? me.ready : false;
-    setText(this.readyBtn, this.iAmReady ? '준비 취소' : '준비');
+    setText(this.readyBtn, t(this.iAmReady ? 'room.unready' : 'room.ready'));
     this.readyBtn.classList.toggle('primary', !this.iAmReady);
 
     const humans = m.players.filter((p) => !p.bot).length;
@@ -90,10 +91,10 @@ export class RoomPanel {
       this.bots.update(room.bots, room.mode, true, humans);
       this.startBtn.disabled = !m.canStart;
     } else {
-      setText(this.guestNode, '방장이 시작하기를 기다리는 중…');
+      setText(this.guestNode, t('room.waitHost'));
     }
 
-    setText(this.countNode, `참가자 ${m.players.length} / ${room.capacity}`);
+    setText(this.countNode, t('room.count', { n: m.players.length, max: room.capacity }));
 
     // 못 누르는 버튼 옆에는 반드시 이유가 있어야 한다.
     const block = m.isHost && !m.canStart ? blockReason(m.players, humans) : '';
@@ -133,9 +134,9 @@ export class RoomPanel {
       dot.style.marginRight = '9px';
 
       const cells: Node[] = [dot, document.createTextNode(p.name)];
-      if (p.id === m.youId) cells.push(el('span', { class: 'badge me', text: '나' }));
-      if (p.id === hostId) cells.push(el('span', { class: 'badge host', text: '방장' }));
-      if (p.bot) cells.push(el('span', { class: 'badge', text: '컴' }));
+      if (p.id === m.youId) cells.push(el('span', { class: 'badge me', text: t('room.badgeMe') }));
+      if (p.id === hostId) cells.push(el('span', { class: 'badge host', text: t('room.badgeHost') }));
+      if (p.bot) cells.push(el('span', { class: 'badge', text: t('room.badgeBot') }));
 
       const status = statusOf(p);
       this.listBody.append(
@@ -149,18 +150,18 @@ export class RoomPanel {
 }
 
 const statusOf = (p: LobbyPlayer): string => {
-  if (p.bot) return '준비됨';
-  if (!p.connected) return '끊김';
-  return p.ready ? '준비됨' : '대기';
+  if (p.bot) return t('room.statusReady');
+  if (!p.connected) return t('room.statusOffline');
+  return t(p.ready ? 'room.statusReady' : 'room.statusWaiting');
 };
 
 /** 왜 시작할 수 없는가. 사람 이름을 대는 것이 "준비 안 됨"보다 훨씬 빠르다. */
 const blockReason = (players: readonly LobbyPlayer[], humans: number): string => {
   if (humans < MATCH.minPlayers) {
-    return `사람이 ${MATCH.minPlayers}명 이상이어야 시작할 수 있습니다 (지금 ${humans}명).`;
+    return t('room.needPlayers', { min: MATCH.minPlayers, n: humans });
   }
   const waiting = players.filter((p) => !p.bot && p.connected && !p.ready).map((p) => p.name);
   if (waiting.length === 0) return '';
-  if (waiting.length === 1) return `${waiting[0]}님이 아직 준비하지 않았습니다.`;
-  return `${waiting.length}명이 아직 준비하지 않았습니다 — ${waiting.join(', ')}`;
+  if (waiting.length === 1) return t('room.oneNotReady', { name: waiting[0] });
+  return t('room.manyNotReady', { n: waiting.length, names: waiting.join(', ') });
 };

@@ -12,6 +12,7 @@ import type { ClientWorld } from '../net/clientWorld';
 import { teamLabel } from '../render/teamLabel';
 import { el, formatClock, setShown, setText } from './dom';
 import { StandingsTable } from './standingsTable';
+import { t } from '../i18n';
 
 /** 이 초 이하로 남으면 카운트다운을 강조한다. */
 const URGENT_SEC = 3;
@@ -64,7 +65,7 @@ export class RoundEndPanel {
       this.signature = sig;
       setText(
         this.titleNode,
-        who === null ? '무승부' : match ? `${who} 최종 승리` : `${who} 라운드 승`,
+        who === null ? t('result.draw') : t(match ? 'result.matchWin' : 'result.roundWin', { who }),
       );
       // 이긴 게 나면 금색으로 축하하고, 아니면 담담하게 둔다.
       this.titleNode.classList.toggle('win', mine);
@@ -73,7 +74,7 @@ export class RoundEndPanel {
       setShown(this.reasonNode, result.reason !== null);
       setText(
         this.hintNode,
-        match ? '곧 대기실로 돌아갑니다 — 거기서 한 판 더 시작하거나 나갈 수 있습니다.' : '',
+        match ? t('result.backToLobby') : '',
       );
       setShown(this.hintNode, match);
     }
@@ -83,7 +84,7 @@ export class RoundEndPanel {
     const remain = ((snap.phaseEndTick - snap.tick) * TICK_MS) / 1000;
     setText(
       this.clockNode,
-      match ? `정산까지 ${formatClock(remain)}` : `다음 라운드까지 ${formatClock(remain)}`,
+      t(match ? 'result.toResults' : 'result.toNextRound', { time: formatClock(remain) }),
     );
     this.clockNode.classList.toggle('urgent', remain <= URGENT_SEC);
   }
@@ -101,15 +102,15 @@ export const roundReason = (world: ClientWorld, winner: number | null): string |
 
   // 팀전: 진 쪽 코어가 남아 있지 않으면 그게 이유다.
   const broken = snap.cores.find((c) => c.team !== winner && c.hp <= 0);
-  if (broken) return '상대 코어 파괴';
+  if (broken) return t('result.coreDestroyed');
 
   const outpost = snap.outpost;
   if (outpost && outpost.holdToWin > 0) {
     const held = outpost.hold[String(winner)] ?? 0;
     if (held >= outpost.holdToWin) {
-      return `고지 ${Math.round(outpost.holdToWin / TICK_HZ)}초 점령`;
+      return t('result.heldHill', { sec: Math.round(outpost.holdToWin / TICK_HZ) });
     }
   }
   // 남은 경우는 시간이 다 된 것뿐이다. 그때의 판정 기준은 점령 시간이다.
-  return '시간 초과 — 고지를 더 오래 지킴';
+  return t('result.timeUp');
 };

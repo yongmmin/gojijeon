@@ -51,7 +51,7 @@ const loadScript = (src: string): Promise<void> =>
     const s = document.createElement('script');
     s.src = src;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error(`${src} 로드 실패`));
+    s.onerror = () => reject(new Error(`failed to load ${src}`));
     document.head.append(s);
   });
 

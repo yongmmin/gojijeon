@@ -17,22 +17,15 @@ import { weaponIcon } from './weaponIcon';
 import { OutpostBanner } from './outpostBanner';
 import { StandingsTable } from './standingsTable';
 import { el, formatClock, setShown, setText } from './dom';
+import { loc, t, type MsgKey } from '../i18n';
 
-const PHASE_LABEL: Record<Phase, string> = {
-  [Phase.LOBBY]: '대기',
-  [Phase.PREP]: '준비',
-  [Phase.COMBAT]: '전투',
-  [Phase.ROUND_END]: '라운드 종료',
-  [Phase.MATCH_END]: '매치 종료',
+const PHASE_LABEL: Record<Phase, MsgKey> = {
+  [Phase.LOBBY]: 'phase.lobby',
+  [Phase.PREP]: 'phase.prep',
+  [Phase.COMBAT]: 'phase.combat',
+  [Phase.ROUND_END]: 'phase.roundEnd',
+  [Phase.MATCH_END]: 'phase.matchEnd',
 };
-
-/**
- * 키보드 안내. 처음 온 사람에게만 필요하고, 익숙한 사람에게는 화면만 가린다.
- * 그래서 첫 라운드가 끝날 때까지만 저절로 보이고, 이후로는 H로 불러낸다.
- * 고지 규칙 설명은 여기 두지 않는다 — 고지 줄("N초 서 있으면 점령")이 그 자리에서 가르친다.
- */
-const HINTS =
-  'WASD 이동 · 좌클릭 공격/채굴 · E 줍기 · Q 버리기 · B 건설 · C 무기 출처 · Tab 순위 · H 도움말 · ESC 메뉴';
 
 /** 이 지연(ms)을 넘으면 화면에 알린다. 그 밑에서는 숫자가 보여 봤자 불안만 준다. */
 const LAG_WARN_MS = 100;
@@ -77,9 +70,14 @@ export class Hud {
   private readonly outpost = new OutpostBanner();
   private readonly hpFill = el('i');
   private readonly hpText = el('div', { class: 'muted mono' });
-  private readonly standings = StandingsTable.titled('compact', '순위');
+  private readonly standings = StandingsTable.titled('compact', t('hud.standings'));
   private readonly standingsBox = el('div', { class: 'panel corner tr hud-standings' });
-  private readonly hintsNode = el('div', { class: 'panel corner bc muted hud-hints', text: HINTS });
+  /**
+   * 키보드 안내. 처음 온 사람에게만 필요하고, 익숙한 사람에게는 화면만 가린다.
+   * 그래서 첫 라운드가 끝날 때까지만 저절로 보이고, 이후로는 H로 불러낸다.
+   * 고지 규칙 설명은 여기 두지 않는다 — 고지 줄("N초 서 있으면 점령")이 그 자리에서 가르친다.
+   */
+  private readonly hintsNode =el('div', { class: 'panel corner bc muted hud-hints', text: t('hud.hints') });
   /** Tab으로 여닫는다. 상시로 펴 두면 화면 오른쪽 3분의 1이 표가 된다(800×450 실측). */
   private standingsOpen = false;
   /** H로 여닫는다. null이면 "아직 안 건드림" — 첫 라운드 동안 저절로 보인다. */
@@ -117,17 +115,17 @@ export class Hud {
     const snap = world.snapshot;
     const me = world.me;
 
-    setText(this.resNode, `광석 ${me ? me.ore : 0}   조각 ${me ? me.shard : 0}`);
+    setText(this.resNode, t('hud.resources', { ore: me ? me.ore : 0, shard: me ? me.shard : 0 }));
     // fps·평상시 지연은 개발자용 숫자라 보여 주지 않는다. 체감과 직결되는 나쁜 지연만 알린다.
     const lagging = rttMs >= LAG_WARN_MS;
     setShown(this.netNode, lagging);
-    if (lagging) setText(this.netNode, `지연 ${Math.round(rttMs)}ms`);
+    if (lagging) setText(this.netNode, t('hud.lag', { ms: Math.round(rttMs) }));
 
     this.layoutStandings();
     setShown(this.standingsBox, this.standingsOpen);
 
     if (snap) {
-      setText(this.phaseNode, PHASE_LABEL[snap.phase] ?? snap.phase);
+      setText(this.phaseNode, t(PHASE_LABEL[snap.phase]));
       // 첫 라운드가 끝나는 걸 봤다면 이제 조작을 아는 사람이다.
       if (snap.phase === Phase.ROUND_END && this.helpOpen === null) {
         this.helpOpen = false;
@@ -136,14 +134,14 @@ export class Hud {
       this.updateZone(snap.zone, me);
       const remain = ((snap.phaseEndTick - snap.tick) * TICK_MS) / 1000;
       setText(this.clockNode, formatClock(remain));
-      setText(this.scoreNode, `라운드 ${snap.round}   ${formatScore(world, snap.score)}`);
+      setText(this.scoreNode, t('hud.round', { n: snap.round, score: formatScore(world, snap.score) }));
       this.standings.table.update(world);
     }
     setShown(this.hintsNode, this.helpOpen ?? true);
     this.outpost.update(world, snap?.outpost);
 
     const def = me && me.weapon ? WEAPONS[me.weapon] : null;
-    setText(this.weaponNode, def ? def.name : '맨손');
+    setText(this.weaponNode, def ? loc(def.name) : t('hud.unarmed'));
     this.weaponIcon.set(def ? def.id : null, def ? def.color : null);
     const hp = me ? Math.max(0, me.hp) : 0;
     this.hpFill.style.width = `${(hp / PLAYER.maxHp) * 100}%`;
@@ -162,7 +160,9 @@ export class Hud {
     const tiles = Math.round(zone.radius / TILE);
     setText(
       this.zoneNode,
-      out ? `구역 밖 — 초당 ${ZONE.damagePerSecond} 피해` : `구역 반경 ${tiles}칸${zone.shrinking ? ' · 좁아지는 중' : ''}`,
+      out
+        ? t('hud.outsideZone', { dps: ZONE.damagePerSecond })
+        : t(zone.shrinking ? 'hud.zoneShrinking' : 'hud.zone', { n: tiles }),
     );
     this.zoneNode.style.color = out || zone.shrinking ? ZONE_VIS.color : '';
   }
@@ -181,7 +181,7 @@ export class Hud {
    * 넣어 한 번 더 확인하게 한다. 터치에서는 CSS가 숨긴다(우상단 메뉴 버튼이 같은 일).
    */
   private buildMenuButton(onMenu: () => void): HTMLElement {
-    const btn = el('button', { class: 'clickable btn-leave', text: '메뉴 (ESC)' });
+    const btn = el('button', { class: 'clickable btn-leave', text: t('hud.menu') });
     btn.addEventListener('click', onMenu);
     return btn;
   }

@@ -10,6 +10,7 @@
 import { Phase, TICK_HZ } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import { formatClock } from './dom';
+import { t } from '../i18n';
 import type { Hud } from './hud';
 import type { Overlay } from './overlay';
 import type { RoundEndPanel, RoundResult } from './roundEndPanel';
@@ -24,7 +25,7 @@ export const updateStatusOverlay = (
   const snap = world.snapshot;
   const me = world.me;
   if (!snap) {
-    overlay.show('맵을 받는 중…');
+    overlay.show(t('status.loadingMap'));
     return;
   }
   hud.setNotice(null);
@@ -39,12 +40,12 @@ export const updateStatusOverlay = (
   result.hide();
   if (ending) {
     // 결과 이벤트를 놓친 채 합류한 경우(중간 입장). 승자를 모르므로 조용히 기다린다.
-    overlay.show(snap.phase === Phase.MATCH_END ? '매치 종료' : `라운드 ${snap.round} 종료`, '', [], true);
+    overlay.show(snap.phase === Phase.MATCH_END ? t('phase.matchEnd') : t('status.roundOver', { n: snap.round }), '', [], true);
     return;
   }
   // 관전은 상태가 길게 이어진다. 화면을 덮는 대신 아래쪽 띠로만 알린다.
   if (me && !me.alive && me.spectating) {
-    hud.setNotice('관전 중 — F로 시점 전환, WASD로 이동');
+    hud.setNotice(t('status.spectating'));
     overlay.hide();
     return;
   }
@@ -52,8 +53,10 @@ export const updateStatusOverlay = (
   if (me && !me.alive) {
     // 들고 있던 무기는 그 자리에 떨어져 있다. 되찾으러 갈지 새로 팔지가
     // 부활을 기다리는 동안 하는 유일한 고민이므로, 그걸 상기시킨다.
-    const left = me.respawnIn > 0 ? `부활까지 ${formatClock(me.respawnIn / TICK_HZ)}` : '부활 대기 중…';
-    overlay.show('쓰러졌다', `${left} · 들고 있던 무기는 쓰러진 자리에 남았다`, [], true);
+    const left = me.respawnIn > 0
+      ? t('status.respawnIn', { time: formatClock(me.respawnIn / TICK_HZ) })
+      : t('status.respawnWait');
+    overlay.show(t('status.down'), t('status.downDetail', { left }), [], true);
     return;
   }
   overlay.hide();
@@ -74,8 +77,8 @@ export const updatePauseMenu = (
     pause.hide();
     return;
   }
-  pause.show('일시정지', '서버는 계속 돌아갑니다 — 그 자리에 서 있게 됩니다', [
-    { label: '계속하기', primary: true, onClick: on.onResume },
-    { label: '나가기', onClick: on.onLeave },
+  pause.show(t('pause.title'), t('pause.detail'), [
+    { label: t('pause.resume'), primary: true, onClick: on.onResume },
+    { label: t('menu.leave'), onClick: on.onLeave },
   ]);
 };

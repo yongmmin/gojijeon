@@ -5,6 +5,7 @@
  * 그래야 단계 하나를 추가하거나 빼도 통신 코드를 건드리지 않는다.
  */
 import type { LobbyPlayer, ModeId, PlayerId, RoomInfo } from '@gojijeon/shared';
+import type { Lang } from '../../i18n';
 
 /**
  * 메뉴 단계.
@@ -54,4 +55,6 @@ export interface MenuHandlers {
   onReady: (ready: boolean) => void;
   onStart: () => void;
   onLeave: () => void;
+  /** 언어를 바꾼다. 저장 후 새로고침하므로 방 밖에서만 부른다. */
+  onLang: (lang: Lang) => void;
 }

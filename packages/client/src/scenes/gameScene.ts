@@ -27,6 +27,7 @@ import { RoundEndPanel, roundReason, type RoundResult } from '../ui/roundEndPane
 import { Overlay } from '../ui/overlay';
 import { updatePauseMenu, updateStatusOverlay } from '../ui/statusOverlay';
 import type { Scene, SceneContext } from './scene';
+import { t } from '../i18n';
 
 export class GameScene implements Scene {
   private readonly cam = new Camera();
@@ -146,14 +147,14 @@ export class GameScene implements Scene {
       }
       // 준비 시간이 10초뿐이라 상단 글자가 바뀌는 것만으로는 아무도 못 알아챈다.
       else if (ev.t === 'phase' && ev.phase === Phase.COMBAT) {
-        this.announce.show('전투 시작', '고지로!', now);
+        this.announce.show(t('announce.fight'), t('announce.fightSub'), now);
       }
     }
 
     // 구역이 줄기 시작하는 순간은 이벤트로 오지 않는다. 플래그가 서는 프레임을 잡는다.
     const shrinking = world.snapshot?.zone?.shrinking ?? false;
     if (shrinking && !this.wasShrinking) {
-      this.announce.show('구역이 좁아진다', '경계 안으로', now);
+      this.announce.show(t('announce.zone'), t('announce.zoneSub'), now);
     }
     this.wasShrinking = shrinking;
     this.effects.ingest(events, world);

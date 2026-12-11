@@ -5,6 +5,7 @@
  */
 import { BUILDABLE, STRUCTURES, type NetPlayer, type StructureId } from '@gojijeon/shared';
 import { chip, clear, el, setShown } from './dom';
+import { loc, t } from '../i18n';
 
 export class BuildPalette {
   readonly root = el('div', { class: 'panel', id: 'build' });
@@ -34,7 +35,7 @@ export class BuildPalette {
     this.signature = sig;
 
     clear(this.root);
-    this.root.append(el('div', { class: 'muted', text: '건설 — 망치를 든 채로 좌클릭. 숫자키로 고른다' }));
+    this.root.append(el('div', { class: 'muted', text: t('build.title') }));
     const row = el('div', { class: 'chips' });
     BUILDABLE.forEach((id, i) => {
       const def = STRUCTURES[id];
@@ -42,12 +43,12 @@ export class BuildPalette {
         chip(
           {
             key: String(i + 1),
-            name: def.name,
+            name: loc(def.name),
             color: def.color,
-            cost: `광석 ${def.cost.ore}${def.cost.shard ? ` · 조각 ${def.cost.shard}` : ''}`,
+            cost: t(def.cost.shard ? 'build.costShard' : 'build.cost', { ore: def.cost.ore, shard: def.cost.shard }),
             enabled: ore >= def.cost.ore && shard >= def.cost.shard,
             selected: selected === id,
-            hint: def.blurb,
+            hint: loc(def.blurb),
           },
           () => this.onSelect(id),
         ),

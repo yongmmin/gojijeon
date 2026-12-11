@@ -16,6 +16,7 @@ import { onViewportChange } from '../device';
 import { TOUCH_TOPBAR, minimapLayout } from '../render/visualConfig';
 import type { TouchSource, UiCommand } from './inputController';
 import { TouchStick } from './touchStick';
+import { t } from '../i18n';
 
 /**
  * 손가락이 빗나가지 않는 버튼 높이(CSS px). 44가 거의 모든 접근성 지침의 하한이라
@@ -41,8 +42,8 @@ const SAFE_RIGHT = 'env(safe-area-inset-right, 0px)';
 
 export class TouchControls implements TouchSource {
   readonly root = document.createElement('div');
-  private readonly moveStick = new TouchStick('이동');
-  private readonly aimStick = new TouchStick('조준 · 공격');
+  private readonly moveStick = new TouchStick(t('touch.move'));
+  private readonly aimStick = new TouchStick(t('touch.aim'));
   private readonly actions = document.createElement('div');
   private readonly placeBtn: HTMLButtonElement;
   private readonly offViewport: () => void;
@@ -82,13 +83,13 @@ export class TouchControls implements TouchSource {
     as.pointerEvents = 'none';
 
     const row1 = row([
-      this.holdButton('줍기', Button.INTERACT),
-      this.holdButton('버리기', Button.DROP),
+      this.holdButton(t('touch.pickup'), Button.INTERACT),
+      this.holdButton(t('touch.drop'), Button.DROP),
     ]);
-    this.placeBtn = this.cmdButton('설치', () => ({ c: 'click', button: 'left' }));
+    this.placeBtn = this.cmdButton(t('touch.place'), () => ({ c: 'click', button: 'left' }));
     this.placeBtn.style.display = 'none';
     const row2 = row([
-      this.cmdButton('건설', () => {
+      this.cmdButton(t('touch.build'), () => {
         this.buildMirror = !this.buildMirror;
         this.syncPlaceButton();
         return { c: 'toggleBuild' };
@@ -108,13 +109,13 @@ export class TouchControls implements TouchSource {
     cs.gap = '8px';
     cs.pointerEvents = 'none';
     corner.append(
-      this.cmdButton('무기표', () => {
+      this.cmdButton(t('touch.loot'), () => {
         // 씬이 전리품 안내판을 열 때 건설 팔레트를 닫으므로 거울도 같이 접는다.
         this.buildMirror = false;
         this.syncPlaceButton();
         return { c: 'toggleLoot' };
       }),
-      this.cmdButton('메뉴', () => {
+      this.cmdButton(t('touch.menu'), () => {
         // ESC는 열린 패널부터 닫는다 — 씬의 규칙과 같게 거울을 내린다.
         this.buildMirror = false;
         this.syncPlaceButton();

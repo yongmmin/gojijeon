@@ -5,7 +5,7 @@
  * 배경은 캔버스에 아주 느리게 움직이는 지층 무늬만 깐다.
  */
 import { ModeId } from '@gojijeon/shared';
-import { saveName } from '../net/session';
+import { saveLang, saveName } from '../net/session';
 import { BOTS_DEFAULT } from '../ui/menu/menuState';
 import { MenuView } from '../ui/menu/menuView';
 import type { MenuState } from '../ui/menu/menuState';
@@ -131,6 +131,13 @@ export class MenuScene implements Scene {
       onReady: (ready) => conn.send({ t: 'ready', ready }),
       onStart: () => conn.send({ t: 'startMatch' }),
       onLeave: () => conn.leaveRoom(),
+      onLang: (lang) => {
+        // 이미 그려진 문장을 전부 다시 쓰는 대신 새로고침한다(i18n/index.ts 참고).
+        // 직접 적은 이름만 저장한다. 미리 채워 준 이름은 새 언어로 다시 만들어진다.
+        if (st.nameReady && st.name !== st.defaultName) saveName(st.name.trim());
+        saveLang(lang);
+        location.reload();
+      },
     };
   }
 }

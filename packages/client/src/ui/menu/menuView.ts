@@ -7,6 +7,7 @@
  * 단계에서나 같은 자리에 있다.
  */
 import { isRoomCode } from '@gojijeon/shared';
+import { GAME_NAME, LANG_NAME, lang, loc, t, type Lang, type MsgKey } from '../../i18n';
 import { el, setShown, setText } from '../dom';
 import { BotStepper } from './botStepper';
 import { choiceCard, choiceGrid } from './choiceCard';
@@ -15,17 +16,14 @@ import { ModePicker } from './modePicker';
 import { RoomPanel } from './roomPanel';
 import { STEP_BACK, type MenuHandlers, type MenuModel, type MenuStep } from './menuTypes';
 
-const PENDING_TEXT: Readonly<Record<MenuStep, string>> = {
-  name: '다시 접속하는 중…',
-  single: '방을 만드는 중…',
-  multi: '잠시만요…',
-  create: '방을 만드는 중…',
-  join: '방에 들어가는 중…',
-  room: '경기를 준비하는 중…',
+const PENDING_TEXT: Readonly<Record<MenuStep, MsgKey>> = {
+  name: 'menu.pending.rejoin',
+  single: 'menu.pending.creating',
+  multi: 'menu.pending.wait',
+  create: 'menu.pending.creating',
+  join: 'menu.pending.joining',
+  room: 'menu.pending.starting',
 };
-
-/** 부제는 게임 설명이다. 이름이 고지전인데 고지 얘기가 없으면 안 된다. */
-const TAGLINE = '맵 한가운데 고지를 10초 지키면 내 것이 된다. 손에 드는 무기는 하나뿐.';
 
 export class MenuView {
   readonly root = el('div', { class: 'screen' });
@@ -34,6 +32,11 @@ export class MenuView {
   private readonly steps = new Map<MenuStep, HTMLElement>();
   private readonly noticeNode = el('div', { class: 'notice center' });
   private readonly pendingNode = el('div', { class: 'hint center' });
+  /**
+   * 언어 전환. 바꾸면 새로고침하므로 방에 묶여 있지 않은 첫 화면에서만 보인다 —
+   * 방 안에서 새로고침하면 판이 끊긴다.
+   */
+  private readonly langBtn: HTMLButtonElement;
   private readonly singleMode: ModePicker;
   private readonly createMode: ModePicker;
   private readonly singleBots: BotStepper;
@@ -63,7 +66,7 @@ export class MenuView {
     this.steps.set('join', this.buildJoin());
     this.steps.set('room', this.room.root);
 
-    const leaveBtn = el('button', { class: 'clickable', text: '나가기' });
+    const leaveBtn = el('button', { class: 'clickable', text: t('menu.leave') });
     leaveBtn.addEventListener('click', () => handlers.onLeave());
     this.leaveRow.append(leaveBtn);
 
@@ -74,10 +77,20 @@ export class MenuView {
       this.leaveRow,
     ]);
 
+    const other: Lang = lang() === 'ko' ? 'en' : 'ko';
+    this.langBtn = el('button', { class: 'clickable', text: LANG_NAME[other] });
+    this.langBtn.lang = other;
+    Object.assign(this.langBtn.style, {
+      position: 'absolute', top: '12px', right: '12px', padding: '5px 10px', fontSize: '12px',
+    });
+    this.langBtn.addEventListener('click', () => handlers.onLang(other));
+
     this.root.append(
-      el('h1', { text: '고지전' }),
-      el('div', { class: 'muted', text: TAGLINE }),
+      el('h1', { text: loc(GAME_NAME) }),
+      // 부제는 게임 설명이다. 이름이 고지전인데 고지 얘기가 없으면 안 된다.
+      el('div', { class: 'muted', text: t('menu.tagline') }),
       card,
+      this.langBtn,
     );
   }
 
@@ -101,7 +114,8 @@ export class MenuView {
 
     setShown(this.pendingNode, m.pending);
     // 방이 이미 잡혔다면 남은 것은 경기 시작뿐이다 — "만드는 중"이 아니다.
-    setText(this.pendingNode, m.room ? PENDING_TEXT.room : PENDING_TEXT[m.step]);
+    setText(this.pendingNode, t(m.room ? PENDING_TEXT.room : PENDING_TEXT[m.step]));
+    setShown(this.langBtn, m.step === 'name' && m.room === null && !m.pending);
     setShown(this.leaveRow, m.room !== null && m.step !== 'room');
     setShown(this.noticeNode, m.notice !== null);
     setText(this.noticeNode, m.notice ?? '');
@@ -122,29 +136,29 @@ export class MenuView {
   private buildName(): HTMLElement {
     this.nameInput.type = 'text';
     this.nameInput.className = 'clickable name-input';
-    this.nameInput.placeholder = '이름 (최대 12자)';
+    this.nameInput.placeholder = t('menu.namePlaceholder');
     this.nameInput.maxLength = 12;
     this.nameInput.addEventListener('input', () => this.handlers.onNameChange(this.nameInput.value));
 
     // 처음 온 사람은 규칙도 설정도 모른다. 한 번 눌러 바로 판에 들어가게 하는 버튼이
     // 맨 위에 하나 있어야 한다 — 포털(CrazyGames)도 게임까지 클릭 1번을 요구한다.
     // 아래 두 카드는 설정을 고르고 싶은 사람을 위한 길이라 대등하게 둔다.
-    const quick = this.gateBtn('바로 시작', 'name', true, () => this.handlers.onQuickPlay());
+    const quick = this.gateBtn(t('menu.quickPlay'), 'name', true, () => this.handlers.onQuickPlay());
     quick.classList.add('quick-play');
-    const single = this.choice('혼자 하기', ['모드와 컴퓨터 수를 골라서'], 'single');
-    const multi = this.choice('같이 하기', ['친구와 코드로 접속 · 2~8명'], 'multi');
+    const single = this.choice(t('menu.solo'), [t('menu.soloDesc')], 'single');
+    const multi = this.choice(t('menu.multi'), [t('menu.multiDesc')], 'multi');
 
-    return this.step('시작', null, [
+    return this.step(t('menu.playTitle'), null, [
       quick,
-      el('div', { class: 'lead', text: '다른 사람 화면에 뜰 이름' }),
+      el('div', { class: 'lead', text: t('menu.nameLead') }),
       this.nameInput,
       choiceGrid([single, multi]),
     ]);
   }
 
   private buildSingle(): HTMLElement {
-    const start = this.gateBtn('시작하기', 'name', true, () => this.handlers.onCreate(true));
-    return this.step('혼자 하기', 'single', [
+    const start = this.gateBtn(t('menu.soloStart'), 'name', true, () => this.handlers.onCreate(true));
+    return this.step(t('menu.solo'), 'single', [
       this.singleMode.root,
       this.singleBots.root,
       el('div', { class: 'row center' }, [start]),
@@ -152,35 +166,27 @@ export class MenuView {
   }
 
   private buildMulti(): HTMLElement {
-    const create = this.choice(
-      '방 만들기',
-      ['내가 방장이 된다.', '코드를 받아 팀원에게 알려준다.'],
-      'create',
-    );
-    const join = this.choice(
-      '코드로 들어가기',
-      ['방장이 불러 준 4자 코드를 입력한다.'],
-      'join',
-    );
-    return this.step('같이 하기', 'multi', [choiceGrid([create, join])]);
+    const create = this.choice(t('menu.create'), [t('menu.createDesc1'), t('menu.createDesc2')], 'create');
+    const join = this.choice(t('menu.join'), [t('menu.joinDesc')], 'join');
+    return this.step(t('menu.multi'), 'multi', [choiceGrid([create, join])]);
   }
 
   private buildCreate(): HTMLElement {
-    const make = this.gateBtn('방 만들기', 'name', true, () => this.handlers.onCreate(false));
-    return this.step('방 만들기', 'create', [
+    const make = this.gateBtn(t('menu.create'), 'name', true, () => this.handlers.onCreate(false));
+    return this.step(t('menu.create'), 'create', [
       this.createMode.root,
       el('div', {
         class: 'hint center',
-        text: '방을 만든 뒤에도 대기실에서 모드와 컴퓨터 수를 바꿀 수 있습니다.',
+        text: t('menu.createHint'),
       }),
       el('div', { class: 'row center' }, [make]),
     ]);
   }
 
   private buildJoin(): HTMLElement {
-    const enter = this.gateBtn('입장', 'code', true, () => this.handlers.onJoin());
-    return this.step('코드로 들어가기', 'join', [
-      el('div', { class: 'lead center', text: '방장이 불러 준 4자 코드를 입력하세요.' }),
+    const enter = this.gateBtn(t('menu.joinButton'), 'code', true, () => this.handlers.onJoin());
+    return this.step(t('menu.join'), 'join', [
+      el('div', { class: 'lead center', text: t('menu.joinLead') }),
       el('div', { class: 'row center' }, [this.codeEntry.root]),
       el('div', { class: 'row center' }, [enter]),
     ]);
@@ -213,7 +219,7 @@ export class MenuView {
   }
 
   private backBtn(target: MenuStep): HTMLButtonElement {
-    const btn = el('button', { class: 'clickable btn-back', text: '← 뒤로' });
+    const btn = el('button', { class: 'clickable btn-back', text: t('menu.back') });
     btn.addEventListener('click', () => this.handlers.onStep(target));
     return btn;
   }

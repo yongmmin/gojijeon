@@ -18,19 +18,25 @@ import { bootMenu } from './ui/menu/menuState';
 import { mountOrientationGate } from './ui/mobileGate';
 import { Overlay } from './ui/overlay';
 import { bootPlatform } from './platform';
+import { GAME_NAME, initLang, lang, loc, t } from './i18n';
 
 /**
  * 포털 SDK부터 띄운다. 기기 종류(터치 여부)·언어·계정 이름을 포털이 알려 주므로
  * 그 전에 화면을 짜면 두 번 짜게 된다. init은 실패해도 resolve 하므로 여기서 멈추지 않는다.
  */
 const platform = await bootPlatform();
-const defaultName = (await platform.userName()) ?? `광부${Math.floor(1000 + Math.random() * 9000)}`;
+// 언어는 포털이 뜬 다음에야 안다. 그 전에 그린 문장이 하나라도 있으면 그것만 다른 언어가 된다.
+initLang(platform.locale);
+document.documentElement.lang = lang();
+document.title = loc(GAME_NAME);
+const defaultName =
+  (await platform.userName()) ?? t('menu.defaultName', { n: Math.floor(1000 + Math.random() * 9000) });
 
 const canvas = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
-if (!(canvas instanceof HTMLCanvasElement) || !uiRoot) throw new Error('index.html 구조가 예상과 다릅니다');
+if (!(canvas instanceof HTMLCanvasElement) || !uiRoot) throw new Error('index.html is missing #game or #ui');
 const ctx2d = canvas.getContext('2d');
-if (!ctx2d) throw new Error('이 브라우저에서는 2D 캔버스를 쓸 수 없습니다');
+if (!ctx2d) throw new Error('Canvas 2D is not available in this browser');
 
 const world = new ClientWorld();
 const buffer = new SnapshotBuffer();
@@ -79,13 +85,13 @@ const conn = new Connection({
         dropRoom();
         // 사용자가 직접 누른 시도만 사유를 보여 준다. 자동 복귀 실패는 소음일 뿐이다.
         if (silentRejoin) menuState.toStart(null);
-        else menuState.fail(m.reason);
+        else menuState.fail(t(`deny.${m.reason}`, m.params));
         silentRejoin = false;
         break;
       case 'left':
         dropRoom();
         silentRejoin = false;
-        menuState.toStart(m.reason);
+        menuState.toStart(m.reason ? t(`left.${m.reason}`) : null);
         break;
       case 'ping':
         // Connection이 이미 pong으로 답했다.
@@ -148,10 +154,10 @@ function renderConnOverlay(status: ConnStatus, attempt: number): void {
     return;
   }
   if (status === 'connecting' && attempt === 0) {
-    connOverlay.show('서버에 연결 중…');
+    connOverlay.show(t('conn.connecting'));
     return;
   }
-  connOverlay.show('서버에 연결할 수 없습니다 — 재시도 중', `${attempt}번째 시도`);
+  connOverlay.show(t('conn.retrying'), t('conn.attempt', { n: attempt }));
 }
 
 const resize = (): void => {

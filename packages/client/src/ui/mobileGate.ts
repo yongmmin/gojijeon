@@ -10,6 +10,7 @@
  * 그래서 폭이 아니라 `isTouch()`로 가른다.
  */
 import { isPortrait, isTouch, onViewportChange } from '../device';
+import { t } from '../i18n';
 import { el, setShown } from './dom';
 
 /**
@@ -20,11 +21,11 @@ import { el, setShown } from './dom';
 let dismissed = false;
 
 export const mountOrientationGate = (uiRoot: HTMLElement): void => {
-  const skip = el('button', { class: 'gate-skip clickable', text: '그냥 진행' });
+  const skip = el('button', { class: 'gate-skip clickable', text: t('gate.skip') });
   const gate = el('div', { class: 'screen gate' }, [
     el('div', { class: 'gate-icon', text: '📱' }),
-    el('div', { class: 'gate-title', text: '가로로 돌려 주세요' }),
-    el('div', { class: 'muted', text: '세로로는 맵이 거의 보이지 않습니다.' }),
+    el('div', { class: 'gate-title', text: t('gate.title') }),
+    el('div', { class: 'muted', text: t('gate.detail') }),
     skip,
   ]);
 

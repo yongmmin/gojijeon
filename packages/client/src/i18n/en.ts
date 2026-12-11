@@ -6,7 +6,7 @@
  * 번역 원칙
  *  - 직역하지 않는다. 짧고 게임다운 영어(.io 게임 톤).
  *  - 용어 고정: 고지=Hill, 점령=capture, 경합=contested, 코어=Core, 광석=Ore,
- *    코어 조각=Core shard(HUD에서는 Shards), 포탑=Turret, 개인전=Free-for-all,
+ *    코어 조각=Core shard(HUD·비용 칸에서는 Shard), 포탑=Turret, 개인전=Free-for-all,
  *    팀전=Teams, 준비/전투=Prep/Fight.
  *  - HUD 문장은 한국어보다 길어지면 안 된다. 800×450·가로 폰(812×375)에서 넘친다.
  *  - 복수형은 '단수|복수' (t()가 params.n으로 고른다).
@@ -93,22 +93,22 @@ export const en: Record<keyof typeof ko, string> = {
   'phase.matchEnd': 'Match over',
   'hud.hints': 'WASD move · Click attack/dig · E grab · Q drop · B build · C loot · Tab ranks · H help · Esc menu',
   'hud.standings': 'Standings',
-  'hud.resources': 'Ore {ore}   Shards {shard}',
+  'hud.resources': 'Ore {ore}  Shard {shard}',
   'hud.lag': 'Lag {ms}ms',
   'hud.round': 'Round {n}   {score}',
   'hud.unarmed': 'Unarmed',
-  'hud.outsideZone': 'Outside zone — {dps} dmg/s',
+  'hud.outsideZone': 'Out of zone! −{dps} HP/s',
   'hud.zone': 'Zone: {n} tiles',
   'hud.zoneShrinking': 'Zone: {n} tiles · shrinking',
   'hud.menu': 'Menu (Esc)',
 
   'hill.neutral': 'Hill — neutral',
-  'hill.owned': 'Hill — held by {team}',
+  'hill.owned': 'Hill — {team}',
   'hill.sealed': 'Prep — the Hill is sealed for now',
-  'hill.contested': 'Contested — capture paused ({pct}%)',
+  'hill.contested': 'Contested — paused ({pct}%)',
   'hill.capturing': '{team} capturing {pct}%',
   'hill.decaying': 'Progress {pct}% (draining)',
-  'hill.empty': 'Empty — hold it alone {sec}s to capture',
+  'hill.empty': 'Empty — hold alone {sec}s to capture',
 
   'table.name': 'Name',
   'table.wins': 'Wins',
@@ -128,7 +128,7 @@ export const en: Record<keyof typeof ko, string> = {
 
   'status.loadingMap': 'Loading map…',
   'status.roundOver': 'Round {n} over',
-  'status.spectating': 'Spectating — F to switch view, WASD to move',
+  'status.spectating': 'Spectating · F: next · WASD: move',
   'status.respawnIn': 'Respawn in {time}',
   'status.respawnWait': 'Waiting to respawn…',
   'status.down': 'You died',
@@ -151,12 +151,12 @@ export const en: Record<keyof typeof ko, string> = {
     'Medkits come from {pct} of dug tiles (+{hp} HP). At full HP they stay on the ground — come back when hurt.',
   'loot.ore': 'Ore pays for walls, doors and campfires. Only the {turret} needs Core shards, from kills or holding the Hill.',
 
-  'build.title': 'Build — click while holding a Hammer. Number keys to pick.',
+  'build.title': 'Build — Hammer + click. Number keys pick.',
   'build.cost': 'Ore {ore}',
-  'build.costShard': 'Ore {ore} · Shards {shard}',
+  'build.costShard': 'Ore {ore} · Shard {shard}',
 
   'touch.move': 'Move',
-  'touch.aim': 'Aim · Attack',
+  'touch.aim': 'Aim · Hit',
   'touch.pickup': 'Grab',
   'touch.drop': 'Drop',
   'touch.place': 'Place',
