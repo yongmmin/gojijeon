@@ -17,6 +17,26 @@ import { CodeEntry } from './codeEntry';
 import { ModePicker } from './modePicker';
 import { RoomPanel } from './roomPanel';
 import { STEP_BACK, type MenuHandlers, type MenuModel, type MenuStep } from './menuTypes';
+import { LANDSCAPE } from '../../dev/cover/layouts';
+import { renderArt } from '../../dev/cover/scene';
+
+/**
+ * 첫 화면 배경 = 포털 커버와 같은 그림. 코드로 그리므로 이미지 파일이 늘지 않는다.
+ *
+ * 글자 제목 하나에 납작한 버튼만 있던 첫 화면이 '웹 양식'처럼 보였다(첫 심사 반려 뒤 점검).
+ * 커버를 보고 들어온 사람이 같은 그림을 만나야 '그 게임'이라는 게 이어진다.
+ * 그림은 무겁지 않지만 메뉴가 다시 만들어질 때마다 그릴 일은 아니라 한 번만 굽는다.
+ */
+let art: HTMLCanvasElement | null = null;
+const menuArt = (): HTMLCanvasElement => {
+  art ??= renderArt(LANDSCAPE);
+  const c = document.createElement('canvas');
+  c.width = art.width;
+  c.height = art.height;
+  c.getContext('2d')?.drawImage(art, 0, 0);
+  c.className = 'menu-art';
+  return c;
+};
 
 const PENDING_TEXT: Readonly<Record<MenuStep, MsgKey>> = {
   name: 'menu.pending.rejoin',
@@ -92,8 +112,11 @@ export class MenuView {
     });
     this.langBtn.addEventListener('click', () => handlers.onLang(other));
 
+    this.root.classList.add('with-art');
     this.root.append(
-      el('h1', { text: loc(GAME_NAME) }),
+      menuArt(),
+      // 그림 안에 제목이 있다. 글자 제목은 화면 읽기 도구를 위해서만 남긴다.
+      el('h1', { class: 'sr-only', text: loc(GAME_NAME) }),
       // 부제는 게임 설명이다. 이름이 고지전인데 고지 얘기가 없으면 안 된다.
       el('div', { class: 'muted', text: t('menu.tagline') }),
       card,

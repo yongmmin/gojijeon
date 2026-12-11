@@ -68,28 +68,30 @@ export const TILES: Readonly<Record<TileId, TileDef>> = {
     id: Tile.EMPTY, name: { ko: '바닥', en: 'Floor' },
     solid: false, mineable: false, hp: 0, oreYield: 0, opaque: false,
     // 벽보다 확실히 어두워야 "뚫린 곳"으로 읽힌다.
-    color: '#12151b', texture: 'flat',
+    // 거의 검정(#12151b)이라 화면 대부분이 어두운 갈색·검정으로 읽혔다. 살짝 보라를 섞어 밝힌다.
+    color: '#262033', texture: 'flat',
   }),
   [Tile.SOFT_WALL]: def({
     id: Tile.SOFT_WALL, name: { ko: '흙벽', en: 'Dirt' },
     // 30이었다. "캐는 게 너무 오래 걸린다"는 말이 나와 낮췄다. 파는 것이
     // 이동 수단이자 탐색인 게임에서, 한 칸에 오래 걸리면 모든 것이 느려진다.
     solid: true, mineable: true, hp: 20, oreYield: 3, opaque: true,
-    color: '#7a5636', texture: 'dirt',
+    // 채도를 올렸다(#7a5636). 포털 새 게임들 옆에서 칙칙한 흙색이 '미완성'처럼 보였다.
+    color: '#b8763f', texture: 'dirt',
   }),
   [Tile.HARD_WALL]: def({
     id: Tile.HARD_WALL, name: { ko: '암반', en: 'Bedrock' },
     solid: true, mineable: false, hp: 0, oreYield: 0, opaque: true,
     // 바닥과 같은 남색이어서 "이건 못 파는 건가?"라는 질문을 낳았다.
     // 확실히 밝고 차가운 회청색으로 올려 벽처럼 보이게 한다.
-    color: '#5b6878', texture: 'stone',
+    color: '#7d8ca6', texture: 'stone',
   }),
   [Tile.ORE_VEIN]: def({
     id: Tile.ORE_VEIN, name: { ko: '광맥', en: 'Ore vein' },
     // 흙벽과 같은 비율로 낮췄다(70 → 45). 흙벽보다 두 배 넘게 걸리되,
     // 한 번 붙었을 때 포기하고 싶어지는 시간은 아니어야 한다.
     solid: true, mineable: true, hp: 45, oreYield: 14, opaque: true,
-    color: '#b8862b', texture: 'ore',
+    color: '#f2b631', texture: 'ore',
   }),
   [Tile.SHARD_NODE]: def({
     id: Tile.SHARD_NODE, name: { ko: '코어 노드', en: 'Core node' },
