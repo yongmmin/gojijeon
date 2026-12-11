@@ -6,7 +6,7 @@
  */
 import { ModeId } from '@gojijeon/shared';
 import { multiplayerAvailable } from '../net/connection';
-import { saveLang, saveName, saveSkin } from '../net/session';
+import { markPlayed, saveLang, saveName, saveSkin } from '../net/session';
 import { BOTS_DEFAULT } from '../ui/menu/menuState';
 import { MenuView } from '../ui/menu/menuView';
 import type { MenuState } from '../ui/menu/menuState';
@@ -20,6 +20,10 @@ export class MenuScene implements Scene {
   constructor(private readonly ctx: SceneContext, private readonly state: MenuState) {
     this.view = new MenuView(this.handlers(), multiplayerAvailable());
     this.ctx.uiRoot.append(this.view.root);
+    if (state.autoPlay) {
+      state.autoPlay = false;
+      this.handlers().onQuickPlay();
+    }
   }
 
   update(dtMs: number): void {
@@ -91,6 +95,7 @@ export class MenuScene implements Scene {
       if (!st.nameReady) return;
       const name = st.name.trim();
       saveName(name);
+      markPlayed();
       st.begin();
       conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0, difficulty: st.difficulty });
     };

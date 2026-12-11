@@ -69,14 +69,18 @@
       .hidden { display: none !important; }
       /* 전투 시작 알림. 화면을 가리되 조작은 통과시킨다(#ui가 이미 통과시킨다). */
       .announce {
-        position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+        /* 42%였다. 작은 창에서 내 캐릭터와 이름표 위에 겹쳐 읽히지 않았다 — 캐릭터는 늘 화면 한가운데다. */
+        position: absolute; top: 26%; left: 50%; transform: translate(-50%, -50%);
         text-align: center; white-space: nowrap; will-change: opacity, transform;
       }
       .announce-title {
         font-size: 56px; font-weight: 800; letter-spacing: 3px; color: #fff;
         text-shadow: 0 0 18px rgba(251,191,36,.65), 0 3px 10px rgba(0,0,0,.9);
       }
-      .announce-sub { font-size: 20px; font-weight: 600; color: #fbbf24; margin-top: 6px; }
+      .announce-sub {
+        font-size: 22px; font-weight: 800; color: #fbbf24; margin-top: 4px;
+        text-shadow: 0 2px 0 #000, 0 0 8px rgba(0,0,0,.9);
+      }
       .muted { color: var(--muted); }
       .mono { font-variant-numeric: tabular-nums; }
 
@@ -129,6 +133,30 @@
       .screen > :first-child { margin-top: auto; }
       .screen > :last-child { margin-bottom: auto; }
       .screen.soft { background: rgba(6, 8, 12, .45); }
+      /* 첫 화면: 커버 그림을 깔고, 위쪽 제목 자리를 비운 채 그 아래에 카드를 둔다. */
+      .screen.with-art { background: #0b0d12; padding-top: 25vh; }
+      .screen.with-art > .menu-art {
+        position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
+        image-rendering: pixelated; z-index: -2; margin: 0;
+      }
+      .screen.with-art::before {
+        content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background: linear-gradient(to bottom, rgba(6,8,12,0) 18%, rgba(6,8,12,.55) 45%, rgba(6,8,12,.8));
+      }
+      .screen.with-art { isolation: isolate; }
+      .screen.with-art > .muted { color: #f3e6c4; text-shadow: 0 2px 0 #000, 0 0 6px #000; font-weight: 600; }
+      .screen.with-art .menu-card {
+        background: rgba(14, 17, 26, .82); backdrop-filter: blur(3px);
+        width: min(92vw, 540px); min-width: 0;
+      }
+      .screen.with-art .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      /* 그림 위에서 눈이 제일 먼저 가야 하는 버튼. 제목과 같은 금색. */
+      .screen.with-art .menu-card button.quick-play {
+        background: linear-gradient(#ffd25e, #f2a51f); color: #2a1600; border: 2px solid #7a4a00;
+        font-weight: 800; letter-spacing: .5px; box-shadow: 0 4px 0 #7a4a00;
+      }
+      .screen.with-art .menu-card button.quick-play:hover:not(:disabled) { filter: brightness(1.08); }
+      .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .screen h1 { margin: 0; font-size: 34px; letter-spacing: -.5px; }
       /* 부제는 게임이 뭔지 설명하는 유일한 문장이다. 작게 쓰면 아무도 안 읽는다. */
       .screen > .muted { font-size: 15px; max-width: 680px; }
@@ -372,7 +400,7 @@
       body.touch .hud-standings { display: none; }
 
       body.narrow .announce-title, body.touch .announce-title { font-size: 32px; letter-spacing: 1px; }
-      body.narrow .announce-sub, body.touch .announce-sub { font-size: 14px; }
+      body.narrow .announce-sub, body.touch .announce-sub { font-size: 17px; }
       body.narrow .result-title, body.touch .result-title { font-size: 34px; }
       body.narrow .result-reason, body.touch .result-reason { font-size: 15px; }
       /* 방 코드 여섯 글자가 72px로는 세로 폰 폭(375px)에 들어가지 않는다. */

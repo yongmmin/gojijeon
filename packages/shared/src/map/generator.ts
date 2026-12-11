@@ -184,6 +184,12 @@ export const generateMap = ({ seed, mode, spawnCount }: GenerateOptions): Genera
       spawns.push({ team, x: tileCenter(sx), y: tileCenter(sy) });
     }
 
+    // 무기 광맥: 스폰 뒤쪽(중앙 반대편)에 기지당 하나, 팀전은 인원이 많아 둘.
+    // 팀전 코어가 정확히 뒤(각도 a)에 있으므로 팀전은 좌우로 비켜 놓는다.
+    for (const da of mode === ModeId.TEAM ? [-0.9, 0.9] : [0]) {
+      g.set(Math.round(bx + Math.cos(a + da) * (baseR - 2.2)), Math.round(by + Math.sin(a + da) * (baseR - 2.2)), Tile.CACHE);
+    }
+
     if (mode === ModeId.TEAM) {
       // 코어는 기지 안쪽, 중앙 반대편 구석에 둔다. 들어와서도 한 번 더 걸어야 한다.
       const ctx = Math.round(bx + Math.cos(a) * (baseR - 3));

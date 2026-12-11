@@ -13,6 +13,16 @@ import type { DeviceType, Platform } from './platform';
 
 const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
+/**
+ * SDK가 답하지 않을 때 기다리는 한도. 화면은 SDK init과 사용자 이름을 받은 뒤에야
+ * 그려지므로, 둘 중 하나가 멈추면 게임이 빈 화면으로 남는다 — 첫 심사 QA 미리보기에서
+ * 실제로 Relaunch 전까지 빈 화면이었다. 한도가 지나면 SDK 없이 그냥 시작한다.
+ */
+const SDK_WAIT_MS = 4000;
+
+const within = <T>(p: Promise<T>, fallback: T): Promise<T> =>
+  Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), SDK_WAIT_MS))]);
+
 interface AdCallbacks {
   adStarted?: () => void;
   adFinished?: () => void;
@@ -67,10 +77,10 @@ class CrazyGamesPlatform implements Platform {
 
   async init(): Promise<void> {
     try {
-      await loadScript(SDK_URL);
+      if (!(await within(loadScript(SDK_URL).then(() => true), false))) return;
       const sdk = window.CrazyGames?.SDK;
       if (!sdk) return;
-      await sdk.init();
+      if (!(await within(sdk.init().then(() => true), false))) return;
       // 'disabled'면 CrazyGames 밖이다. 이후 SDK 호출이 전부 throw 하므로 없는 셈 친다.
       if (sdk.environment === 'disabled') return;
       this.sdk = sdk;
@@ -130,7 +140,7 @@ class CrazyGamesPlatform implements Platform {
   async userName(): Promise<string | null> {
     if (!this.sdk) return null;
     try {
-      const user = await this.sdk.user.getUser();
+      const user = await within(this.sdk.user.getUser(), null);
       return user?.username ?? null;
     } catch {
       return null;

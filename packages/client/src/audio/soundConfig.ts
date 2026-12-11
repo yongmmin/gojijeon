@@ -70,5 +70,12 @@ export const SOUND = {
   } satisfies Record<CueId, number>,
 } as const;
 
+/** 배경 음악(audio/music.ts). 효과음보다 확실히 뒤에 있어야 타격음이 묻히지 않는다. */
+export const MUSIC = {
+  /** 마스터 음량에 곱해지는 음악 겹의 음량. */
+  volume: 0.32,
+  bpm: 112,
+} as const;
+
 /** 음소거 상태를 기억하는 localStorage 키. 다른 저장값과 같은 접두어를 쓴다. */
 export const MUTE_KEY = 'burrow.muted';

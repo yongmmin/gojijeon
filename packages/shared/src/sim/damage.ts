@@ -156,6 +156,7 @@ export const rollTileLoot = (
 ): WeaponId | null => {
   const chance =
     was === Tile.ORE_VEIN ? LOOT.oreVeinChance
+    : was === Tile.CACHE ? LOOT.cacheChance
     : was === Tile.STRUCTURE ? LOOT.structureChance
     : was === Tile.SOFT_WALL ? LOOT.softWallChance
     : 0;
