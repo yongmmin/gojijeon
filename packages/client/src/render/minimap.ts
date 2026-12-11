@@ -4,7 +4,7 @@
  * 타일 한 칸 = 1픽셀짜리 오프스크린을 들고 있다가 확대해서 붙인다.
  * 지형 레이어와 같은 이유로 바뀐 칸만 덧칠한다.
  */
-import { TILE, TILES, Tile, tileXOf, tileYOf, type TileId } from '@gojijeon/shared';
+import { TILE, TILES, tileXOf, tileYOf, type TileId } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import type { Camera } from './camera';
 import { teamColor } from './colors';
@@ -71,14 +71,16 @@ export class Minimap {
       for (const p of players) {
         if (!p.alive) continue;
         const me = p.id === world.youId;
+        // 점도 네모로 — 화면 전체가 도트인데 미니맵만 둥글면 따로 논다.
+        const half = me ? 3 : 1.5;
+        const px = Math.round(x + p.x * k - half);
+        const py = Math.round(y + p.y * k - half);
+        if (me) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(px - 1.5, py - 1.5, half * 2 + 3, half * 2 + 3);
+        }
         ctx.fillStyle = me ? '#ffffff' : teamColor(p.team);
-        ctx.beginPath();
-        ctx.arc(x + p.x * k, y + p.y * k, me ? 4.5 : 2, 0, Math.PI * 2);
-        ctx.fill();
-        if (!me) continue;
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.fillRect(px, py, half * 2, half * 2);
       }
     }
 
@@ -87,7 +89,12 @@ export class Minimap {
     ctx.lineWidth = 1;
     ctx.strokeRect(x + cam.left * k, y + cam.top * k, cam.viewW * k, cam.viewH * k);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    // 도트 액자: 바깥 먹선 + 안쪽 밝은 선 두 겹.
+    ctx.strokeStyle = '#0b0d12';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 1, y - 1, size + 2, size + 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
     ctx.restore();
   }
@@ -100,9 +107,10 @@ export class Minimap {
   }
 
   private paint(world: ClientWorld, idx: number): void {
-    const id = world.tiles[idx] as TileId;
+    const def = TILES[world.tiles[idx] as TileId];
     // 파낸 공간은 거의 검게 두고 벽만 보이게 해야 땅굴 모양이 읽힌다.
-    this.ctx.fillStyle = id === Tile.EMPTY ? '#0e1117' : TILES[id].color;
+    // 바닥은 id가 아니라 "걸을 수 있고 무늬 없는 칸"으로 가른다(타일 id 분기 금지).
+    this.ctx.fillStyle = !def.solid && def.texture === 'flat' ? '#0e1117' : def.color;
     this.ctx.fillRect(tileXOf(idx), tileYOf(idx), 1, 1);
   }
 }

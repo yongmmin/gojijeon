@@ -196,6 +196,18 @@ export const STRUCTURE_ART = {
 
 export type StructureLook = keyof typeof STRUCTURE_ART;
 
+/**
+ * 건물 정의 → 생김새. 레지스트리 속성으로만 가른다(CLAUDE.md 1번 규칙):
+ * 쏘면 포탑, 고치면 화톳불, 아군이 지나가면 문, 나머지는 벽.
+ * 새 건물은 속성에 맞는 모양을 자동으로 얻는다.
+ */
+export const structureLook = (def: {
+  readonly turret: unknown;
+  readonly heal: unknown;
+  readonly friendlyPassable: boolean;
+}): StructureLook =>
+  def.turret ? 'turret' : def.heal ? 'fire' : def.friendlyPassable ? 'gate' : 'block';
+
 /** 내 머리 위 표식. 아래를 가리키는 도트 화살촉, 기준점은 뾰족한 끝. */
 export const MARKER: PropArt = {
   grip: [3.5, 5],

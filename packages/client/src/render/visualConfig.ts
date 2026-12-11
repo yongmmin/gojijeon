@@ -44,9 +44,6 @@ export const VIS = {
   /** 미니맵(화면 우상단). */
   minimap: { size: 168, margin: 12, alpha: 0.9 },
 
-  /** 굴착 진행 오버레이의 최대 어둡기. */
-  mineOverlayAlpha: 0.55,
-
   /** 스냅샷 버퍼가 들고 있는 최대 과거(ms). */
   snapshotHistoryMs: 1000,
 
@@ -240,6 +237,25 @@ export const CHAR_VIS = {
   overheadGap: 3,
   /** 접속이 끊긴 사람. */
   disconnectedAlpha: 0.45,
+} as const;
+
+/** 지형 도트. 단위는 아트 픽셀(타일 한 변 = 16). */
+export const TILE_VIS = {
+  /** 아래가 트인 벽이 보여 주는 앞면 높이. 크면 벽이 높아 보이지만 윗면 무늬가 줄어든다. */
+  wallFace: 4,
+  /** 위에 벽이 있는 바닥 맨 위 몇 줄의 그림자(줄마다 검정 진하기). */
+  floorShadow: [0.42, 0.26, 0.12] as readonly number[],
+  /** 옆에 벽이 있는 바닥 가장자리 그늘. */
+  sideShadow: 0.18,
+  /** 금 간 단계마다 더해지는 어둡기. */
+  crackDarken: 0.1,
+  /** energy 칸의 숨(가산 합성 진하기와 주기). */
+  energyBase: 0.02,
+  energyAmp: 0.08,
+  energyMs: 1500,
+  /** 광맥 반짝임 주기(ms, 칸마다 0~900ms 더 어긋남)와 그중 빛나는 비율. */
+  glintMs: 2200,
+  glintOn: 0.22,
 } as const;
 
 /** 팀 색. 팀 번호를 인덱스로 돌려 쓴다 — 팀 수가 늘어도 코드를 고칠 필요가 없다. */

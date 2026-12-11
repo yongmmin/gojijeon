@@ -16,6 +16,9 @@ import { CHAR_H, CHAR_W, characterPalette, composeCharacter } from '../dist-ts/r
 import { MotionTracker, charFrame, facingLeft, overheadLayout, spawnLook } from '../dist-ts/render/pixel/charAnim.js';
 import { WEAPON_PIXELS, weaponPalette } from '../dist-ts/render/pixel/weaponPixels.js';
 import { CHAR_VIS, HIT_VIS, PIXEL, TEAM_COLORS, VIS } from '../dist-ts/render/visualConfig.js';
+import { TILES, STRUCTURES } from '@gojijeon/shared';
+import { CRACKS, E, N, S, W, TILE_ART, crackStage, openMask, tileTexture, variantOf } from '../dist-ts/render/pixel/tileArt.js';
+import { STRUCTURE_ART, structureLook } from '../dist-ts/render/pixel/propPixels.js';
 
 const POSES = [0, 1, 2].flatMap((legs) => [0, 1].map((headDy) => ({ legs, headDy })));
 const mask = (g) => g.px.map((c) => (c === null ? 0 : 1)).join('');
@@ -157,4 +160,62 @@ test('무기 도트는 행 폭이 맞고 팔레트 오타가 없으며 손잡이
       assert.ok(pose.grip[1] >= 0 && pose.grip[1] <= g.h, `${id} 손잡이 y`);
     }
   }
+});
+
+// ── 지형 ─────────────────────────────────────────────────────────────────────
+
+test('오토타일 마스크는 트인 이웃만 켠다 — 위·오른쪽이 트이면 N|E', () => {
+  const open = (dx, dy) => (dx === 0 && dy === -1) || (dx === 1 && dy === 0);
+  assert.equal(openMask(open), N | E);
+  assert.equal(openMask(() => true), N | E | S | W);
+  assert.equal(openMask(() => false), 0);
+});
+
+test('모든 타일이 빈칸 없는 16×16 무늬를 갖고, 같은 칸은 언제나 같은 무늬다', () => {
+  for (const def of Object.values(TILES)) {
+    for (let v = 0; v < 4; v++) {
+      const a = tileTexture(def, v);
+      assert.equal(a.w, TILE_ART);
+      assert.equal(a.px.length, TILE_ART * TILE_ART);
+      assert.ok(a.px.every((c) => typeof c === 'string'), `${def.name}에 구멍이 뚫렸다`);
+      // 매 프레임 무늬가 바뀌면 가만히 있는 벽이 지글거린다.
+      assert.deepEqual(a.px, tileTexture(def, v).px);
+    }
+  }
+  const used = new Set();
+  for (let i = 0; i < 256; i++) used.add(variantOf(i));
+  assert.equal(used.size, 4, '변형 하나만 쓰이면 맵 전체가 같은 무늬로 반복된다');
+});
+
+test('흙벽과 암반은 무늬부터 다르다 — 색을 못 봐도 팔 수 있는지 갈린다', () => {
+  const gray = '#777777';
+  const dirt = tileTexture({ color: gray, texture: 'dirt', solid: true }, 0).px.join();
+  const stone = tileTexture({ color: gray, texture: 'stone', solid: true }, 0).px.join();
+  assert.notEqual(dirt, stone);
+});
+
+test('굴착이 진행될수록 금이 한 단계씩 깊어지고, 멀쩡하면 금이 없다', () => {
+  assert.equal(crackStage(20, 20), 0);
+  let prev = 0;
+  for (let hp = 19; hp >= 0; hp--) {
+    const s = crackStage(hp, 20);
+    assert.ok(s >= prev && s >= 1 && s <= 3, `hp ${hp}에서 단계 ${s}`);
+    prev = s;
+  }
+  assert.equal(prev, 3);
+  // 다음 단계는 앞 단계의 금을 품어야 한다 — 모양이 갑자기 바뀌면 다른 칸을 치는 것처럼 보인다.
+  for (let i = 1; i < CRACKS.length; i++) {
+    CRACKS[i - 1].forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === 'x') assert.equal(CRACKS[i][y][x], 'x', `단계 ${i + 1}이 (${x},${y})의 금을 잃었다`);
+    }));
+  }
+});
+
+test('건물 생김새는 id가 아니라 속성으로 정해지고, 모든 건물이 그림을 얻는다', () => {
+  for (const def of Object.values(STRUCTURES)) {
+    const look = structureLook(def);
+    assert.ok(STRUCTURE_ART[look], `${def.name}: ${look}`);
+  }
+  assert.equal(structureLook({ turret: {}, heal: null, friendlyPassable: false }), 'turret');
+  assert.equal(structureLook({ turret: null, heal: null, friendlyPassable: false }), 'block');
 });
