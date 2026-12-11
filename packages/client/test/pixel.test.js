@@ -10,6 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { SKIN_COUNT } from '@gojijeon/shared';
 import { compose, fromRows, outline } from '../dist-ts/render/pixel/grid.js';
 import { SKINS, skinOf, HEAD_W } from '../dist-ts/render/pixel/skins.js';
 import { CHAR_H, CHAR_W, characterPalette, composeCharacter } from '../dist-ts/render/pixel/character.js';
@@ -71,14 +72,18 @@ test('팀색을 바꾸면 팀색 칸만 바뀌고 얼굴·모자는 그대로다
   }
 });
 
-test('외형은 id로 정해지고, 연속으로 들어온 8명은 서로 다른 얼굴이다', () => {
-  for (let id = 0; id < 50; id++) {
-    const s = skinOf({ id });
-    assert.ok(s >= 0 && s < SKINS.length);
-    assert.equal(s, skinOf({ id }), '같은 사람이 매 프레임 다른 외형이면 안 된다');
+test('외형 그림 수는 서버가 받아 주는 외형 번호 수와 같다', () => {
+  // 서버는 SKIN_COUNT로 번호를 검증한다. 그림이 더 적으면 고른 외형이 남의 얼굴로 접히고,
+  // 더 많으면 고를 수 없는 외형이 생긴다.
+  assert.equal(SKINS.length, SKIN_COUNT);
+});
+
+test('외형은 서버가 보낸 번호를 따르고, 범위 밖 값도 그림이 비지 않는다', () => {
+  for (let skin = 0; skin < SKIN_COUNT; skin++) assert.equal(skinOf({ skin }), skin);
+  for (const skin of [-1, SKIN_COUNT, 999]) {
+    const s = skinOf({ skin });
+    assert.ok(s >= 0 && s < SKINS.length, `${skin} → ${s}`);
   }
-  const eight = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((id) => skinOf({ id })));
-  assert.equal(eight.size, Math.min(8, SKINS.length));
 });
 
 test('외곽선은 사방으로 한 칸씩만 두르고 대각선은 채우지 않는다', () => {

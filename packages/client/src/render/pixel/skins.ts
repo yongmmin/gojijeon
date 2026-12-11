@@ -195,8 +195,8 @@ export const MAX_HEAD_H = SKINS.reduce((m, s) => Math.max(m, s.head.length), 0);
 /**
  * 이 플레이어의 외형 번호. **외형을 고르는 곳은 여기 한 곳뿐이다.**
  *
- * 프로토콜에 외형 필드(NetPlayer.skin)가 들어오면 이 함수 한 줄만 바꾼다.
- * 그 전까지는 id로 돌린다 — 같은 사람은 판이 바뀌어도 같은 얼굴이다.
+ * 번호는 플레이어가 메뉴에서 고르고 서버가 검증해 보낸다(shared/cosmetics.ts).
+ * 범위 밖 값이 와도 그림이 비지 않게 한 번 더 접는다.
  */
-export const skinOf = (player: { readonly id: number }): number =>
-  ((player.id % SKINS.length) + SKINS.length) % SKINS.length;
+export const skinOf = (player: { readonly skin: number }): number =>
+  ((player.skin % SKINS.length) + SKINS.length) % SKINS.length;
