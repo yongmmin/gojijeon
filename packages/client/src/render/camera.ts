@@ -4,7 +4,7 @@
  * 살아 있으면 내 캐릭터를 따라가고, 관전 중이면 자유 이동하거나 특정 플레이어를 붙잡는다.
  */
 import { MAP_TILES, TILE, clamp } from '@gojijeon/shared';
-import { VIS } from './visualConfig';
+import { VIS } from './visualConfig.js';
 
 const WORLD_SIZE = MAP_TILES * TILE;
 
@@ -12,14 +12,19 @@ export class Camera {
   /** 화면 중앙이 보고 있는 월드 좌표. */
   x = WORLD_SIZE / 2;
   y = WORLD_SIZE / 2;
+  /** 보이는 월드 크기(월드 px). 화면 크기 ÷ zoom. */
   viewW = 1;
   viewH = 1;
+  /** 월드 1px이 화면 CSS 몇 px인가. */
+  zoom = 1;
   /** 자유 이동 모드(관전). false면 대상 추적. */
   free = false;
 
-  setViewport(w: number, h: number): void {
-    this.viewW = w;
-    this.viewH = h;
+  /** 화면 크기(CSS px)와 기기 배율. 매 프레임 불러도 된다. */
+  setViewport(w: number, h: number, dpr = 1): void {
+    this.zoom = zoomFor(h, dpr);
+    this.viewW = w / this.zoom;
+    this.viewH = h / this.zoom;
   }
 
   /** 추적 대상으로 부드럽게 붙는다. */
@@ -61,18 +66,38 @@ export class Camera {
   }
 
   screenToWorldX(sx: number): number {
-    return this.left + sx;
+    return this.left + sx / this.zoom;
   }
 
   screenToWorldY(sy: number): number {
-    return this.top + sy;
+    return this.top + sy / this.zoom;
   }
 
   /** 이후 그리는 모든 좌표를 월드 좌표로 다룰 수 있게 한다. restore는 호출자 몫. */
   apply(ctx: CanvasRenderingContext2D): void {
     ctx.save();
+    ctx.scale(this.zoom, this.zoom);
     ctx.translate(-Math.round(this.left), -Math.round(this.top));
   }
 }
+
+/**
+ * 화면 높이에 맞춘 확대 배율.
+ *
+ * 예전에는 늘 1배라 화면이 클수록 맵이 넓게 보이고 캐릭터는 작아졌다 —
+ * 1080p 모니터에서 타일 34칸이 보여 캐릭터가 점이었다. 화면 높이에 타일이
+ * 대략 일정한 수만큼 보이게 키운다.
+ *
+ * 배율은 "도트 한 칸이 기기 픽셀 정수 개"가 되는 값으로만 고른다. 2.3배 같은
+ * 값이면 도트마다 2px·3px이 섞여 줄무늬처럼 일렁인다. 아트 1칸 = 월드 2px이므로
+ * zoom × dpr이 0.5의 배수면 된다. 가장 가까운 값으로 반올림한다(내리기만 하면
+ * 720p가 늘 1배에 머문다).
+ */
+export const zoomFor = (viewH: number, dpr: number): number => {
+  const step = 0.5 / Math.max(1, dpr);
+  const raw = viewH / (VIS.camera.tilesTall * TILE);
+  const q = Math.round(raw / step) * step;
+  return clamp(q, VIS.camera.minZoom, VIS.camera.maxZoom);
+};
 
 export const WORLD_PIXELS = WORLD_SIZE;

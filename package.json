@@ -18,7 +18,7 @@
     "dev:client": "npm run dev -w @gojijeon/client",
     "dev": "npm run build:shared && concurrently -n server,client -c cyan,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "typecheck": "tsc -b packages/shared packages/server packages/client",
-    "test": "node --test packages/shared/test/*.test.js",
+    "test": "node --test packages/shared/test/*.test.js packages/client/test/*.test.js",
     "build:server": "npm run build -w @gojijeon/server",
     "test:e2e": "npm run build:shared && npm run build:server && node --test --test-timeout=30000 packages/server/test/*.test.js",
     "test:all": "npm test && npm run test:e2e",

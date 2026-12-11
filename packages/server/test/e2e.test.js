@@ -52,6 +52,7 @@ class TestClient {
     this.tiles = null;
     this.seq = 0;
     this.denied = null;
+    this.deniedParams = undefined;
     this.left = undefined;
   }
 
@@ -83,6 +84,7 @@ class TestClient {
             break;
           case 'denied':
             this.denied = m.reason;
+            this.deniedParams = m.params;
             reject(new Error(`denied: ${m.reason}`));
             break;
           case 'left':
@@ -205,7 +207,8 @@ test('없는 코드로 들어가면 사유와 함께 거절한다', async (t) =>
 
   const c = new TestClient(srv.url, 'x');
   await assert.rejects(() => c.open({ t: 'join', name: 'x', token: null, code: 'ZZZZ' }));
-  assert.match(c.denied, /방이 없습니다/);
+  assert.equal(c.denied, 'noRoom', '사유는 문장이 아니라 코드여야 클라가 언어에 맞게 번역한다');
+  assert.equal(c.deniedParams?.code, 'ZZZZ', '어느 코드가 없는지 알려 줘야 오타를 고칠 수 있다');
   c.close();
 });
 
@@ -215,7 +218,7 @@ test('형식이 틀린 코드는 방을 뒤지기도 전에 거절한다', async
 
   const c = new TestClient(srv.url, 'x');
   await assert.rejects(() => c.open({ t: 'join', name: 'x', token: null, code: 'AB' }));
-  assert.match(c.denied, /4자/);
+  assert.equal(c.denied, 'badCode');
   c.close();
 });
 
@@ -260,7 +263,7 @@ test('싱글 방에는 남이 못 들어온다', async (t) => {
   const a = await host(srv.url, '나', { single: true, bots: 1 });
   const b = new TestClient(srv.url, '남');
   await assert.rejects(() => b.open({ t: 'join', name: '남', token: null, code: a.room.code }));
-  assert.match(b.denied, /혼자/);
+  assert.equal(b.denied, 'singleRoom');
   a.close(); b.close();
 });
 
@@ -618,7 +621,8 @@ test('정원을 넘으면 거절한다', async (t) => {
 
   const late = new TestClient(srv.url, 'late');
   await assert.rejects(() => late.open({ t: 'join', name: 'late', token: null, code: a.room.code }));
-  assert.match(late.denied, /정원/);
+  assert.equal(late.denied, 'roomFull');
+  assert.equal(late.deniedParams?.max, MATCH.maxPlayers, '정원 숫자가 빠지면 몇 명까지인지 모른다');
   for (const c of clients) c.close();
 });
 

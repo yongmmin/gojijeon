@@ -1475,3 +1475,18 @@ test('FFA 팀 번호는 스폰 번호 범위 안에서만 배정된다', () => {
     assert.ok(w.spawns.some((s) => s.team === t), `팀 ${t}에게 기지가 없다`);
   }
 });
+
+test('틱 사이에 들어온 행동의 이벤트도 다음 틱 스냅샷에 실린다', () => {
+  // 사람의 행동(건설·줍기)은 소켓으로 들어와 틱 사이에 바로 적용된다. 그 이벤트가
+  // 다음 틱 시작에 지워지면 서버가 건물을 아무에게도 알리지 못한다 — 벽은 길을
+  // 막는데 화면에는 없는 상태가 라운드 끝까지 간다.
+  const w = combatWorld();
+  clearArea(w, 40, 40, 3);
+  const p = addPlayerAt(w, 1, 0, 40, 40, WeaponId.HAMMER);
+  p.res.ore = 999;
+  assert.equal(build(w, p, 41, 40, 'wall').ok, true);
+  run(w, teamMode, 1);
+  assert.ok(w.events.some((e) => e.t === 'build'), '틱 사이에 지은 건물의 build 이벤트가 사라졌다');
+  run(w, teamMode, 1);
+  assert.ok(!w.events.some((e) => e.t === 'build'), 'build 이벤트가 다음 틱까지 남아 두 번 알려진다');
+});

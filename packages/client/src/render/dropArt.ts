@@ -1,16 +1,18 @@
 /**
- * 구급품 그림.
+ * 바닥에 놓인 것들 — 구급품·자원·무기.
  *
- * 체력이 가득하면 줍지 않고 바닥에 2분을 남는다 — 멀쩡할 때 지나쳤다가 다치고
+ * 구급품은 체력이 가득하면 줍지 않고 바닥에 2분을 남는다 — 멀쩡할 때 지나쳤다가 다치고
  * 되돌아오는 것이 이 아이템의 요점이다. 그러려면 **멀리서 보이고, 기억에 남아야**
- * 하므로 무기·광석과 실루엣부터 다른 흰 케이스 + 붉은 십자로 그린다.
+ * 하므로 무기·광석과 실루엣부터 다른 흰 상자 + 붉은 십자로 그린다.
  */
 import { PLAYER, TILES, Tile, WEAPONS, type DropKind, type NetDrop } from '@gojijeon/shared';
 import type { Camera } from './camera';
 import { withAlpha } from './colors';
+import { CRYSTAL, MEDKIT, NUGGET } from './pixel/propPixels';
+import { propSprite } from './propSprite';
+import { drawSprite } from './spriteCache';
 import { drawWeaponSprite } from './weaponSprites';
-import { drawSprite, type SpriteSource } from './spriteCache';
-import { HEALTH_VIS, MATERIAL as M, WEAPON_VIS } from './visualConfig';
+import { HEALTH_VIS, WEAPON_VIS } from './visualConfig';
 
 /** 자원 드롭 색도 레지스트리에서 끌어온다 — 광석은 광맥 색, 조각은 노드 색. */
 const DROP_COLOR: Record<DropKind, string> = {
@@ -18,24 +20,6 @@ const DROP_COLOR: Record<DropKind, string> = {
   ore: TILES[Tile.ORE_VEIN].color,
   shard: TILES[Tile.SHARD_NODE].color,
   health: HEALTH_VIS.cross,
-};
-
-const VW = 64;
-const VH = 56;
-
-const svg = (): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" width="${VW}" height="${VH}">` +
-  `<g stroke="${M.outline}" stroke-width="3" stroke-linejoin="round">` +
-  `<rect x="4" y="10" width="56" height="42" rx="7" fill="${HEALTH_VIS.case}"/>` +
-  // 손잡이가 있어야 "가방"으로 읽힌다. 알약이나 광석으로 오해할 여지를 줄인다.
-  `<path d="M24 10 L24 5 L40 5 L40 10" fill="none" stroke-linecap="round"/>` +
-  `<path d="M26 18 L38 18 L38 26 L46 26 L46 36 L38 36 L38 44 L26 44 L26 36 L18 36 L18 26 L26 26 Z" fill="${HEALTH_VIS.cross}"/>` +
-  `</g>` +
-  `<rect x="9" y="15" width="8" height="30" rx="4" fill="rgba(255,255,255,0.5)"/>` +
-  `</svg>`;
-
-const SOURCE: SpriteSource = {
-  vw: VW, vh: VH, len: HEALTH_VIS.sizePx, grip: [0.5, 0.5], svg: svg(),
 };
 
 /** 맥동은 눈길을 끌기 위한 것이다 — 규칙과는 아무 관계가 없다. */
@@ -54,20 +38,11 @@ export const drawHealthDrop = (ctx: CanvasRenderingContext2D, d: NetDrop, nowMs:
   // 후광이 숨 쉬듯 커졌다 작아진다. 어두운 땅굴에서 이게 없으면 그냥 흰 점이다.
   ctx.fillStyle = withAlpha(HEALTH_VIS.cross, 0.1 + 0.14 * pulse);
   ctx.beginPath();
-  ctx.arc(d.x, d.y + bob, HEALTH_VIS.sizePx * (0.75 + 0.18 * pulse), 0, Math.PI * 2);
+  ctx.arc(d.x, d.y + bob, HEALTH_VIS.glowPx * (0.75 + 0.18 * pulse), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  if (drawSprite(ctx, 'drop:health', SOURCE, d.x, d.y + bob, 0)) return;
-
-  // 아직 안 구워졌을 때. 십자 하나면 무엇인지는 전달된다.
-  ctx.save();
-  ctx.fillStyle = HEALTH_VIS.case;
-  ctx.fillRect(d.x - 6, d.y + bob - 5, 12, 10);
-  ctx.fillStyle = HEALTH_VIS.cross;
-  ctx.fillRect(d.x - 1.5, d.y + bob - 3.5, 3, 7);
-  ctx.fillRect(d.x - 4.5, d.y + bob - 1.5, 9, 3);
-  ctx.restore();
+  drawSprite(ctx, propSprite('medkit', MEDKIT, HEALTH_VIS.cross), d.x, d.y + bob, 0);
 };
 
 /**
@@ -91,7 +66,7 @@ export const drawHealthCompass = (
     if (d.kind !== 'health') continue;
     // 화면 안에 있으면 눈으로 보면 된다. 가리키는 건 안 보이는 것만.
     const onScreen =
-      d.x > cam.left && d.x < cam.left + viewW && d.y > cam.top && d.y < cam.top + viewH;
+      d.x > cam.left && d.x < cam.left + cam.viewW && d.y > cam.top && d.y < cam.top + cam.viewH;
     if (onScreen) continue;
     const d2 = (d.x - me.x) ** 2 + (d.y - me.y) ** 2;
     if (d2 < bestD2) {
@@ -136,17 +111,15 @@ export const drawDrop = (ctx: CanvasRenderingContext2D, d: NetDrop, nowMs: numbe
     return;
   }
   if (d.kind !== 'weapon') {
-    ctx.fillStyle = DROP_COLOR[d.kind];
-    ctx.beginPath();
-    ctx.arc(d.x, d.y, d.kind === 'shard' ? 4 : 3, 0, Math.PI * 2);
-    ctx.fill();
+    // 자원은 금방 빨려 들어가는 작은 것이라 흔들지 않는다. 조각만 각진 수정이다.
+    const art = d.kind === 'shard' ? CRYSTAL : NUGGET;
+    drawSprite(ctx, propSprite(d.kind, art, DROP_COLOR[d.kind]), d.x, d.y, 0);
     return;
   }
 
   // 흔들리지 않으면 바닥 무늬에 묻힌다. 드롭 id로 위상을 어긋내 여러 개가 같이 뛰지 않게.
   const phase = d.id * 0.7;
   const bob = Math.sin(nowMs / WEAPON_VIS.dropBobMs * Math.PI * 2 + phase) * WEAPON_VIS.dropBobPx;
-  const spin = (nowMs / WEAPON_VIS.dropSpinMs) * Math.PI * 2 + phase;
   const color = d.weapon ? WEAPONS[d.weapon].color : DROP_COLOR.weapon;
 
   ctx.save();
@@ -160,11 +133,13 @@ export const drawDrop = (ctx: CanvasRenderingContext2D, d: NetDrop, nowMs: numbe
   ctx.fill();
   ctx.restore();
 
+  // 돌리지 않는다 — 도트를 돌리면 계단이 깨져 멀리서 무엇인지 안 읽힌다. 가로로 누운
+  // 그대로가 "저건 창이다"를 가장 빨리 말한다. 버린 안: 예전처럼 천천히 회전.
   const drawn = d.weapon !== null &&
-    drawWeaponSprite(ctx, d.weapon, d.x, d.y + bob, spin, { scale: WEAPON_VIS.dropScale });
+    drawWeaponSprite(ctx, d.weapon, d.x, d.y + bob, 0, { scale: WEAPON_VIS.dropScale });
   if (drawn) return;
 
-  // 스프라이트가 아직 안 구워졌거나 그림 없는 무기 — 예전 마름모로 버틴다.
+  // 그림 없는 무기 — 예전 마름모로 버틴다(kind 폴백과 같은 취지).
   ctx.save();
   ctx.translate(d.x, d.y + bob);
   ctx.rotate(Math.PI / 4);

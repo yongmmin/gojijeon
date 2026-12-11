@@ -6,6 +6,7 @@
  * 서버가 배분 규칙을 바꾸면 이 함수도 같이 고쳐야 한다.
  */
 import { MODES, ModeId } from '@gojijeon/shared';
+import { loc, t } from '../../i18n';
 
 export interface Lineup {
   /** 화면에 그대로 쓰는 문장. */
@@ -16,18 +17,18 @@ export interface Lineup {
 export const lineup = (mode: ModeId, bots: number, humans = 1): Lineup => {
   const total = humans + bots;
   const solo = humans <= 1;
-  const who = solo ? `나 + 컴퓨터 ${bots}명` : `사람 ${humans}명 + 컴퓨터 ${bots}명`;
+  const who = solo ? t('lineup.soloWho', { n: bots }) : t('lineup.groupWho', { humans, n: bots });
 
   if (mode !== ModeId.TEAM) {
-    return { text: `${who} · ${total}인 ${MODES[ModeId.FFA].name}` };
+    return { text: t('lineup.ffa', { who, total, mode: loc(MODES[ModeId.FFA].name) }) };
   }
 
   // 서버가 번갈아 배정하므로 양쪽이 반씩 된다. 내가 먼저 들어간 쪽이 많은 쪽이다.
   const mine = Math.ceil(total / 2);
   const theirs = total - mine;
-  if (!solo) return { text: `${who} · ${mine}대${theirs}` };
+  if (!solo) return { text: t('lineup.versus', { who, mine, theirs }) };
 
   const allies = mine - 1;
-  const side = allies === 0 ? '나 혼자' : `나와 컴퓨터 ${allies}명`;
-  return { text: `${side} 대 컴퓨터 ${theirs}명 · ${mine}대${theirs}` };
+  const side = allies === 0 ? t('lineup.alone') : t('lineup.withBots', { n: allies });
+  return { text: t('lineup.soloTeam', { side, n: theirs, mine, theirs }) };
 };

@@ -7,6 +7,12 @@
 export const VIS = {
   /** 카메라가 목표를 따라가는 비율(초당 감쇠). 1에 가까울수록 즉시 붙는다. */
   cameraLerpPerSec: 12,
+  /**
+   * 화면 높이에 타일이 대략 몇 칸 보이게 확대하는가(render/camera.ts zoomFor).
+   * 작게 잡으면 캐릭터가 커지지만 앞이 안 보인다. 최소 1배 — 작은 화면을
+   * 더 줄이지는 않는다(800×450에서 14칸이 이미 빠듯하다).
+   */
+  camera: { tilesTall: 18, minZoom: 1, maxZoom: 3 },
   /** 관전 자유 이동 속도(px/s). */
   freeCamSpeed: 900,
 
@@ -19,13 +25,10 @@ export const VIS = {
   /** 이름표 알약. */
   nameTag: { padX: 6, padY: 2, height: 16, radius: 6, gap: 14, botAlpha: 0.38 },
 
-  /** 내 캐릭터 표식(링 + 머리 위 마커). */
+  /** 내 캐릭터 표식(발밑 링 + 머리 위 마커). 마커 높이는 charAnim.overheadLayout이 정한다. */
   self: {
     ringGap: 4,
     ringWidth: 2.5,
-    markerSize: 9,
-    /** 캐릭터 반지름 바깥으로 이만큼 위에 마커 꼭짓점을 둔다. */
-    markerGap: 40,
     bobAmp: 3,
     bobPeriodMs: 1100,
   },
@@ -44,50 +47,76 @@ export const VIS = {
   burstCount: 8,
   burstSpeed: 130,
 
-  /** 미니맵(화면 우상단). */
+  /** 미니맵(화면 우상단). size는 넓은 화면에서의 한 변 = 상한. 실제 값은 minimapLayout(). */
   minimap: { size: 168, margin: 12, alpha: 0.9 },
-
-  /** 굴착 진행 오버레이의 최대 어둡기. */
-  mineOverlayAlpha: 0.55,
 
   /** 스냅샷 버퍼가 들고 있는 최대 과거(ms). */
   snapshotHistoryMs: 1000,
 
-  /** 내가 맞았을 때만 흔든다. 길거나 크면 조준이 불가능해지므로 한 뼘만. */
-  shakeMaxPx: 5,
-  shakeLifeMs: 220,
 } as const;
 
+/** 미니맵 한 변이 짧은 변에서 차지하는 비율과 그 하한. */
+const MINIMAP_SHORT_RATIO = 0.34;
+const MINIMAP_MIN_PX = 92;
 /**
- * 무기 그림의 보조 재질색.
+ * 터치 기기의 우상단 버튼 줄(무기표·메뉴).
  *
- * 무기를 알아보게 하는 **고유색은 WEAPONS[id].color**에서 오고, 여기 있는 건
- * 나무 자루·금속·가죽처럼 어느 무기에나 똑같이 쓰이는 재질뿐이다. 무기 색을
- * 여기에 복제하면 레지스트리와 화면이 따로 놀게 된다.
+ * 미니맵은 이 줄 **아래**에서 시작해야 한다. 예전에는 "버튼 높이 + 여백을 넉넉히"
+ * 어림한 40px 상수였는데, 실제 버튼은 top 10 + 높이 48 = 아래끝 58이라 미니맵
+ * (top 52)의 위쪽 6px을 덮었다. 어림한 값은 한쪽이 바뀌는 순간 조용히 틀린다.
+ *
+ * 그래서 숫자를 여기 한 번만 적고 touchControls가 같은 값을 읽어 버튼을 놓는다.
+ * 버튼 크기를 바꿔도 미니맵이 따라 내려온다.
+ */
+export const TOUCH_TOPBAR = { top: 10, height: 48 } as const;
+
+export interface MinimapBox {
+  size: number;
+  left: number;
+  top: number;
+  /** 아래에 무엇을 붙일 수 있는 y(여백 포함). 순위표가 여기서 시작한다. */
+  bottom: number;
+}
+
+/**
+ * 미니맵이 실제로 차지하는 사각형.
+ *
+ * **크기를 두 곳에서 각자 계산하면 반드시 어긋난다** — 순위표(hud.ts)는 미니맵
+ * 아래에 붙으므로 같은 값을 읽어야 한다. 그래서 산수는 여기 하나뿐이다.
+ * "터치인가"는 인자로 받는다. 이 파일이 document를 들여다보기 시작하면
+ * 순수 상수 모듈이 아니게 되고, 테스트에서 값을 확인할 수도 없어진다.
+ *
+ * 짧은 변이 494px 이상이면 상한(VIS.minimap.size)에 걸려 데스크톱은 종전과 같다.
+ */
+export const minimapLayout = (viewW: number, viewH: number, touch: boolean): MinimapBox => {
+  const margin = VIS.minimap.margin;
+  const short = Math.min(viewW, viewH);
+  const size = Math.round(
+    Math.min(VIS.minimap.size, Math.max(MINIMAP_MIN_PX, short * MINIMAP_SHORT_RATIO)),
+  );
+  const top = margin + (touch ? TOUCH_TOPBAR.top + TOUCH_TOPBAR.height : 0);
+  return { size, left: viewW - size - margin, top, bottom: top + size + margin };
+};
+
+/**
+ * 도트 그림 밖에서 쓰는 재질색. 무기·소품의 재질색은 각 도트 팔레트(pixel/*Pixels.ts)에 있다 —
+ * 그림과 색이 한 파일에 있어야 고칠 때 둘이 따로 놀지 않는다.
  */
 export const MATERIAL = {
-  /** 어떤 타일 위에서도 실루엣이 읽히게 하는 외곽선. */
-  outline: '#0b0d12',
-  wood: '#8a5a33',
-  woodDark: '#5a3a20',
-  leather: '#3f3f46',
-  metal: '#cbd5e1',
-  metalDark: '#64748b',
-  string: '#e5e7eb',
+  /** 던진 폭탄 심지 불꽃. */
   spark: '#fde68a',
-  gloss: 'rgba(255,255,255,0.38)',
 } as const;
 
 export const WEAPON_VIS = {
-  /** 스프라이트 래스터화 배율. 화면 확대가 없는 2D라 2배면 계단이 보이지 않는다. */
-  spriteScale: 2,
-  /** 캐릭터 중심에서 손까지. 몸통 밖으로 나와야 무기가 몸에 묻히지 않는다. */
-  handGap: 3,
-  /** 바닥 드롭: 뭔지 알아보되 주인공보다 커 보이면 안 된다. */
-  dropScale: 0.78,
-  dropBobPx: 2.5,
+  /** 손에서 무기 손잡이까지(px). 0이면 주먹 한가운데를 쥔다. */
+  armPx: 1,
+  /**
+   * 바닥 드롭 배율. 0.5 또는 1만 쓴다 — 그 사이 값은 아트 픽셀이 들쭉날쭉한 폭으로 찍힌다.
+   * 0.5(아트 1칸 = 1px)는 1080p에서 단검이 점으로 보여 1을 골랐다.
+   */
+  dropScale: 1,
+  dropBobPx: 2,
   dropBobMs: 1700,
-  dropSpinMs: 5200,
 } as const;
 
 /**
@@ -120,14 +149,35 @@ export const SWING = {
   shieldPush: 9,
   /** 궤적 잔상이 사라지는 기울기. 클수록 빨리 사라진다. */
   trailFade: 1.15,
+  /**
+   * 몸이 따라 움직이는 거리(px). 선딜에 뒤로 젖혔다가 타격에 앞으로 내딛는다.
+   * 무기만 돌고 몸이 가만히 있으면 "막대가 혼자 도는" 그림이 된다.
+   */
+  leanBack: 2,
+  leanForward: 4,
+  /**
+   * 맞았을 때 휘두르던 무기가 멈칫하는 시간(ms). 화면만 멈추고 판정·위치는 그대로다.
+   * 이게 있어야 "베었다"와 "허공을 갈랐다"가 손끝으로 갈린다. 길면 굼떠 보인다.
+   */
+  hitstopMs: 70,
+  /** 타격 순간 실제 판정 범위(부채꼴)를 보여 주는 시간(ms). */
+  strikeFlashMs: 240,
+  /** 맞음으로 칠 타격 시각과 hit 이벤트 시각의 차(ms). 스냅샷 한두 장 차이를 덮는다. */
+  connectWindowMs: 160,
+  /** 타격 중 무기 잔상(이전 각도의 무기 그림) 수. */
+  ghosts: 2,
+  /**
+   * 근접 무기를 평소에 치켜드는 각(rad). 커서 쪽으로 일자로 내밀면 막대처럼 뻣뻣하고
+   * 곡괭이가 석궁처럼 보였다. 찌르는 무기(부채꼴이 좁은 창)는 이만큼 덜 든다.
+   */
+  carry: 0.85,
 } as const;
 
 /** 구급품. 회복량·확률은 balance.ts 소관이고 여기 있는 건 생김새뿐이다. */
 export const HEALTH_VIS = {
-  case: '#f1f5f9',
   cross: '#ef4444',
-  /** 바닥에 놓였을 때 가로 길이(px). 무기보다 작지만 후광으로 눈에 띈다. */
-  sizePx: 17,
+  /** 후광 반지름(px). 상자는 작아도 후광으로 눈에 띈다. */
+  glowPx: 17,
   pulseMs: 1100,
   bobPx: 2,
   /** 화면 밖 구급품을 가리키는 범위(px)와 화면 가장자리에서 띄우는 여백. */
@@ -178,7 +228,6 @@ export const ZONE_VIS = {
 
   /** 내가 밖에 있을 때의 화면 가장자리 경고. */
   warnAlpha: 0.34,
-  warnText: '구역 밖 — 안으로!',
   warnFont: '800 30px system-ui, sans-serif',
   /** 위아래 띠에만 빗금을 넣는다. 화면 전체에 치면 아무것도 안 보인다. */
   stripeBand: 54,
@@ -209,7 +258,23 @@ export const OUTPOST_VIS = {
   fieldAlpha: 0.07,
   /** 미니맵 위 고지 표식 한 변(px). */
   minimapMark: 7,
+  /** 빛기둥 높이·폭과 숨 주기. */
+  beamH: 150,
+  beamW: 18,
+  beamMs: 1700,
+  /** 반경 안쪽에서 바깥으로 퍼지는 맥동 링 주기. */
+  ringMs: 1800,
+  /** 떠오르는 불티 수·주기·높이. */
+  sparkCount: 16,
+  sparkMs: 2000,
+  sparkRise: 70,
+  /** 깃발 펄럭임 한 장(ms). */
+  flagFrameMs: 260,
+  /** 점령 게이지 칸 수. 매끈한 호 대신 칸으로 끊어야 도트 화면에 맞는다. */
+  gaugeSegments: 24,
 } as const;
+
+export * from './pixelVisual.js';
 
 /** 팀 색. 팀 번호를 인덱스로 돌려 쓴다 — 팀 수가 늘어도 코드를 고칠 필요가 없다. */
 export const TEAM_COLORS: readonly string[] = [

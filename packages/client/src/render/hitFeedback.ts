@@ -21,6 +21,8 @@ interface Mark {
 }
 
 export interface HitLook {
+  /** 마지막 부활로부터 지난 시간(ms). 등장 연출이 쓴다. 기록이 없으면 Infinity. */
+  sinceSpawn: number;
   /** 몸 전체를 덮는 번쩍임 0..1. */
   flash: number;
   /** 잔상이 시작되는 체력 비율. 없으면 현재 비율과 같다. */
@@ -30,15 +32,24 @@ export interface HitLook {
   blocked: boolean;
 }
 
-const NONE: HitLook = { flash: 0, ghostRatio: 0, emphasis: 0, blocked: false };
+const NONE: HitLook = { sinceSpawn: Number.POSITIVE_INFINITY, flash: 0, ghostRatio: 0, emphasis: 0, blocked: false };
 
 export class HitFeedback {
   private readonly marks = new Map<PlayerId, Mark>();
   /** 직전 프레임의 체력 비율. 잔상의 출발점을 여기서 집는다. */
   private readonly lastRatio = new Map<PlayerId, number>();
+  /**
+   * 부활 시각. 번쩍임과 같은 "몸에 남는 순간"이라 여기 둔다 — 따로 클래스를 만들면
+   * 게임 씬에 이벤트를 흘려 넣는 줄이 하나 더 생긴다.
+   */
+  private readonly spawnAt = new Map<PlayerId, number>();
 
   ingest(events: readonly GameEvent[], nowMs: number): void {
     for (const ev of events) {
+      if (ev.t === 'spawn') {
+        this.spawnAt.set(ev.id, nowMs);
+        continue;
+      }
       if (ev.t !== 'hit' && ev.t !== 'blocked') continue;
       const id = ev.target;
       this.marks.set(id, {
@@ -63,18 +74,21 @@ export class HitFeedback {
       if (seen.has(id)) continue;
       this.lastRatio.delete(id);
       this.marks.delete(id);
+      this.spawnAt.delete(id);
     }
   }
 
   look(p: NetPlayer, nowMs: number): HitLook {
+    const at = this.spawnAt.get(p.id);
+    const sinceSpawn = at === undefined ? Number.POSITIVE_INFINITY : nowMs - at;
     const mark = this.marks.get(p.id);
-    if (!mark) return NONE;
-    const age = nowMs - mark.at;
-    if (age >= HIT_VIS.hpGhostMs) return NONE;
+    const age = mark ? nowMs - mark.at : Number.POSITIVE_INFINITY;
+    if (!mark || age >= HIT_VIS.hpGhostMs) return sinceSpawn === NONE.sinceSpawn ? NONE : { ...NONE, sinceSpawn };
 
     const ratio = Math.max(0, Math.min(1, p.hp / PLAYER.maxHp));
     const ghost = 1 - age / HIT_VIS.hpGhostMs;
     return {
+      sinceSpawn,
       flash: age < HIT_VIS.bodyFlashMs ? 1 - age / HIT_VIS.bodyFlashMs : 0,
       // 잔상은 남은 체력에서 출발점까지를 시간에 따라 좁혀 간다.
       ghostRatio: ratio + Math.max(0, mark.fromRatio - ratio) * ghost,
@@ -86,5 +100,6 @@ export class HitFeedback {
   clear(): void {
     this.marks.clear();
     this.lastRatio.clear();
+    this.spawnAt.clear();
   }
 }

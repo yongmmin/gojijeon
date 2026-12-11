@@ -4,7 +4,9 @@
  * 화면 구성은 전부 ui/menu/* 가 맡는다. 여기 있는 것은 "어떤 버튼이 어떤 메시지가 되는가"뿐이다.
  * 배경은 캔버스에 아주 느리게 움직이는 지층 무늬만 깐다.
  */
-import { saveName } from '../net/session';
+import { ModeId } from '@gojijeon/shared';
+import { saveLang, saveName, saveSkin } from '../net/session';
+import { BOTS_DEFAULT } from '../ui/menu/menuState';
 import { MenuView } from '../ui/menu/menuView';
 import type { MenuState } from '../ui/menu/menuState';
 import type { MenuHandlers, MenuModel } from '../ui/menu/menuTypes';
@@ -67,6 +69,8 @@ export class MenuScene implements Scene {
       name: this.state.name,
       mode: world.room ? world.room.mode : this.state.mode,
       bots: world.room ? world.room.bots : this.state.bots,
+      difficulty: this.state.difficulty,
+      skin: this.state.skin,
       code: this.state.code,
       notice: this.state.notice,
       pending: this.state.pending,
@@ -82,6 +86,13 @@ export class MenuScene implements Scene {
     const { conn } = this.ctx;
     const st = this.state;
     const inRoom = (): boolean => st.step === 'room';
+    const create = (single: boolean): void => {
+      if (!st.nameReady) return;
+      const name = st.name.trim();
+      saveName(name);
+      st.begin();
+      conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0, difficulty: st.difficulty });
+    };
 
     return {
       onNameChange: (name) => {
@@ -105,13 +116,19 @@ export class MenuScene implements Scene {
         if (inRoom()) conn.send({ t: 'setBots', count });
         else st.bots = count;
       },
+      onDifficulty: (d) => { st.difficulty = d; },
+      onSkin: (skin) => {
+        st.skin = skin;
+        saveSkin(skin);
+      },
       onCodeChange: (code) => st.setCode(code),
-      onCreate: (single) => {
-        if (!st.nameReady) return;
-        const name = st.name.trim();
-        saveName(name);
-        st.begin();
-        conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0 });
+      onCreate: (single) => create(single),
+      onQuickPlay: () => {
+        // 처음 온 사람의 첫 판이다. 지면 다시 안 온다 — 가장 쉬운 봇으로.
+        st.mode = ModeId.FFA;
+        st.bots = BOTS_DEFAULT;
+        st.difficulty = 'easy';
+        create(true);
       },
       onJoin: () => {
         if (!st.nameReady || !st.codeReady) return;
@@ -123,6 +140,13 @@ export class MenuScene implements Scene {
       onReady: (ready) => conn.send({ t: 'ready', ready }),
       onStart: () => conn.send({ t: 'startMatch' }),
       onLeave: () => conn.leaveRoom(),
+      onLang: (lang) => {
+        // 이미 그려진 문장을 전부 다시 쓰는 대신 새로고침한다(i18n/index.ts 참고).
+        // 직접 적은 이름만 저장한다. 미리 채워 준 이름은 새 언어로 다시 만들어진다.
+        if (st.nameReady && st.name !== st.defaultName) saveName(st.name.trim());
+        saveLang(lang);
+        location.reload();
+      },
     };
   }
 }

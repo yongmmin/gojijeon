@@ -13,10 +13,10 @@ import type { ClientWorld } from '../net/clientWorld';
 import { teamColor } from '../render/colors';
 import { teamLabel } from '../render/teamLabel';
 import { clear, el, formatClock, setText } from './dom';
+import { t } from '../i18n';
 
 export type StandingsSize = 'compact' | 'full';
 
-const HEADERS = ['#', '이름', '승', '점령', '킬', '데스'] as const;
 
 export class StandingsTable {
   readonly root: HTMLElement;
@@ -25,8 +25,10 @@ export class StandingsTable {
   private signature = '';
 
   constructor(private readonly size: StandingsSize) {
+    // 머리글은 생성자 안에서 만든다 — 모듈 최상위의 t()는 언어가 정해지기 전에 돈다.
+    const headers = ['#', t('table.name'), t('table.wins'), t('table.hold'), t('table.kills'), t('table.deaths')];
     this.root = el('table', { class: `standings ${size}` }, [
-      el('thead', {}, [el('tr', {}, HEADERS.map((h, i) => el('th', { class: i >= 2 ? 'num' : '', text: h })))]),
+      el('thead', {}, [el('tr', {}, headers.map((h, i) => el('th', { class: i >= 2 ? 'num' : '', text: h })))]),
       this.body,
     ]);
   }

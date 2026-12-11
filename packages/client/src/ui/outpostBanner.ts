@@ -4,15 +4,23 @@
  * 맵 한가운데를 보고 있지 않아도 지금 누가 먹고 있는지 알아야 움직일 수 있다.
  * 판정은 전부 서버가 하고 여기서는 NetOutpost를 읽어 문장으로 바꾸기만 한다.
  */
-import { Phase, TICK_HZ, type NetOutpost } from '@gojijeon/shared';
+import { OUTPOST, Phase, TICK_HZ, type NetOutpost } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import { teamColor } from '../render/colors';
 import { teamLabel } from '../render/teamLabel';
 import { OUTPOST_VIS } from '../render/visualConfig';
 import { clear, el, setShown, setText } from './dom';
+import { t } from '../i18n';
+
+// 점령 시간은 밸런스 값이다 — 숫자를 여기 적어 두면 balance.ts를 고칠 때마다 거짓말이 된다.
+const CAPTURE_SECONDS = Math.round(OUTPOST.captureTicks / TICK_HZ);
+
+/** 개인전 누적 점령 줄은 이만큼만. 8명 전부 적으면 상단 패널이 화면 절반까지 내려온다. */
+const HOLD_ROWS = 3;
 
 export class OutpostBanner {
-  readonly root = el('div', { class: 'panel corner tc' });
+  /** 상단 페이즈 패널 안에 들어가는 한 덩어리. 위치는 그 패널이 정한다. */
+  readonly root = el('div', { class: 'hud-outpost' });
 
   private readonly titleNode = el('div');
   private readonly stateNode = el('div', { class: 'muted mono' });
@@ -22,9 +30,6 @@ export class OutpostBanner {
   private holdSignature = '';
 
   constructor() {
-    // 페이즈/시계 패널 바로 아래. 두 개가 겹치면 둘 다 안 읽힌다.
-    this.root.style.top = '92px';
-    this.root.style.minWidth = '210px';
     this.barWrap.style.width = '100%';
     this.barWrap.style.marginTop = '4px';
     this.barWrap.append(this.barFill);
@@ -37,27 +42,28 @@ export class OutpostBanner {
     if (!outpost) return;
 
     const owner = outpost.owner;
-    setText(this.titleNode, owner === null ? '고지 — 중립' : `고지 — ${teamLabel(world, owner)} 점령`);
+    setText(this.titleNode, owner === null ? t('hill.neutral') : t('hill.owned', { team: teamLabel(world, owner) }));
     this.titleNode.style.color = owner === null ? OUTPOST_VIS.neutral : teamColor(owner);
 
     const pct = Math.round(Math.min(1, Math.max(0, outpost.progress)) * 100);
     const capturing = outpost.capturing;
     // 준비 중에는 중앙이 봉쇄되어 있어 게이지가 절대 움직이지 않는다. 그걸 먼저 말한다.
     if (world.snapshot?.phase === Phase.PREP) {
-      setText(this.stateNode, '준비 중 — 중앙이 봉쇄되어 아직 점령할 수 없다');
+      setText(this.stateNode, t('hill.sealed'));
       this.stateNode.style.color = '';
       this.barFill.style.width = '0%';
       setShown(this.holdNode, false);
       return;
     }
     if (outpost.contested) {
-      setText(this.stateNode, `경합 중 — 점령이 멈췄다 (${pct}%)`);
+      setText(this.stateNode, t('hill.contested', { pct }));
       this.stateNode.style.color = OUTPOST_VIS.contest;
     } else if (capturing !== null) {
-      setText(this.stateNode, `${teamLabel(world, capturing)} 점령 중 ${pct}%`);
+      setText(this.stateNode, t('hill.capturing', { team: teamLabel(world, capturing), pct }));
       this.stateNode.style.color = teamColor(capturing);
     } else {
-      setText(this.stateNode, pct > 0 ? `진행 ${pct}% (되돌아가는 중)` : '아무도 없다 — 서 있으면 점령된다');
+      // 규칙 설명은 따로 두지 않고 여기서 한다 — 고지가 비어 있을 때가 그 규칙이 필요한 순간이다.
+      setText(this.stateNode, pct > 0 ? t('hill.decaying', { pct }) : t('hill.empty', { sec: CAPTURE_SECONDS }));
       this.stateNode.style.color = '';
     }
 
@@ -82,6 +88,7 @@ export class OutpostBanner {
     }
 
     rows.sort((a, b) => b[1] - a[1]);
+    rows.length = Math.min(rows.length, HOLD_ROWS);
     const goal = outpost.holdToWin / TICK_HZ;
     // 이름이 바뀌는 경우(합류·퇴장)도 있으므로 표시 문자열까지 서명에 넣는다.
     const lines = rows.map(([team, ticks]) => ({

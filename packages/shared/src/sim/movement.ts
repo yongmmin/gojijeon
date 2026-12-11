@@ -1,16 +1,16 @@
 /** 플레이어 이동. 축을 분리해 밀어내므로 벽을 따라 미끄러진다. */
 import { DT, PLAYER } from '../config/balance.js';
-import { weaponDef } from '../weapons.js';
+import { weaponDef, type WeaponId } from '../weapons.js';
 import type { Player, World } from '../types.js';
 import { circleFits } from './world.js';
 
-/** 휘두르는 중에는 느려진다. 선딜이 긴 무기일수록 이 페널티가 아프다. */
-const WINDUP_SLOW = 0.45;
+/** 든 것에 따른 이동 배수. 클라 HUD도 이 함수로 같은 숫자를 보여 준다. */
+export const weaponSpeedFactor = (weapon: WeaponId | null): number =>
+  weapon ? weaponDef(weapon).speedMultiplier : PLAYER.unarmedSpeed;
 
 export const playerSpeed = (w: World, p: Player): number => {
-  const def = p.weapon ? weaponDef(p.weapon) : null;
-  let s = PLAYER.baseSpeed * (def?.speedMultiplier ?? 1.05); // 맨손은 아주 조금 빠르다
-  if (p.swingHitTick > w.tick) s *= WINDUP_SLOW;
+  let s = PLAYER.baseSpeed * weaponSpeedFactor(p.weapon);
+  if (p.swingHitTick > w.tick) s *= PLAYER.windupSlow;
   return s;
 };
 

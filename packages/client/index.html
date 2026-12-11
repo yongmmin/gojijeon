@@ -2,7 +2,12 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- maximum-scale/user-scalable: 게임 중 두 손가락이 닿으면 화면이 확대돼 조준이 어긋난다.
+         viewport-fit=cover: 노치 아래까지 캔버스를 깔고, 안전영역은 #ui가 패딩으로 피한다. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
     <title>고지전</title>
     <style>
       /* 게임 화면은 캔버스 하나, 그 위에 DOM 오버레이(#ui) 한 겹.
@@ -24,10 +29,28 @@
         background: var(--bg); color: var(--text);
         font: 13px/1.4 "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
+        /* 모바일 브라우저 제스처 차단. 당겨서 새로고침·고무줄 스크롤·길게 눌러 나오는
+           복사 메뉴는 전부 "게임 중에 화면이 튀는" 원인이다. 캔버스 게임에 스크롤은 없다. */
+        overscroll-behavior: none;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
-      #game { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
-      /* 오버레이는 기본적으로 클릭을 통과시킨다. 조작 가능한 조각만 되살린다. */
-      #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+      /* iOS는 주소창이 접히기 전 100vh가 실제 보이는 높이보다 크다 —
+         그대로 두면 화면 아래가 잘린다. dvh를 아는 브라우저만 덮어쓰게 두 번 적는다. */
+      html, body { height: 100vh; }
+      html, body { height: 100dvh; }
+      #game { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
+      #game { height: 100dvh; }
+      /* 오버레이는 기본적으로 클릭을 통과시킨다. 조작 가능한 조각만 되살린다.
+         패딩은 노치·홈 인디케이터 회피용이다 — 절대배치 자식의 기준은 #ui의
+         패딩 박스라, 여기 한 줄이면 HUD 전체가 안전영역 안으로 들어온다. */
+      #ui {
+        position: fixed; inset: 0; pointer-events: none; user-select: none;
+        padding:
+          env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
       #ui button, #ui input, #ui select, #ui .clickable { pointer-events: auto; }
 
       .panel {
@@ -60,6 +83,22 @@
       .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
       .bar > i { display: block; height: 100%; background: var(--ok); transition: width .12s linear; }
 
+      /* 인게임 HUD 조각. 크기·자리는 화면 폭에 따라 달라져야 하므로 CSS에 둔다 —
+         hud.ts가 style로 직접 박으면 인라인이 이겨서 좁은 화면 규칙이 먹지 않는다. */
+      .hud-clock { font-size: 22px; }
+      /* 페이즈 · 시계 · 점수를 한 줄로. 세 줄로 쌓던 때는 이것만으로 화면 위 5분의 1을 먹었다. */
+      .hud-strip { display: flex; align-items: baseline; justify-content: center; gap: 10px; white-space: nowrap; }
+      .hp-bar { width: 180px; }
+      .hud-speed { font-size: 11px; color: var(--ok); margin-left: 2px; }
+      .hud-speed.slow { color: #fbbf24; }
+      .hud-notice { bottom: 48px; white-space: nowrap; }
+      .hud-hints { white-space: nowrap; }
+      .hud-outpost { min-width: 220px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+      .btn-leave { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; font-size: 12px; }
+      /* 순위표는 미니맵 아래에 붙는다(top은 hud.ts가 미니맵 크기에서 계산해 넣는다).
+         남는 높이를 넘기면 아래 HUD를 덮으므로 흘러넘치는 대신 자른다. */
+      .hud-standings { overflow: hidden; }
+
       button {
         font: inherit; color: var(--text); cursor: pointer;
         background: #1c2230; border: 1px solid var(--line);
@@ -78,12 +117,17 @@
       /* 전체 화면을 덮는 상태 오버레이(연결 끊김·사망·라운드 종료). */
       .screen {
         position: absolute; inset: 0; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 14px;
+        align-items: center; justify-content: flex-start; gap: 14px;
         background: rgba(6, 8, 12, .72); pointer-events: auto; text-align: center;
         /* 대기실은 코드·목록·설정이 다 들어가 화면보다 길어질 수 있다.
            잘려서 '시작하기'가 사라지면 방을 시작할 방법이 없어진다. */
         overflow-y: auto; padding: 20px 0;
       }
+      /* 가운데 정렬은 justify-content: center가 아니라 위아래 auto 여백으로 한다.
+         center는 내용이 화면보다 길 때 위쪽을 스크롤로도 닿지 않는 곳으로 밀어낸다 —
+         800×450에서 게임 제목이 그렇게 잘려 있었다. */
+      .screen > :first-child { margin-top: auto; }
+      .screen > :last-child { margin-bottom: auto; }
       .screen.soft { background: rgba(6, 8, 12, .45); }
       .screen h1 { margin: 0; font-size: 34px; letter-spacing: -.5px; }
       /* 부제는 게임이 뭔지 설명하는 유일한 문장이다. 작게 쓰면 아무도 안 읽는다. */
@@ -170,8 +214,22 @@
         min-height: 44px; padding: 0 20px; font-size: 15px; border-radius: 8px;
       }
       .menu-card button.primary { min-width: 160px; font-size: 16px; font-weight: 600; }
+      /* 첫 화면에서 가장 먼저 눈에 들어와야 하는 단 하나의 버튼. */
+      .menu-card button.quick-play { display: block; width: 100%; min-height: 56px; font-size: 20px; margin: 4px 0 18px; }
       .menu-card .row { display: flex; gap: 12px; align-items: center; }
       .menu-card .row.center { justify-content: center; }
+      /* 순서가 있는 몇 개 중 하나(난이도). 고른 칸은 카드와 같은 강조색 테두리. */
+      /* 이름 칸 왼쪽에 외형 고르기. 이름과 얼굴은 같은 질문("남에게 나는 어떻게 보이나")이다. */
+      .name-row { display: flex; gap: 12px; align-items: center; }
+      .name-row .name-input { flex: 1; }
+      .skin-picker { display: flex; align-items: center; gap: 4px; }
+      .menu-card .skin-picker button.skin-arrow { min-width: 32px; min-height: 40px; padding: 0 6px; font-size: 13px; }
+      .skin-face { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+      .skin-face canvas { image-rendering: pixelated; display: block; }
+      .skin-name { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+      .menu-card .segmented { gap: 6px; }
+      .menu-card .segmented button { min-width: 96px; }
+      .menu-card .segmented button.on { border-color: var(--accent); background: #14242a; color: #fff; }
 
       /* 큰 선택 카드. 제목 + 설명 두 줄이 들어가야 "뭐가 다른지"가 화면에 남는다. */
       .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 14px; }
@@ -185,6 +243,17 @@
       .menu-card button.choice:hover:not(:disabled) { background: #1b2331; border-color: #44506a; }
       .choice .ct { font-size: 18px; font-weight: 700; }
       .choice .cd { font-size: 13px; color: var(--muted); line-height: 1.55; }
+      /* 높이가 낮은 화면(포털의 800×450, 가로 폰). 첫 화면이 스크롤 없이 한눈에 들어와야
+         '바로 시작'과 두 선택지를 같이 본다. 글자 크기는 두고 여백만 줄인다. */
+      @media (max-height: 520px) {
+        .screen { gap: 8px; padding: 10px 0; }
+        .screen h1 { font-size: 26px; }
+        .screen > .muted { font-size: 13px; }
+        .menu-card { padding: 14px 20px; gap: 10px; }
+        .menu-step { gap: 10px; }
+        .menu-card button.quick-play { min-height: 48px; margin: 0 0 6px; }
+        .menu-card button.choice { min-height: 72px; padding: 10px 40px 10px 16px; }
+      }
       /* 선택 표시는 은은한 채우기로는 안 보인다. 테두리 + 체크를 같이 쓴다. */
       .menu-card button.choice.on { border-color: var(--accent); background: #14242a; }
       .choice.on::after {
@@ -231,6 +300,87 @@
       .copied-flag { color: var(--ok); font-size: 14px; }
       /* 접속자 목록에서 내 줄. 화면 속 표식과 같은 말을 해야 한다. */
       tr.you td { color: var(--accent); font-weight: 600; background: rgba(79, 209, 197, .1); }
+
+      /* ── 세로 안내 ────────────────────────────────────────────────────────
+         연결 오버레이(50)·일시정지(40)보다 위. 화면이 못 쓸 상태라는 안내 위에
+         다른 안내가 겹쳐 봐야 읽을 수 없다. */
+      .gate { z-index: 60; background: rgba(6, 8, 12, .95); gap: 16px; padding: 28px; }
+      .gate-icon { font-size: 56px; line-height: 1; animation: gate-turn 2.4s ease-in-out infinite; }
+      .gate-title { font-size: 22px; font-weight: 700; }
+      .gate-skip {
+        background: none; border: none; padding: 10px 14px;
+        color: var(--muted); text-decoration: underline;
+      }
+      .gate-skip:hover { background: none; color: var(--text); }
+      @keyframes gate-turn {
+        0%, 45% { transform: rotate(0deg); }
+        65%, 100% { transform: rotate(-90deg); }
+      }
+      @media (prefers-reduced-motion: reduce) { .gate-icon { animation: none; } }
+
+      /* ── 좁은 화면 / 터치 ─────────────────────────────────────────────────
+         기준을 둘 다 보는 이유: narrow는 "자리가 없다"(창을 줄인 데스크톱도 해당),
+         touch는 "손가락이 화면 일부를 차지한다"이다. 서로 다른 질문이다.
+         1순위 목표는 가로로 든 폰(812×375)에서 맵이 화면의 대부분을 차지하는 것. */
+      body.narrow .corner, body.touch .corner { padding: 5px 8px; font-size: 11px; }
+      body.narrow .corner.tl, body.touch .corner.tl { top: 8px; left: 8px; }
+      /* 상단중앙은 폭을 묶어 두지 않으면 점수 줄이 길어질수록 화면을 가로지른다. */
+      body.narrow .corner.tc, body.touch .corner.tc { top: 8px; max-width: 44vw; }
+      /* 세로 폰(375px)에서는 max-width(44vw)보다 220px이 커서 패널이 화면을 가로지른다. */
+      body.narrow .hud-outpost, body.touch .hud-outpost { min-width: 0; }
+      body.narrow .corner.tr, body.touch .corner.tr { right: 8px; }
+      body.narrow .hud-clock, body.touch .hud-clock { font-size: 15px; }
+      body.narrow .hp-bar, body.touch .hp-bar { width: 108px; }
+      /* 한 줄짜리 고정폭 안내는 좁은 화면을 가로지른다. 접어서 쌓게 둔다. */
+      body.narrow .standings-title, body.touch .standings-title { font-size: 11px; letter-spacing: 0; }
+      body.narrow table.standings.compact, body.touch table.standings.compact { font-size: 11px; }
+      body.narrow table.standings.compact th,
+      body.touch table.standings.compact th { font-size: 10px; padding: 1px 5px; }
+      body.narrow table.standings.compact td,
+      body.touch table.standings.compact td { padding: 2px 5px; }
+      /* 상시 순위표에 점령·킬·데스까지 댈 자리는 없다. "누가 앞서는가"(승)만 남긴다.
+         라운드 종료의 .full 순위표는 화면을 통째로 쓰므로 전부 그대로 보여준다. */
+      body.narrow table.standings.compact :is(th, td):nth-child(n + 4),
+      body.touch table.standings.compact :is(th, td):nth-child(n + 4) { display: none; }
+
+      /* 창을 좁힌 데스크톱에서는 키보드 안내가 여전히 맞는 말이라 남긴다.
+         다만 한 줄로는 화면 밖으로 나가므로 접는다(터치에서는 아예 숨긴다). */
+      body.narrow .hud-hints { white-space: normal; max-width: 70vw; text-align: center; }
+
+      /* 터치 전용. 좌하단·우하단은 조이스틱, 우상단은 메뉴 버튼 자리라 비워 둔다. */
+      body.touch .hud-hints { display: none; }
+      /* 나가기는 터치 조작의 메뉴 버튼과 같은 일을 한다. 둘을 같이 두지 않는다. */
+      body.touch .btn-leave { display: none; }
+      /* 무기·HP를 좌상단 자원 패널 바로 아래로 올린다(52px ≈ 그 패널의 아랫변).
+         왼쪽 아래에 그냥 두면 조이스틱 손가락에 가려 체력을 못 본다. */
+      body.touch .hud-self { top: 52px; bottom: auto; left: 8px; }
+      body.touch .hud-notice {
+        bottom: 10px; max-width: 46vw; white-space: normal; text-align: center;
+      }
+      /*
+       * 상시 순위표는 터치에서 아예 접는다.
+       *
+       * 오른쪽 끝 세로줄은 미니맵(위)과 액션 버튼(아래)이 이미 다 쓴다. 375px
+       * 높이에서 그 사이에 표를 끼울 자리는 없고, 왼쪽은 좌상단 두 패널 아래가
+       * 곧바로 조이스틱 구역이라 거기도 없다.
+       * 잃는 것이 적어서 고른 답이기도 하다 — 좁은 화면에서는 점령·킬·데스를
+       * 이미 접었고, 남는 "라운드 승"은 상단중앙 점수 줄이 같은 말을 한다.
+       * 전부 필요한 순간(라운드 종료)에는 .standings.full이 화면을 통째로 쓴다.
+       */
+      body.touch .hud-standings { display: none; }
+
+      body.narrow .announce-title, body.touch .announce-title { font-size: 32px; letter-spacing: 1px; }
+      body.narrow .announce-sub, body.touch .announce-sub { font-size: 14px; }
+      body.narrow .result-title, body.touch .result-title { font-size: 34px; }
+      body.narrow .result-reason, body.touch .result-reason { font-size: 15px; }
+      /* 방 코드 여섯 글자가 72px로는 세로 폰 폭(375px)에 들어가지 않는다. */
+      body.narrow .roomcode, body.touch .roomcode { font-size: 44px; letter-spacing: 8px; text-indent: 8px; }
+
+      /* iOS는 16px 미만인 입력칸에 포커스가 가면 화면을 확대한다. user-scalable=no라
+         손으로 되돌릴 수도 없어서, 손가락 기기에서는 16px 아래로 내려가지 않는다. */
+      @media (pointer: coarse) {
+        input[type="text"] { font-size: 16px; }
+      }
     </style>
   </head>
   <body>

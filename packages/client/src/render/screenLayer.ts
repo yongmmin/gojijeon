@@ -6,12 +6,21 @@
  * 하는 때라서, 경고 무늬가 미니맵을 덮으면 안 된다.
  */
 import { PLAYER } from '@gojijeon/shared';
+import { isTouch } from '../device';
 import type { ClientWorld } from '../net/clientWorld';
 import type { Camera } from './camera';
 import { drawHealthCompass } from './dropArt';
 import type { Effects } from './effects';
 import type { Minimap } from './minimap';
+import { minimapLayout } from './visualConfig';
 import { drawZoneWarning, outsideZone } from './zoneLayer';
+
+/**
+ * 주 입력 장치는 세션 중에 바뀌지 않는다. 매 프레임 matchMedia를 새로 묻지 않고
+ * 처음 그릴 때 한 번만 확인한다(모듈 로드 시점에 읽으면 테스트 환경에서 터진다).
+ */
+let touchCache: boolean | null = null;
+const touchDevice = (): boolean => (touchCache ??= isTouch());
 
 export interface ScreenLayerDeps {
   world: ClientWorld;
@@ -37,5 +46,5 @@ export const drawScreenLayer = (ctx: CanvasRenderingContext2D, d: ScreenLayerDep
   if (snap && me && me.alive) {
     drawHealthCompass(ctx, snap.drops, me, cam, viewW, viewH, nowMs);
   }
-  d.minimap.draw(ctx, world, cam, viewW);
+  d.minimap.draw(ctx, world, cam, minimapLayout(viewW, viewH, touchDevice()));
 };

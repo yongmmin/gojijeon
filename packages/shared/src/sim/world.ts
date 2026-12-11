@@ -52,6 +52,7 @@ export const createWorld = ({ seed, mode, spawnCount, prepTicks }: CreateWorldOp
     dirtyTiles: new Set(),
     nextEntityId: 1,
     events: [],
+    stepEventCount: 0,
   };
 };
 
@@ -109,7 +110,7 @@ export const circleFits = (
 // ── 플레이어 ─────────────────────────────────────────────────────────────────
 
 export const createPlayer = (
-  w: World, id: PlayerId, name: string, team: TeamId, bot = false,
+  w: World, id: PlayerId, name: string, team: TeamId, bot = false, skin = 0,
 ): Player => {
   const p: Player = {
     id, name, team,
@@ -127,6 +128,7 @@ export const createPlayer = (
     deaths: 0,
     connected: true,
     bot,
+    skin,
     spectating: true,
     input: emptyInput(),
     lastButtons: 0,

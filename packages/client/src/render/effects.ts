@@ -8,21 +8,23 @@
  * **내 화면 전체의 상태**라 수명이 다른 물건이다.
  */
 import {
-  STRUCTURES, TILES, Tile, WEAPONS, tileCenter, tileXOf, tileYOf,
-  type GameEvent, type PlayerId,
+  STRUCTURES, TILE, TILES, Tile, WEAPONS, tileCenter, tileXOf, tileYOf,
+  type GameEvent, type PlayerId, type TileId,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import { teamColor, withAlpha } from './colors';
 import { EffectPool } from './effectPool';
+import { darken, lighten } from './pixel/color';
+import { Shake, blastShake } from './pixel/fx';
+import { loc, t } from '../i18n';
 import { teamLabel } from './teamLabel';
-import { HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
+import { FX_VIS, HEALTH_VIS, HIT_VIS, VIS } from './visualConfig';
 
 export class Effects {
   private readonly pool = new EffectPool();
   /** 피격 순간 화면 전체를 살짝 붉히는 값(0..1). 내가 맞았을 때만. */
   private hurtFlash = 0;
-  private shakeAmt = 0;
-  private shakeSeed = 0;
+  private readonly shaker = new Shake();
 
   get flash(): number {
     return this.hurtFlash;
@@ -56,20 +58,15 @@ export class Effects {
     ctx.fillRect(0, 0, w, h);
   }
 
-  /** 내가 맞았을 때만 아주 짧게. 크면 조준이 불가능해진다. */
+  /** 화면 흔들림(정수 px). 크기·길이는 사건마다 FX_VIS에서 온다. */
   get shake(): { x: number; y: number } {
-    if (this.shakeAmt <= 0) return { x: 0, y: 0 };
-    const a = this.shakeAmt ** 2 * VIS.shakeMaxPx;
-    return {
-      x: Math.cos(this.shakeSeed) * a,
-      y: Math.sin(this.shakeSeed * 1.7) * a,
-    };
+    return this.shaker.offset();
   }
 
   clear(): void {
     this.pool.clear();
     this.hurtFlash = 0;
-    this.shakeAmt = 0;
+    this.shaker.clear();
   }
 
   /**
@@ -85,13 +82,30 @@ export class Effects {
 
   ingest(events: readonly GameEvent[], world: ClientWorld): void {
     for (const ev of events) this.one(ev, world);
+    this.chips(world);
+  }
+
+  /**
+   * 곡괭이질 한 번마다 그 칸 색의 흙 조각. 칸별 피해는 이벤트로 오지 않으므로
+   * 이번 스냅샷에 체력이 바뀐 칸(world.dirty)을 본다 — 지형 레이어가 비우기 전에 불린다.
+   * 다 부서진 칸은 tileBroken이 따로 터뜨리므로 건너뛴다.
+   */
+  private chips(world: ClientWorld): void {
+    for (const idx of world.dirty) {
+      if (world.tileWas.has(idx) || world.structures.has(idx)) continue;
+      const def = TILES[world.tiles[idx] as TileId];
+      if (!def.mineable || def.hp <= 0 || world.tileHp[idx] >= def.hp) continue;
+      const x = tileCenter(tileXOf(idx));
+      const y = tileCenter(tileYOf(idx)) + TILE * 0.3;
+      this.pool.burst(x, y, lighten(def.color, 0.15), FX_VIS.chipCount, FX_VIS.chipLifeMs);
+      this.pool.burst(x, y, darken(def.color, 0.3), FX_VIS.chipCount / 2, FX_VIS.chipLifeMs);
+    }
   }
 
   update(dtMs: number): void {
     this.pool.update(dtMs);
     this.hurtFlash = Math.max(0, this.hurtFlash - dtMs / VIS.flashLifeMs);
-    this.shakeAmt = Math.max(0, this.shakeAmt - dtMs / VIS.shakeLifeMs);
-    this.shakeSeed += dtMs * 0.09;
+    this.shaker.update(dtMs);
   }
 
   render(ctx: CanvasRenderingContext2D): void {
@@ -112,12 +126,16 @@ export class Effects {
         const pop = dir === null ? 0 : dir;
         this.pool.text(ev.x, ev.y - 14, String(Math.round(ev.dmg)), mine ? '#fca5a5' : '#fde68a', {
           font: HIT_VIS.damageFontBig,
+          pixel: FX_VIS.digitPx,
           vx: Math.cos(pop) * HIT_VIS.damagePopSpeed,
           vy: Math.sin(pop) * HIT_VIS.damagePopSpeed - 40,
         });
         if (mine) {
           this.hurtFlash = 1;
-          this.shakeAmt = 1;
+          this.shaker.kick(FX_VIS.hurtShakePx, FX_VIS.hurtShakeMs);
+        } else if (ev.by === world.youId) {
+          // 때린 손맛. 맞은 쪽보다 훨씬 작고 짧다 — 연타 중에 조준이 흔들리면 안 된다.
+          this.shaker.kick(FX_VIS.attackShakePx, FX_VIS.attackShakeMs);
         }
         break;
       }
@@ -126,25 +144,36 @@ export class Effects {
         this.pool.ring(ev.x, ev.y, 8, 30, '#60a5fa', 4);
         this.pool.ring(ev.x, ev.y, 4, 16, withAlpha('#ffffff', 0.8), 2);
         this.pool.burst(ev.x, ev.y, '#bfdbfe', 8, VIS.particleLifeMs * 0.7);
-        this.pool.text(ev.x, ev.y - 16, '막힘', '#bfdbfe', { life: VIS.damageTextLifeMs * 0.8 });
+        this.pool.text(ev.x, ev.y - 16, t('fx.blocked'), '#bfdbfe', { life: VIS.damageTextLifeMs * 0.8 });
         break;
       case 'death': {
         const pos = this.playerPos(world, ev.id);
         if (pos) {
           this.pool.burst(pos.x, pos.y, teamColor(pos.team), VIS.burstCount * 2);
           this.pool.ring(pos.x, pos.y, 4, 46, withAlpha(teamColor(pos.team), 0.8), 2);
+          // 몸이 사라진 자리에 연기 한 줌. 갑자기 없어지면 "튕겼나?"로 읽힌다.
+          this.pool.puff(pos.x, pos.y - 10, '#cbd5e1', FX_VIS.smokeCount, FX_VIS.smokeLifeMs);
           // 죽으면 들고 있던 것이 바닥에 떨어지고 부활은 곡괭이로 시작한다.
           // 무기가 손에서 튀어나가는 걸 보여 주면 그 규칙을 설명할 필요가 없다.
           if (ev.weapon) this.pool.toss(pos.x, pos.y, ev.weapon);
         }
         break;
       }
+      // 점령과 빼앗김은 같은 이벤트다(새 주인이 실려 온다). 이 게임에서 제일 큰 순간이라
+      // 빛 폭발 + 링 세 겹 + 흔들림. 멀리 있는 사람은 덜 흔든다 — 딴 데서 싸우는 중일 수 있다.
       case 'capture': {
         const col = teamColor(ev.team);
+        this.pool.flash(ev.x, ev.y, FX_VIS.captureFlashR, col, FX_VIS.flashLifeMs * 1.6);
+        this.pool.flash(ev.x, ev.y - 40, FX_VIS.captureFlashR * 0.5, '#ffffff', FX_VIS.flashLifeMs);
+        this.pool.ring(ev.x, ev.y, 10, 260, withAlpha(col, 0.95), 6);
         this.pool.ring(ev.x, ev.y, 10, 190, withAlpha(col, 0.95), 5);
         this.pool.ring(ev.x, ev.y, 10, 110, withAlpha('#ffffff', 0.7), 2);
-        this.pool.burst(ev.x, ev.y, col, VIS.burstCount * 3, VIS.dustLifeMs);
-        this.pool.text(ev.x, ev.y - 30, `${teamLabel(world, ev.team)} 고지 점령!`, col, {
+        this.pool.burst(ev.x, ev.y, col, VIS.burstCount * 4, VIS.dustLifeMs * 1.5);
+        this.pool.burst(ev.x, ev.y, '#ffffff', VIS.burstCount * 2, VIS.dustLifeMs);
+        const me = world.me;
+        const far = me ? Math.hypot(me.x - ev.x, me.y - ev.y) > FX_VIS.captureShakeNear : false;
+        this.shaker.kick(FX_VIS.captureShakePx * (far ? FX_VIS.captureShakeFarScale : 1), FX_VIS.captureShakeMs);
+        this.pool.text(ev.x, ev.y - 30, t('fx.captured', { team: teamLabel(world, ev.team) }), col, {
           life: VIS.damageTextLifeMs * 2, font: HIT_VIS.damageFontBig,
         });
         break;
@@ -156,7 +185,11 @@ export class Effects {
       }
       case 'tileBroken': {
         const color = TILES[ev.was].color;
-        this.pool.burst(tileCenter(tileXOf(ev.tile)), tileCenter(tileYOf(ev.tile)), color, VIS.burstCount + 4, VIS.dustLifeMs);
+        const x = tileCenter(tileXOf(ev.tile));
+        const y = tileCenter(tileYOf(ev.tile));
+        this.pool.burst(x, y, color, VIS.burstCount + 4, VIS.dustLifeMs);
+        this.pool.burst(x, y, lighten(color, 0.25), VIS.burstCount, VIS.dustLifeMs);
+        this.pool.puff(x, y, darken(color, 0.1), 4, FX_VIS.smokeLifeMs * 0.6);
         break;
       }
       case 'build':
@@ -168,24 +201,34 @@ export class Effects {
       case 'structureDown':
         this.pool.burst(tileCenter(tileXOf(ev.tile)), tileCenter(tileYOf(ev.tile)), '#9ca3af', VIS.burstCount + 6, VIS.dustLifeMs);
         break;
-      case 'explosion':
+      // 폭발: 흰 번쩍 → 불덩이 조각 → 연기. 반경 링은 "여기까지 맞았다"를 남긴다.
+      case 'explosion': {
+        this.pool.flash(ev.x, ev.y, ev.radius * 1.3, '#fb923c', FX_VIS.flashLifeMs);
         this.pool.ring(ev.x, ev.y, 6, ev.radius, '#fb923c', 4);
-        this.pool.burst(ev.x, ev.y, '#fdba74', VIS.burstCount * 2, VIS.dustLifeMs);
+        this.pool.burst(ev.x, ev.y, '#fde68a', VIS.burstCount * 2, VIS.dustLifeMs);
+        this.pool.burst(ev.x, ev.y, '#f97316', VIS.burstCount * 2, VIS.dustLifeMs * 1.2);
+        this.pool.puff(ev.x, ev.y, '#57534e', FX_VIS.smokeCount + 4, FX_VIS.smokeLifeMs * 1.3);
+        const me = world.me;
+        if (me && me.alive) {
+          const px = blastShake(Math.hypot(me.x - ev.x, me.y - ev.y), ev.radius);
+          if (px > 0) this.shaker.kick(px, FX_VIS.blastShakeMs);
+        }
         break;
+      }
       case 'loot': {
         // 땅에서 무기가 나오는 순간은 이 게임에서 제일 중요한 사건이다.
         // 흙먼지 위로 무기 색 링과 이름을 띄워, 파던 사람이 놓치지 않게 한다.
         const def = WEAPONS[ev.weapon];
         this.pool.ring(ev.x, ev.y, 4, 46, def.color, 3);
         this.pool.burst(ev.x, ev.y, def.color, VIS.burstCount, VIS.dustLifeMs);
-        this.pool.text(ev.x, ev.y - 14, def.name, def.color, { life: VIS.damageTextLifeMs * 1.6 });
+        this.pool.text(ev.x, ev.y - 14, loc(def.name), def.color, { life: VIS.damageTextLifeMs * 1.6 });
         break;
       }
       case 'bounty': {
         const pos = this.playerPos(world, ev.id);
         if (pos) {
           this.pool.text(
-            pos.x, pos.y - 34, `+${ev.ore} 광석 · +${ev.shard} 조각`,
+            pos.x, pos.y - 34, t('fx.bounty', { ore: ev.ore, shard: ev.shard }),
             TILES[Tile.SHARD_NODE].color, { life: VIS.damageTextLifeMs * 1.4 },
           );
         }
@@ -198,7 +241,7 @@ export class Effects {
           this.pool.text(
             pos.x, pos.y - 20, `+${ev.amount}`,
             TILES[ev.kind === 'ore' ? Tile.ORE_VEIN : Tile.SHARD_NODE].color,
-            { life: VIS.damageTextLifeMs * 0.7 },
+            { life: VIS.damageTextLifeMs * 0.7, pixel: FX_VIS.digitPxSmall },
           );
         }
         break;
@@ -208,7 +251,7 @@ export class Effects {
         this.pool.ring(ev.x, ev.y, 34, 6, withAlpha(HEALTH_VIS.heal, 0.9), 3);
         this.pool.burst(ev.x, ev.y, HEALTH_VIS.heal, VIS.burstCount, VIS.particleLifeMs);
         this.pool.text(ev.x, ev.y - 18, `+${Math.round(ev.amount)}`, HEALTH_VIS.heal, {
-          font: HIT_VIS.damageFontBig, life: VIS.damageTextLifeMs * 1.2,
+          font: HIT_VIS.damageFontBig, life: VIS.damageTextLifeMs * 1.2, pixel: FX_VIS.digitPx,
         });
         break;
       }

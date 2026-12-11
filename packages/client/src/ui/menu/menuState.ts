@@ -4,8 +4,9 @@
  * 씬은 프레임마다 다시 만들어질 수 있으므로(게임 → 메뉴 복귀) 이 객체는 씬 밖에서 산다.
  * 여기에는 통신이 없다 — 어느 단계에 있고 무엇을 고르는 중인지만 기억한다.
  */
-import { MATCH, ModeId, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
-import { loadName, loadRoomCode } from '../../net/session';
+import { MATCH, ModeId, type BotDifficulty, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
+import { loadName, loadRoomCode, loadSkin } from '../../net/session';
+import { platform } from '../../platform';
 import { STEP_BACK, type MenuStep } from './menuTypes';
 
 /** 봇은 최소 1, 최대 정원-1(나 한 명은 사람이므로). */
@@ -16,8 +17,12 @@ export const BOTS_DEFAULT = 3;
 export class MenuState {
   step: MenuStep = 'name';
   name = '';
+  /** 미리 채워 준 이름. 언어를 바꿀 때 이걸 저장해 버리면 '광부1234'가 영어 화면에 남는다. */
+  defaultName = '';
   mode: ModeId = ModeId.FFA;
   bots = BOTS_DEFAULT;
+  difficulty: BotDifficulty = 'normal';
+  skin = loadSkin();
   code = '';
   notice: string | null = null;
   /** 서버 응답 대기 중. 버튼을 잠그고 "…중" 문구를 띄운다. */
@@ -75,14 +80,8 @@ export class MenuState {
   }
 }
 
-/** URL의 ?code=ABCD. 옆자리에서 링크로 부를 때 쓰는 유일한 경로다. */
-const codeFromUrl = (): string => {
-  try {
-    return normalizeRoomCode(new URLSearchParams(location.search).get('code') ?? '');
-  } catch {
-    return '';
-  }
-};
+/** 초대 링크로 들어왔다면 그 방 코드. 링크 모양은 포털마다 달라서 포털에 묻는다. */
+const codeFromUrl = (): string => normalizeRoomCode(platform.inviteCode() ?? '');
 
 export interface MenuBoot {
   state: MenuState;
@@ -94,9 +93,12 @@ export interface MenuBoot {
  * 첫 화면을 정한다.
  * 링크(?code=)가 있으면 그쪽이 우선이고, 없으면 마지막에 있던 방으로 조용히 복귀를 시도한다.
  */
-export const bootMenu = (): MenuBoot => {
+export const bootMenu = (defaultName: string): MenuBoot => {
   const state = new MenuState();
-  state.name = loadName() ?? '';
+  // 이름 칸을 비워 두면 "이름부터 정하세요"가 첫 관문이 된다. 처음 온 사람은
+  // 그 관문에서 떠난다. 그럴듯한 이름을 미리 채워 두고 바꾸고 싶은 사람만 바꾸게 한다.
+  state.defaultName = defaultName;
+  state.name = loadName() ?? defaultName;
 
   const linked = codeFromUrl();
   if (isRoomCode(linked)) {
@@ -116,5 +118,5 @@ export const bootMenu = (): MenuBoot => {
   return { state, autoJoinCode: null };
 };
 
-/** 대기실에서 보여 주는 공유용 주소. */
-export const shareUrl = (code: string): string => `${location.origin}/?code=${code}`;
+/** 대기실에서 보여 주는 공유용 주소. 포털 안이면 포털의 초대 링크다. */
+export const shareUrl = (code: string): string => platform.inviteUrl(code);

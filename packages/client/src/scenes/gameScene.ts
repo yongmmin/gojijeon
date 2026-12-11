@@ -6,6 +6,7 @@
 import {
   BUILDABLE, Phase, TILES, Tile, type StructureId,
 } from '@gojijeon/shared';
+import { GameSfx } from '../audio';
 import { Camera } from '../render/camera';
 import { Effects } from '../render/effects';
 import { HitFeedback } from '../render/hitFeedback';
@@ -27,6 +28,7 @@ import { RoundEndPanel, roundReason, type RoundResult } from '../ui/roundEndPane
 import { Overlay } from '../ui/overlay';
 import { updatePauseMenu, updateStatusOverlay } from '../ui/statusOverlay';
 import type { Scene, SceneContext } from './scene';
+import { t } from '../i18n';
 
 export class GameScene implements Scene {
   private readonly cam = new Camera();
@@ -37,6 +39,7 @@ export class GameScene implements Scene {
   private readonly anim = new SwingAnim();
   /** 맞은 몸의 번쩍임과 깎여 나가는 체력 잔상. */
   private readonly hits = new HitFeedback();
+  private readonly sfx = new GameSfx();
   private readonly hud: Hud;
   private readonly overlay = new Overlay();
   /** 전투 개시처럼 한 프레임에 터져야 하는 알림. */
@@ -65,7 +68,7 @@ export class GameScene implements Scene {
   private nowMs = performance.now();
 
   constructor(private readonly ctx: SceneContext) {
-    this.hud = new Hud({ onLeave: () => this.leave() });
+    this.hud = new Hud({ onMenu: () => { this.paused = true; } });
     this.loot = new LootPanel();
     this.build = new BuildPalette((s) => {
       this.structure = s;
@@ -85,7 +88,7 @@ export class GameScene implements Scene {
     this.nowMs = now;
 
     this.sample = buffer.sample(now);
-    this.cam.setViewport(view.w, view.h);
+    this.cam.setViewport(view.w, view.h, Math.min(2, window.devicePixelRatio || 1));
 
     const me = world.me;
 
@@ -108,9 +111,15 @@ export class GameScene implements Scene {
     this.moveCamera(dtMs, me !== null && me.alive && !me.spectating, myX, myY);
 
     // 조준은 언제나 화면의 마우스 위치를 향한다 — 죽어 있어도 각도 자체는 유효하다.
-    const wx = this.cam.screenToWorldX(input.mouseX);
-    const wy = this.cam.screenToWorldY(input.mouseY);
-    this.aim = Math.atan2(wy - myY, wx - myX);
+    // 손가락 조작은 화면 위의 점이 아니라 각도를 직접 준다(스틱에는 커서가 없다).
+    const touchAim = input.aimOverride();
+    if (touchAim !== null) {
+      this.aim = touchAim;
+    } else {
+      const wx = this.cam.screenToWorldX(input.mouseX);
+      const wy = this.cam.screenToWorldY(input.mouseY);
+      this.aim = Math.atan2(wy - myY, wx - myX);
+    }
 
     this.handleCommands(myX, myY);
 
@@ -140,18 +149,20 @@ export class GameScene implements Scene {
       }
       // 준비 시간이 10초뿐이라 상단 글자가 바뀌는 것만으로는 아무도 못 알아챈다.
       else if (ev.t === 'phase' && ev.phase === Phase.COMBAT) {
-        this.announce.show('전투 시작', '고지로!', now);
+        this.announce.show(t('announce.fight'), t('announce.fightSub'), now);
       }
     }
 
     // 구역이 줄기 시작하는 순간은 이벤트로 오지 않는다. 플래그가 서는 프레임을 잡는다.
     const shrinking = world.snapshot?.zone?.shrinking ?? false;
     if (shrinking && !this.wasShrinking) {
-      this.announce.show('구역이 좁아진다', '경계 안으로', now);
+      this.announce.show(t('announce.zone'), t('announce.zoneSub'), now);
     }
     this.wasShrinking = shrinking;
     this.effects.ingest(events, world);
     this.hits.ingest(events, this.nowMs);
+    this.anim.ingest(events, this.nowMs);
+    this.sfx.update(events, world, this.cam.x, this.cam.y);
     this.effects.update(dtMs);
 
     this.tiles.sync(world);
@@ -164,12 +175,14 @@ export class GameScene implements Scene {
     world.dirty.clear();
     world.tileWas.clear();
 
-    this.hud.update({ world, rttMs: stats.rttMs, fps: stats.fps });
+    this.hud.update({ world, rttMs: stats.rttMs });
     this.loot.update(this.lootOpen);
     this.build.update(me, this.structure, this.buildOpen);
     updateStatusOverlay(world, this.overlay, this.hud, this.result, this.lastResult);
     this.announce.update(now);
-    updatePauseMenu(this.pause, this.paused, {
+    // 혼자 하기에서는 메뉴를 연 동안 판이 실제로 멈춘다(서버 방에서는 무시된다).
+    this.ctx.conn.setPaused('menu', this.paused);
+    updatePauseMenu(this.pause, this.paused, this.ctx.conn.isLocal, {
       onResume: () => { this.paused = false; },
       onLeave: () => this.leave(),
     });
@@ -255,6 +268,12 @@ export class GameScene implements Scene {
           break;
         case 'cycleFollow':
           this.cycleFollow();
+          break;
+        case 'toggleStandings':
+          this.hud.toggleStandings();
+          break;
+        case 'toggleHelp':
+          this.hud.toggleHelp();
           break;
         case 'escape':
           // 열린 패널이 있으면 그것부터 닫는다. 아무것도 없을 때만 일시정지 메뉴.

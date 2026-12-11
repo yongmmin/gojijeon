@@ -8,7 +8,7 @@
 import {
   BUILDING, PLAYER, STRUCTURES, TILE, Tile, WEAPONS,
   buildTargetTile, dist2, inBounds, tileCenter,
-  type NetPlayer, type Player, type StructureId,
+  type ActionFail, type NetPlayer, type Player, type StructureId,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 
@@ -16,7 +16,8 @@ export interface Ghost {
   tx: number;
   ty: number;
   ok: boolean;
-  reason: string;
+  /** 못 짓는 이유. 서버의 거부 코드와 같은 것을 쓴다. */
+  reason: ActionFail | null;
 }
 
 export const computeGhost = (
@@ -37,21 +38,21 @@ export const computeGhost = (
   const cx = tileCenter(tx);
   const cy = tileCenter(ty);
 
-  const fail = (reason: string): Ghost => ({ tx, ty, ok: false, reason });
+  const fail = (reason: ActionFail): Ghost => ({ tx, ty, ok: false, reason });
 
-  if (!def || def.buildPower <= 0) return fail('망치가 없음');
-  if (!inBounds(tx, ty)) return fail('맵 밖');
-  if (world.tileAt(tx, ty) !== Tile.EMPTY) return fail('빈 칸이 아님');
-  if (dist2(x, y, cx, cy) > BUILDING.range ** 2) return fail('너무 멈');
-  if (me.ore < sdef.cost.ore || me.shard < sdef.cost.shard) return fail('자원 부족');
+  if (!def || def.buildPower <= 0) return fail('noHammer');
+  if (!inBounds(tx, ty)) return fail('outOfMap');
+  if (world.tileAt(tx, ty) !== Tile.EMPTY) return fail('notEmpty');
+  if (dist2(x, y, cx, cy) > BUILDING.range ** 2) return fail('tooFar');
+  if (me.ore < sdef.cost.ore || me.shard < sdef.cost.shard) return fail('noResources');
 
   const half = TILE / 2 + PLAYER.radius;
   for (const other of world.snapshot?.players ?? []) {
     if (!other.alive) continue;
-    if (Math.abs(other.x - cx) < half && Math.abs(other.y - cy) < half) return fail('누가 서 있음');
+    if (Math.abs(other.x - cx) < half && Math.abs(other.y - cy) < half) return fail('occupied');
   }
 
-  return { tx, ty, ok: true, reason: sdef.name };
+  return { tx, ty, ok: true, reason: null };
 };
 
 export const drawGhost = (ctx: CanvasRenderingContext2D, ghost: Ghost, structure: StructureId): void => {

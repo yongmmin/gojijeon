@@ -9,14 +9,15 @@
  */
 import { ModeId } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
+import { t } from '../i18n';
 
 export const teamLabel = (world: ClientWorld, team: number): string => {
-  if (world.mode === ModeId.TEAM) return `${team}팀`;
+  if (world.mode === ModeId.TEAM) return t('team.n', { n: team });
 
   const me = world.me;
-  if (me && me.team === team) return '나';
+  if (me && me.team === team) return t('team.me');
 
   const owner = world.snapshot?.players.find((p) => p.team === team);
   // 이미 나간 사람의 팀 번호가 남아 있을 수 있다. 그때만 번호로 떨어진다.
-  return owner ? owner.name : `${team}팀`;
+  return owner ? owner.name : t('team.n', { n: team });
 };

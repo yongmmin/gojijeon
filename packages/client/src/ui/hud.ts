@@ -5,49 +5,55 @@
  * 접속자 목록을 그 아래로 내린다.
  */
 import {
-  OUTPOST, PLAYER, Phase, TICK_HZ, TICK_MS, TILE, TILES, Tile, WEAPONS, ZONE,
+  OUTPOST, PLAYER, Phase, weaponSpeedFactor, TICK_HZ, TICK_MS, TILE, TILES, Tile, WEAPONS, ZONE,
   type NetPlayer, type Snapshot,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
-import { VIS, ZONE_VIS } from '../render/visualConfig';
+import { isTouch } from '../device';
+import { VIS, ZONE_VIS, minimapLayout } from '../render/visualConfig';
 import { teamColor } from '../render/colors';
 import { teamLabel } from '../render/teamLabel';
 import { weaponIcon } from './weaponIcon';
 import { OutpostBanner } from './outpostBanner';
 import { StandingsTable } from './standingsTable';
 import { el, formatClock, setShown, setText } from './dom';
+import { loc, t, type MsgKey } from '../i18n';
 
-const PHASE_LABEL: Record<Phase, string> = {
-  [Phase.LOBBY]: '대기',
-  [Phase.PREP]: '준비',
-  [Phase.COMBAT]: '전투',
-  [Phase.ROUND_END]: '라운드 종료',
-  [Phase.MATCH_END]: '매치 종료',
+const PHASE_LABEL: Record<Phase, MsgKey> = {
+  [Phase.LOBBY]: 'phase.lobby',
+  [Phase.PREP]: 'phase.prep',
+  [Phase.COMBAT]: 'phase.combat',
+  [Phase.ROUND_END]: 'phase.roundEnd',
+  [Phase.MATCH_END]: 'phase.matchEnd',
 };
 
-/**
- * 페이즈 이름만으로는 "지금 뭘 못 하는지"를 알 수 없다.
- * 준비 중에도 사람은 때릴 수 있다는 것과, 막힌 것은 중앙뿐이라는 것을 같이 적는다.
- */
-const PHASE_NOTE: Partial<Record<Phase, string>> = {
-  [Phase.PREP]: '중앙 봉쇄 — 고지는 아직 점령할 수 없다 · 사람은 지금도 때릴 수 있다',
-  [Phase.COMBAT]: '봉쇄 해제 — 고지를 지키면 내 것이 된다',
-};
+/** 이 지연(ms)을 넘으면 화면에 알린다. 그 밑에서는 숫자가 보여 봤자 불안만 준다. */
+const LAG_WARN_MS = 100;
 
-// 점령 시간은 밸런스 값이다 — 숫자를 여기 적어 두면 balance.ts를 고칠 때마다 거짓말이 된다.
-const HINTS =
-  'WASD 이동 · 좌클릭 공격/채굴 · E 줍기 · Q 버리기 · B 건설 · C 무기는 어디서 나오나 · ' +
-  `맵 한가운데 고지를 우리 팀만 ${Math.round(OUTPOST.captureTicks / TICK_HZ)}초 지키면 점령(포탑이 선다) · ` +
-  'F 관전 카메라 · ESC 메뉴';
+const HELP_SEEN_KEY = 'burrow.helpSeen';
+const helpSeen = (): boolean => {
+  try {
+    return localStorage.getItem(HELP_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const markHelpSeen = (): void => {
+  try {
+    localStorage.setItem(HELP_SEEN_KEY, '1');
+  } catch {
+    /* 못 저장하면 다음에도 안내가 한 번 더 뜰 뿐이다. */
+  }
+};
 
 export interface HudHandlers {
-  onLeave: () => void;
+  /** 일시정지 메뉴를 연다(나가기는 그 안에 있다). */
+  onMenu: () => void;
 }
 
 export interface HudModel {
   world: ClientWorld;
   rttMs: number;
-  fps: number;
 }
 
 export class Hud {
@@ -56,28 +62,42 @@ export class Hud {
   private readonly resNode = el('div', { class: 'mono' });
   private readonly netNode = el('div', { class: 'muted mono' });
   private readonly phaseNode = el('div');
-  private readonly clockNode = el('div', { class: 'mono' });
+  private readonly clockNode = el('div', { class: 'mono hud-clock' });
   private readonly scoreNode = el('div', { class: 'muted' });
-  private readonly phaseNote = el('div', { class: 'muted' });
   private readonly zoneNode = el('div', { class: 'muted mono' });
   private readonly weaponNode = el('div');
+  /** 이동 속도 배수. 무기마다 다르다는 것이 숫자로 보여야 고를 때 계산에 들어간다. */
+  private readonly speedNode = el('span', { class: 'mono hud-speed' });
   private readonly weaponIcon = weaponIcon(22);
   private readonly outpost = new OutpostBanner();
   private readonly hpFill = el('i');
   private readonly hpText = el('div', { class: 'muted mono' });
-  private readonly standings = StandingsTable.titled('compact', '순위');
-  private readonly noticeNode = el('div', { class: 'panel corner bc' });
+  private readonly standings = StandingsTable.titled('compact', t('hud.standings'));
+  private readonly standingsBox = el('div', { class: 'panel corner tr hud-standings' });
+  /**
+   * 키보드 안내. 처음 온 사람에게만 필요하고, 익숙한 사람에게는 화면만 가린다.
+   * 그래서 첫 라운드가 끝날 때까지만 저절로 보이고, 이후로는 H로 불러낸다.
+   * 고지 규칙 설명은 여기 두지 않는다 — 고지 줄("N초 서 있으면 점령")이 그 자리에서 가르친다.
+   */
+  private readonly hintsNode =el('div', { class: 'panel corner bc muted hud-hints', text: t('hud.hints') });
+  /** Tab으로 여닫는다. 상시로 펴 두면 화면 오른쪽 3분의 1이 표가 된다(800×450 실측). */
+  private standingsOpen = false;
+  /** H로 여닫는다. null이면 "아직 안 건드림" — 첫 라운드 동안 저절로 보인다. */
+  private helpOpen: boolean | null = helpSeen() ? false : null;
+  private readonly noticeNode = el('div', { class: 'panel corner bc hud-notice' });
+  private readonly topCenter = el('div', { class: 'panel corner tc' });
+  /** 주 입력이 손가락인가. 세션 중에 바뀌지 않으므로 한 번만 묻는다. */
+  private readonly touch = isTouch();
 
   constructor(handlers: HudHandlers) {
     this.root.append(
       this.buildTopLeft(),
       this.buildTopCenter(),
-      this.outpost.root,
       this.buildBottomLeft(),
       this.buildStandings(),
-      this.buildHints(),
+      this.hintsNode,
       this.buildNotice(),
-      this.buildLeave(handlers.onLeave),
+      this.buildMenuButton(handlers.onMenu),
     );
   }
 
@@ -85,28 +105,49 @@ export class Hud {
     setShown(this.root, v);
   }
 
-  update({ world, rttMs, fps }: HudModel): void {
+  toggleStandings(): void {
+    this.standingsOpen = !this.standingsOpen;
+  }
+
+  toggleHelp(): void {
+    this.helpOpen = !(this.helpOpen ?? true);
+  }
+
+  update({ world, rttMs }: HudModel): void {
     const snap = world.snapshot;
     const me = world.me;
 
-    setText(this.resNode, `광석 ${me ? me.ore : 0}   조각 ${me ? me.shard : 0}`);
-    setText(this.netNode, `${Math.round(rttMs)}ms · ${Math.round(fps)}fps`);
+    setText(this.resNode, t('hud.resources', { ore: me ? me.ore : 0, shard: me ? me.shard : 0 }));
+    // fps·평상시 지연은 개발자용 숫자라 보여 주지 않는다. 체감과 직결되는 나쁜 지연만 알린다.
+    const lagging = rttMs >= LAG_WARN_MS;
+    setShown(this.netNode, lagging);
+    if (lagging) setText(this.netNode, t('hud.lag', { ms: Math.round(rttMs) }));
+
+    this.layoutStandings();
+    setShown(this.standingsBox, this.standingsOpen);
 
     if (snap) {
-      setText(this.phaseNode, PHASE_LABEL[snap.phase] ?? snap.phase);
-      const note = PHASE_NOTE[snap.phase] ?? '';
-      setText(this.phaseNote, note);
-      setShown(this.phaseNote, note !== '');
+      setText(this.phaseNode, t(PHASE_LABEL[snap.phase]));
+      // 첫 라운드가 끝나는 걸 봤다면 이제 조작을 아는 사람이다.
+      if (snap.phase === Phase.ROUND_END && this.helpOpen === null) {
+        this.helpOpen = false;
+        markHelpSeen();
+      }
       this.updateZone(snap.zone, me);
       const remain = ((snap.phaseEndTick - snap.tick) * TICK_MS) / 1000;
       setText(this.clockNode, formatClock(remain));
-      setText(this.scoreNode, `라운드 ${snap.round}   ${formatScore(world, snap.score)}`);
+      setText(this.scoreNode, t('hud.round', { n: snap.round, score: formatScore(world, snap.score) }));
       this.standings.table.update(world);
     }
+    setShown(this.hintsNode, this.helpOpen ?? true);
     this.outpost.update(world, snap?.outpost);
 
     const def = me && me.weapon ? WEAPONS[me.weapon] : null;
-    setText(this.weaponNode, def ? def.name : '맨손');
+    setText(this.weaponNode, def ? loc(def.name) : t('hud.unarmed'));
+    const pct = Math.round((weaponSpeedFactor(me ? me.weapon : null) - 1) * 100);
+    setShown(this.speedNode, pct !== 0);
+    setText(this.speedNode, t('hud.speed', { pct: pct > 0 ? `+${pct}%` : `${pct}%` }));
+    this.speedNode.classList.toggle('slow', pct < 0);
     this.weaponIcon.set(def ? def.id : null, def ? def.color : null);
     const hp = me ? Math.max(0, me.hp) : 0;
     this.hpFill.style.width = `${(hp / PLAYER.maxHp) * 100}%`;
@@ -118,13 +159,16 @@ export class Hud {
    * 밖에 있으면 화면 경고와 같은 말을 한 번 더 한다.
    */
   private updateZone(zone: Snapshot['zone'] | undefined, me: NetPlayer | null): void {
-    setShown(this.zoneNode, zone !== undefined);
+    const out = !!zone && me !== null && me.alive && Math.hypot(me.x - zone.x, me.y - zone.y) > zone.radius;
+    // 구역이 가만히 있을 때 반경 숫자는 아무 행동도 요구하지 않는다. 움직여야 할 때만 띄운다.
+    setShown(this.zoneNode, !!zone && (out || zone.shrinking));
     if (!zone) return;
     const tiles = Math.round(zone.radius / TILE);
-    const out = me !== null && me.alive && Math.hypot(me.x - zone.x, me.y - zone.y) > zone.radius;
     setText(
       this.zoneNode,
-      out ? `구역 밖 — 초당 ${ZONE.damagePerSecond} 피해` : `구역 반경 ${tiles}칸${zone.shrinking ? ' · 좁아지는 중' : ''}`,
+      out
+        ? t('hud.outsideZone', { dps: ZONE.damagePerSecond })
+        : t(zone.shrinking ? 'hud.zoneShrinking' : 'hud.zone', { n: tiles }),
     );
     this.zoneNode.style.color = out || zone.shrinking ? ZONE_VIS.color : '';
   }
@@ -135,29 +179,22 @@ export class Hud {
     if (text !== null) setText(this.noticeNode, text);
   }
 
-  /** ESC를 모르는 사람도 방을 떠날 수 있어야 한다. 구석에 작게 둔다. */
-  private buildLeave(onLeave: () => void): HTMLElement {
-    const btn = el('button', { class: 'clickable', text: '나가기' });
-    btn.style.position = 'absolute';
-    btn.style.right = '12px';
-    btn.style.bottom = '12px';
-    btn.style.padding = '5px 10px';
-    btn.style.fontSize = '12px';
-    btn.addEventListener('click', onLeave);
+  /**
+   * ESC를 모르는 사람도 메뉴를 열 수 있어야 한다. 구석에 작게 둔다.
+   *
+   * 예전에는 이 자리가 곧장 '나가기'였다. 한 번 잘못 누르면 판에서 튕겨 나가는
+   * 버튼을 마우스가 자주 지나가는 구석에 두는 건 함정이다. 나가기는 메뉴 안으로
+   * 넣어 한 번 더 확인하게 한다. 터치에서는 CSS가 숨긴다(우상단 메뉴 버튼이 같은 일).
+   */
+  private buildMenuButton(onMenu: () => void): HTMLElement {
+    const btn = el('button', { class: 'clickable btn-leave', text: t('hud.menu') });
+    btn.addEventListener('click', onMenu);
     return btn;
   }
 
   private buildNotice(): HTMLElement {
-    this.noticeNode.style.bottom = '48px';
-    this.noticeNode.style.whiteSpace = 'nowrap';
     setShown(this.noticeNode, false);
     return this.noticeNode;
-  }
-
-  private buildHints(): HTMLElement {
-    const node = el('div', { class: 'panel corner bc muted', text: HINTS });
-    node.style.whiteSpace = 'nowrap';
-    return node;
   }
 
   private buildTopLeft(): HTMLElement {
@@ -172,29 +209,47 @@ export class Hud {
   }
 
   private buildTopCenter(): HTMLElement {
-    this.clockNode.style.fontSize = '22px';
     this.phaseNode.style.letterSpacing = '2px';
-    this.phaseNote.style.maxWidth = '420px';
-    return el('div', { class: 'panel corner tc' }, [
-      this.phaseNode, this.clockNode, this.phaseNote, this.zoneNode, this.scoreNode,
-    ]);
+    const strip = el('div', { class: 'hud-strip' }, [this.phaseNode, this.clockNode, this.scoreNode]);
+    // 고지 줄을 이 패널 안에 넣는다. 따로 띄웠더니 상단 패널 아래로 쌓여 내려와
+    // 800×450에서 화면 한가운데 — 내 캐릭터 바로 위를 덮었다.
+    this.topCenter.append(
+      strip, this.outpost.root, this.zoneNode,
+    );
+    return this.topCenter;
   }
 
+  /** 무기·체력. 터치에서는 CSS가 좌상단 아래로 올린다 — 왼쪽 아래는 조이스틱 자리다. */
   private buildBottomLeft(): HTMLElement {
-    const bar = el('div', { class: 'bar' }, [this.hpFill]);
-    bar.style.width = '180px';
-    return el('div', { class: 'panel corner bl' }, [
-      el('div', { class: 'chips' }, [this.weaponIcon.node, this.weaponNode]),
-      bar,
+    return el('div', { class: 'panel corner bl hud-self' }, [
+      el('div', { class: 'chips' }, [this.weaponIcon.node, this.weaponNode, this.speedNode]),
+      el('div', { class: 'bar hp-bar' }, [this.hpFill]),
       this.hpText,
     ]);
   }
 
   private buildStandings(): HTMLElement {
-    const box = el('div', { class: 'panel corner tr' }, [this.standings.root]);
-    // 미니맵은 캔버스가 우상단에 그리므로 순위표를 그 아래로 민다.
-    box.style.top = `${VIS.minimap.size + VIS.minimap.margin * 2}px`;
-    return box;
+    this.standingsBox.append(this.standings.root);
+    this.layoutStandings();
+    return this.standingsBox;
+  }
+
+  /**
+   * 미니맵은 캔버스가 우상단에 그리므로 순위표를 그 아래로 민다.
+   *
+   * 미니맵 크기가 뷰포트에 따라 달라지니 상수로 박을 수 없다 — 같은 계산을
+   * minimapLayout() 하나에서만 읽어야 둘이 어긋나지 않는다. 창 크기 변경을
+   * 따로 구독하지 않는 것은, 어차피 update()가 매 프레임 돌고 값이 바뀔 때만
+   * style을 건드리기 때문이다(리스너 해제 시점을 신경 쓸 일이 없어진다).
+   */
+  private layoutStandings(): void {
+    const box = minimapLayout(window.innerWidth, window.innerHeight, this.touch);
+    const top = `${box.bottom}px`;
+    // 남은 높이를 넘기면 아래쪽 HUD를 덮는다. 넘치는 만큼은 잘라 낸다.
+    const room = `${Math.max(0, window.innerHeight - box.bottom - VIS.minimap.margin)}px`;
+    if (this.standingsBox.style.top === top && this.standingsBox.style.maxHeight === room) return;
+    this.standingsBox.style.top = top;
+    this.standingsBox.style.maxHeight = room;
   }
 }
 

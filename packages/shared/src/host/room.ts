@@ -7,20 +7,45 @@
  * 싱글 플레이도 그냥 방이다. 사람 하나에 봇 여럿인 방일 뿐이라,
  * 싱글/멀티를 가르는 분기가 이 파일에 거의 없다.
  */
-import type { WebSocket } from 'ws';
-import {
-  MATCH, ModeId, NET, OUTPOST, Phase, TICK_MS,
-  applyAction, createPlayer, createWorld, encodeRLE, encodeServer, getMode,
-  isZoneShrinking, resetMatch, respawn, standings, startRound, stepWorld, zoneCenter, zoneRadius,
-  type GameEvent, type GameMode, type LobbyPlayer, type NetDrop, type NetPlayer,
-  type NetProjectile, type NetStructure, type Player, type PlayerAction, type PlayerId,
-  type RoomInfo, type ServerMessage, type Snapshot, type World,
-} from '@gojijeon/shared';
+
+/**
+ * 방이 클라 하나와 말하는 통로. 서버에서는 ws의 WebSocket이 그대로 맞고,
+ * 브라우저 혼자 하기에서는 메모리 안의 가짜 소켓이 맞는다(client/net/localSocket.ts).
+ * 방이 소켓에서 쓰는 것은 이 네 가지뿐이다 — 그래서 이 파일이 shared에 있을 수 있다.
+ */
+export interface RoomSocket {
+  readonly readyState: number;
+  send(data: string): void;
+  close(): void;
+  terminate(): void;
+}
+import { MATCH, NET, OUTPOST, TICK_MS, type BotDifficulty } from '../config/balance.js';
+import { randomSkin } from '../cosmetics.js';
+import { getMode } from '../modes/index.js';
+import { type GameMode } from '../modes/mode.js';
+import { encodeServer } from '../protocol/codec.js';
+import { type LobbyPlayer, type NetDrop, type NetPlayer, type NetProjectile, type NetStructure, type LeftReason, type RoomInfo, type ServerMessage, type Snapshot } from '../protocol/messages.js';
+import { encodeRLE } from '../protocol/rle.js';
+import { applyAction, type PlayerAction } from '../sim/actions.js';
+import { resetMatch, startRound } from '../sim/match.js';
+import { standings } from '../sim/standings.js';
+import { stepWorld } from '../sim/tick.js';
+import { createPlayer, createWorld, respawn } from '../sim/world.js';
+import { isZoneShrinking, zoneCenter, zoneRadius } from '../sim/zone.js';
+import { type Lang } from '../text.js';
+import { ModeId, Phase, type GameEvent, type Player, type PlayerId, type World } from '../types.js';
 import { BotBrain, botName, driveBots } from './ai.js';
+
+/**
+ * 이름을 비워 보낸 연결에 붙이는 이름. 정상 클라는 언어에 맞는 기본 이름을 채워
+ * 보내므로 여기까지 오는 건 도구나 고장 난 클라뿐이다. 서버는 보는 사람의 언어를
+ * 모르니 어느 쪽에서도 읽히는 영어로 둔다.
+ */
+export const FALLBACK_NAME = 'Player';
 
 interface Client {
   id: PlayerId;
-  socket: WebSocket;
+  socket: RoomSocket;
   token: string;
   lastSeen: number;
   /** 서버가 마지막으로 처리한 입력 번호. 클라가 지연을 가늠하는 데 쓴다. */
@@ -53,6 +78,10 @@ export interface RoomOptions {
   mode: ModeId;
   single: boolean;
   seed?: number;
+  /** 봇 이름 언어. */
+  lang?: Lang;
+  /** 봇 난이도. */
+  difficulty?: BotDifficulty;
 }
 
 export class Room {
@@ -70,11 +99,17 @@ export class Room {
   private lastRound = 0;
   /** 소켓으로 들어왔지만 아직 틱에 실리지 않은 이벤트(채팅 등). */
   private pendingEvents: GameEvent[] = [];
-  private timer: NodeJS.Timeout | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
   private accumulator = 0;
   private lastStepAt = 0;
 
-  constructor({ code, mode, single, seed }: RoomOptions) {
+  private readonly lang: Lang;
+
+  private readonly difficulty: BotDifficulty;
+
+  constructor({ code, mode, single, seed, lang = 'en', difficulty = 'normal' }: RoomOptions) {
+    this.lang = lang;
+    this.difficulty = difficulty;
     this.code = code;
     this.single = single;
     this.mode = getMode(mode);
@@ -158,10 +193,10 @@ export class Room {
   // ── 사람 입퇴장 ────────────────────────────────────────────────────────────
 
   /** 새 사람을 받는다. 자리가 없으면 null. */
-  addHuman(socket: WebSocket, name: string, token: string): PlayerId | null {
+  addHuman(socket: RoomSocket, name: string, token: string, skin = 0): PlayerId | null {
     if (this.isFull) return null;
     const id = this.nextPlayerId++;
-    const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id));
+    const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id), false, skin);
     p.spectating = true;
     this.clients.set(id, this.makeClient(id, socket, token));
     if (this.hostId === 0) this.hostId = id;
@@ -197,7 +232,7 @@ export class Room {
   }
 
   /** 끊겼던 사람이 같은 토큰으로 돌아왔다. */
-  resume(socket: WebSocket, playerId: PlayerId, name: string, token: string): boolean {
+  resume(socket: RoomSocket, playerId: PlayerId, name: string, token: string): boolean {
     const p = this.world.players.get(playerId);
     if (!p || this.clients.has(playerId)) return false;
     p.connected = true;
@@ -213,7 +248,7 @@ export class Room {
     return true;
   }
 
-  private makeClient(id: PlayerId, socket: WebSocket, token: string): Client {
+  private makeClient(id: PlayerId, socket: RoomSocket, token: string): Client {
     return {
       id, socket, token,
       lastSeen: Date.now(), lastAck: 0, ready: false,
@@ -249,7 +284,7 @@ export class Room {
   }
 
   /** 방이 사라질 때. 남아 있는 사람에게 사유를 알리고 소켓을 닫는다. */
-  close(reason: string): void {
+  close(reason: LeftReason): void {
     for (const c of this.clients.values()) {
       this.send(c.socket, { t: 'left', reason });
       c.socket.close();
@@ -274,10 +309,10 @@ export class Room {
     while (this.brains.size < want) {
       const id = this.nextPlayerId++;
       const p = createPlayer(
-        this.world, id, botName(this.brains.size), this.mode.assignTeam(this.world, id), true,
+        this.world, id, botName(this.brains.size, this.lang), this.mode.assignTeam(this.world, id), true, randomSkin(),
       );
       p.spectating = true;
-      this.brains.set(id, new BotBrain(id));
+      this.brains.set(id, new BotBrain(id, this.difficulty));
       if (this.inMatch) this.joinInProgress(p);
     }
     this.broadcastLobby();
@@ -375,7 +410,9 @@ export class Room {
    */
   private changeMode(modeId: ModeId): void {
     const humans = [...this.clients.keys()].map((id) => ({
-      id, name: this.world.players.get(id)?.name ?? '이름없음',
+      id,
+      name: this.world.players.get(id)?.name ?? FALLBACK_NAME,
+      skin: this.world.players.get(id)?.skin ?? 0,
     }));
     const bots = this.brains.size;
 
@@ -388,8 +425,8 @@ export class Room {
     });
     this.brains.clear();
 
-    for (const { id, name } of humans) {
-      const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id));
+    for (const { id, name, skin } of humans) {
+      const p = createPlayer(this.world, id, name, this.mode.assignTeam(this.world, id), false, skin);
       p.connected = true;
       p.spectating = true;
     }
@@ -402,7 +439,7 @@ export class Room {
 
   // ── 송신 ───────────────────────────────────────────────────────────────────
 
-  private send(socket: WebSocket, m: ServerMessage): void {
+  private send(socket: RoomSocket, m: ServerMessage): void {
     if (socket.readyState !== 1) return;
     socket.send(encodeServer(m));
   }
@@ -450,6 +487,7 @@ export class Room {
       ready: p.bot ? true : (this.clients.get(p.id)?.ready ?? false),
       connected: p.connected,
       bot: p.bot,
+      skin: p.skin,
     }));
     const msg: ServerMessage = {
       t: 'lobby', room: this.roomInfo(), players, canStart: this.canStart(),
@@ -529,6 +567,7 @@ export class Room {
         mining: p.miningTile,
         respawnIn: !p.alive && p.respawnTick > w.tick ? p.respawnTick - w.tick : 0,
         bot: p.bot,
+        skin: p.skin,
       });
     }
 

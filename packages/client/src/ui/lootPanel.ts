@@ -7,14 +7,15 @@
  * 목록은 LOOT_POOL을 그대로 순회한다. 무기가 늘면 항목도 따라 늘고,
  * dropWeight만 바꿔도 여기 숫자가 맞춰 움직인다.
  */
-import { LOOT, LOOT_POOL, RESOURCE, STRUCTURES, lootOdds } from '@gojijeon/shared';
+import { LOOT, LOOT_POOL, RESOURCE, STRUCTURES, TILES, Tile, lootOdds, type WeaponDef } from '@gojijeon/shared';
+import { loc, t, type MsgKey } from '../i18n';
 import { weaponIcon } from './weaponIcon';
 import { el, setShown } from './dom';
 
-const RARITY_LABEL: Record<string, string> = {
-  common: '흔함',
-  uncommon: '드묾',
-  rare: '희귀',
+const RARITY_LABEL: Record<WeaponDef['rarity'], MsgKey> = {
+  common: 'loot.rarity.common',
+  uncommon: 'loot.rarity.uncommon',
+  rare: 'loot.rarity.rare',
 };
 
 export class LootPanel {
@@ -37,12 +38,15 @@ export class LootPanel {
 
     const pct = (v: number): string => `${Math.round(v * 100)}%`;
     this.root.append(
-      el('div', { text: '무기는 만들 수 없다. 땅에서 나온다.' }),
+      el('div', { text: t('loot.title') }),
       el('div', {
         class: 'muted',
-        text:
-          `흙벽 ${pct(LOOT.softWallChance)} · 광맥 ${pct(LOOT.oreVeinChance)} 확률로 드랍 · ` +
-          '죽은 사람도 들고 있던 걸 떨군다',
+        text: t('loot.odds', {
+          dirt: loc(TILES[Tile.SOFT_WALL].name),
+          dirtPct: pct(LOOT.softWallChance),
+          vein: loc(TILES[Tile.ORE_VEIN].name),
+          veinPct: pct(LOOT.oreVeinChance),
+        }),
       }),
     );
 
@@ -53,12 +57,12 @@ export class LootPanel {
       const icon = weaponIcon(20);
       icon.set(def.id, def.color);
       row.append(
-        el('div', { class: 'chip', title: def.blurb }, [
+        el('div', { class: 'chip', title: loc(def.blurb) }, [
           icon.node,
-          el('span', { text: def.name }),
+          el('span', { text: loc(def.name) }),
           el('span', {
             class: 'cost',
-            text: `${RARITY_LABEL[def.rarity] ?? def.rarity} ${Math.round(odds.get(def.id) ?? 0)}%`,
+            text: `${t(RARITY_LABEL[def.rarity])} ${Math.round(odds.get(def.id) ?? 0)}%`,
           }),
         ]),
       );
@@ -68,15 +72,11 @@ export class LootPanel {
     this.root.append(
       el('div', {
         class: 'muted',
-        text:
-          `구급품은 뚫은 칸에서 ${pct(LOOT.healthChance)} 확률로 따로 나온다(+${RESOURCE.healthAmount} 회복). ` +
-          '체력이 가득하면 줍지 않고 바닥에 남으므로, 다친 뒤 되돌아가면 된다.',
+        text: t('loot.medkit', { pct: pct(LOOT.healthChance), hp: RESOURCE.healthAmount }),
       }),
       el('div', {
         class: 'muted',
-        text:
-          `광석은 벽·문·화톳불에 쓴다. ${STRUCTURES.turret.name}만 코어 조각을 요구하고, ` +
-          '조각은 적을 죽이거나 맵 중앙을 점령해야 나온다.',
+        text: t('loot.ore', { turret: loc(STRUCTURES.turret.name) }),
       }),
     );
   }

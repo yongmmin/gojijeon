@@ -9,6 +9,7 @@
  * 다르게 생겼던 것이 이번 개편의 원인이었다.
  */
 import { MODES, ModeId } from '@gojijeon/shared';
+import { loc, t, type MsgKey } from '../../i18n';
 import { el } from '../dom';
 import { choiceCard, choiceGrid, type ChoiceCard } from './choiceCard';
 
@@ -20,9 +21,9 @@ import { choiceCard, choiceGrid, type ChoiceCard } from './choiceCard';
  * `rule`은 blurb의 몇 번째 문장이 승리 조건인지(모드마다 서술 순서가 다르다).
  * 표에 없는 모드는 blurb 앞 두 문장으로 떨어진다.
  */
-const CARD: Partial<Record<ModeId, { side: string; rule: number }>> = {
-  [ModeId.FFA]: { side: '전원이 적이다.', rule: 1 },
-  [ModeId.TEAM]: { side: '두 팀으로 나뉜다.', rule: 0 },
+const CARD: Partial<Record<ModeId, { side: MsgKey; rule: number }>> = {
+  [ModeId.FFA]: { side: 'mode.sideFfa', rule: 1 },
+  [ModeId.TEAM]: { side: 'mode.sideTeam', rule: 0 },
 };
 
 const sentences = (s: string): string[] =>
@@ -32,7 +33,7 @@ const cardLines = (mode: ModeId, blurb: string): string[] => {
   const parts = sentences(blurb);
   const spec = CARD[mode];
   if (!spec) return parts.slice(0, 2);
-  return [spec.side, parts[spec.rule] ?? blurb];
+  return [t(spec.side), parts[spec.rule] ?? blurb];
 };
 
 export class ModePicker {
@@ -43,12 +44,12 @@ export class ModePicker {
     const made: ChoiceCard[] = [];
     for (const mode of Object.values(ModeId)) {
       const def = MODES[mode];
-      const card = choiceCard(def.name, cardLines(mode, def.blurb), () => onPick(mode));
+      const card = choiceCard(loc(def.name), cardLines(mode, loc(def.blurb)), () => onPick(mode));
       this.cards.set(mode, card);
       made.push(card);
     }
     this.root = el('div', { class: 'menu-col' }, [
-      el('div', { class: 'hint', text: '승리 조건이 다릅니다. 둘 중 하나를 고르세요.' }),
+      el('div', { class: 'hint', text: t('mode.hint') }),
       choiceGrid(made),
     ]);
   }

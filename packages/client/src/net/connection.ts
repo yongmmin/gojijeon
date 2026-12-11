@@ -5,15 +5,33 @@
  * 예측/리컨실리에이션은 없다(LAN RTT 1~3ms에서는 복잡도만 늘린다).
  */
 import {
-  decodeServer, encodeClient, type ClientMessage, type ModeId, type ServerMessage,
+  decodeServer, encodeClient, type BotDifficulty, type ClientMessage, type ModeId, type ServerMessage,
 } from '@gojijeon/shared';
-import { clearRoom, loadToken, saveRoomCode, saveToken } from './session';
+import { lang } from '../i18n';
+import { LocalSocket } from './localSocket';
+import { clearRoom, loadSkin, loadToken, saveRoomCode, saveToken } from './session';
+
+/** Connection이 소켓에서 쓰는 것. 브라우저 WebSocket과 LocalSocket이 둘 다 맞는다. */
+type SocketLike = Pick<WebSocket, 'readyState' | 'send' | 'close'> & {
+  onopen: Handler<unknown>;
+  onmessage: Handler<{ data: unknown }>;
+  onclose: Handler<unknown>;
+  onerror: Handler<unknown>;
+};
+/**
+ * 메서드 꼴로 적어 매개변수를 이변(bivariant)으로 받는다. WebSocket의 핸들러는
+ * Event·MessageEvent를 받고 LocalSocket은 그보다 좁은 것을 받는데, 둘 다 넣을 수 있어야 한다.
+ */
+type Handler<E> = { bivarianceHack(ev: E): void }['bivarianceHack'] | null;
+
+/** 판을 멈추는 이유. 둘 중 하나라도 걸려 있으면 멈춘다(메뉴를 연 채로 광고가 끝나도 그대로). */
+export type PauseReason = 'menu' | 'ad';
 
 export type ConnStatus = 'connecting' | 'open' | 'closed';
 
 /** 방에 들어가는 방법은 둘뿐이다. 재접속 때 그대로 다시 보낼 수 있게 통째로 들고 있는다. */
 type RoomIntent =
-  | { kind: 'create'; name: string; mode: ModeId; single: boolean; bots: number }
+  | { kind: 'create'; name: string; mode: ModeId; single: boolean; bots: number; difficulty?: BotDifficulty }
   | { kind: 'join'; name: string; code: string };
 
 export interface InputFrame {
@@ -41,10 +59,18 @@ const BACKOFF_MAX_MS = 5000;
  */
 const CONNECT_TIMEOUT_MS = 6000;
 
-const socketUrl = (): string => `${location.origin.replace(/^http/, 'ws')}/ws`;
+/**
+ * 포털에 올리면 페이지는 포털 도메인에서 열리고 게임 서버는 우리 도메인에 있다.
+ * 그래서 주소를 빌드 설정으로 받는다. 비어 있으면 같은 호스트(LAN·자체 호스팅).
+ */
+const socketUrl = (): string =>
+  import.meta.env.VITE_SERVER_URL || `${location.origin.replace(/^http/, 'ws')}/ws`;
 
 export class Connection {
-  private ws: WebSocket | null = null;
+  private ws: SocketLike | null = null;
+  /** 지금 소켓이 브라우저 안의 혼자 하기 방인가. */
+  private local = false;
+  private readonly pauses = new Set<PauseReason>();
   private status: ConnStatus = 'closed';
   private attempt = 0;
   private backoff = BACKOFF_START_MS;
@@ -82,21 +108,62 @@ export class Connection {
     this.open();
   }
 
+  /** 혼자 하기 방(브라우저 안)에 있는가. 연결 끊김 안내 같은 서버 이야기는 해당이 없다. */
+  get isLocal(): boolean {
+    return this.local;
+  }
+
+  get isPaused(): boolean {
+    return this.pauses.size > 0;
+  }
+
+  /** 멈출 이유를 걸거나 푼다. 실제로 멈추는 것은 혼자 하기 방뿐이다(서버 방은 무시). */
+  setPaused(reason: PauseReason, on: boolean): void {
+    const before = this.isPaused;
+    if (on) this.pauses.add(reason);
+    else this.pauses.delete(reason);
+    if (before !== this.isPaused) this.send({ t: 'pause', paused: this.isPaused });
+  }
+
+  /**
+   * 혼자 하기는 브라우저 안의 방으로, 나머지는 서버로. 다르면 지금 소켓을 조용히
+   * 버리고 새로 연다 — 재접속 흐름(scheduleRetry)을 타면 안 되므로 핸들러부터 뗀다.
+   */
+  private useTransport(local: boolean): void {
+    if (this.local === local && this.ws) return;
+    const old = this.ws;
+    this.ws = null;
+    if (old) {
+      old.onopen = old.onmessage = old.onclose = old.onerror = null;
+      old.close();
+    }
+    window.clearTimeout(this.retryTimer);
+    window.clearTimeout(this.connectTimer);
+    this.local = local;
+    this.attempt = 0;
+    this.backoff = BACKOFF_START_MS;
+    this.pauses.clear();
+    this.closedByUs = false;
+    this.open();
+  }
+
   /** 지금 방에 들어가 있거나, 들어가려고 시도하는 중인가. */
   get inRoom(): boolean {
     return this.intent !== null;
   }
 
   /** 새 방을 연다. 보낸 사람이 호스트가 된다. */
-  createRoom(opts: { name: string; mode: ModeId; single: boolean; bots: number }): void {
+  createRoom(opts: { name: string; mode: ModeId; single: boolean; bots: number; difficulty?: BotDifficulty }): void {
     this.intent = { kind: 'create', ...opts };
-    this.sendIntent();
+    if (this.local !== opts.single || !this.ws) this.useTransport(opts.single);
+    else this.sendIntent();
   }
 
   /** 코드로 기존 방에 들어간다. 저장된 토큰이 그 방 것이면 원래 자리로 복귀한다. */
   joinRoom(opts: { name: string; code: string }): void {
     this.intent = { kind: 'join', ...opts };
-    this.sendIntent();
+    if (this.local || !this.ws) this.useTransport(false);
+    else this.sendIntent();
   }
 
   /**
@@ -184,9 +251,9 @@ export class Connection {
     window.clearTimeout(this.retryTimer);
     this.setStatus('connecting');
 
-    let ws: WebSocket;
+    let ws: SocketLike;
     try {
-      ws = new WebSocket(socketUrl());
+      ws = this.local ? new LocalSocket() : new WebSocket(socketUrl());
     } catch {
       this.scheduleRetry();
       return;
@@ -197,7 +264,9 @@ export class Connection {
       if (ws.readyState === WebSocket.CONNECTING) ws.close();
     }, CONNECT_TIMEOUT_MS);
 
+    // 버린 소켓의 늦은 콜백이 새 소켓 상태를 건드리지 않게, 지금 소켓일 때만 처리한다.
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       window.clearTimeout(this.connectTimer);
       this.attempt = 0;
       this.backoff = BACKOFF_START_MS;
@@ -206,7 +275,8 @@ export class Connection {
       this.sendIntent();
     };
 
-    ws.onmessage = (ev: MessageEvent<string>) => {
+    ws.onmessage = (ev) => {
+      if (this.ws !== ws) return;
       const msg = decodeServer(typeof ev.data === 'string' ? ev.data : '');
       if (!msg) return;
       if (msg.t === 'welcome') {
@@ -229,6 +299,7 @@ export class Connection {
     };
 
     ws.onclose = () => {
+      if (this.ws !== ws) return;
       window.clearTimeout(this.connectTimer);
       this.ws = null;
       if (this.closedByUs) {
@@ -253,8 +324,8 @@ export class Connection {
     const token = loadToken();
     this.send(
       it.kind === 'create'
-        ? { t: 'create', name: it.name, token, mode: it.mode, single: it.single, bots: it.bots }
-        : { t: 'join', name: it.name, token, code: it.code },
+        ? { t: 'create', name: it.name, token, mode: it.mode, single: it.single, bots: it.bots, skin: loadSkin(), lang: lang(), difficulty: it.difficulty }
+        : { t: 'join', name: it.name, token, code: it.code, skin: loadSkin() },
     );
   }
 }
