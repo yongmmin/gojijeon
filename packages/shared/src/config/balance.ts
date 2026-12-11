@@ -426,3 +426,7 @@ export const BOT = {
 } as const;
 
 export type BotDifficulty = keyof typeof BOT.difficulty;
+
+/** 믿을 수 없는 입력을 난이도로. 모르는 값은 보통. */
+export const toDifficulty = (v: unknown): BotDifficulty =>
+  typeof v === 'string' && Object.hasOwn(BOT.difficulty, v) ? (v as BotDifficulty) : 'normal';

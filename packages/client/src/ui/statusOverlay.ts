@@ -65,19 +65,21 @@ export const updateStatusOverlay = (
 /**
  * 일시정지 메뉴.
  *
- * 서버는 멈추지 않는다 — 그래서 "계속하기"는 이 판을 닫는 것일 뿐이고,
- * 그 사실을 부제에 그대로 적는다(그 자리에 서 있다가 맞는 사고를 막는다).
+ * 여럿이 하는 서버 방은 멈추지 않는다 — 그래서 "계속하기"는 이 판을 닫는 것일
+ * 뿐이고, 그 사실을 부제에 그대로 적는다(그 자리에 서 있다가 맞는 사고를 막는다).
+ * 혼자 하기는 브라우저 안의 방이라 실제로 멈춘다. 그때는 멈췄다고 말한다.
  */
 export const updatePauseMenu = (
   pause: Overlay,
   paused: boolean,
+  frozen: boolean,
   on: { onResume: () => void; onLeave: () => void },
 ): void => {
   if (!paused) {
     pause.hide();
     return;
   }
-  pause.show(t('pause.title'), t('pause.detail'), [
+  pause.show(t('pause.title'), t(frozen ? 'pause.detailFrozen' : 'pause.detail'), [
     { label: t('pause.resume'), primary: true, onClick: on.onResume },
     { label: t('menu.leave'), onClick: on.onLeave },
   ]);

@@ -6,6 +6,7 @@
  * 바꿔도 이 파일의 타입은 그대로 남는다.
  */
 import type { StructureId } from '../buildings.js';
+import type { BotDifficulty } from '../config/balance.js';
 import type { PlayerAction } from '../sim/actions.js';
 import type { WeaponId } from '../weapons.js';
 import type {
@@ -43,6 +44,8 @@ export type ClientMessage =
       skin?: number;
       /** 만든 사람의 언어. 봇 이름을 그 언어로 짓는다(서버는 그 밖에 언어를 모른다). */
       lang?: 'ko' | 'en';
+      /** 봇 난이도. 없으면 보통. */
+      difficulty?: BotDifficulty;
     }
   /** 코드로 기존 방에 들어간다. token이 그 방의 것이면 원래 자리로 복귀한다. */
   | { t: 'join'; name: string; token: string | null; code: string; skin?: number }
@@ -56,6 +59,11 @@ export type ClientMessage =
   | { t: 'startMatch' }
   | { t: 'ready'; ready: boolean }
   | { t: 'chat'; text: string }
+  /**
+   * 판을 멈춘다/잇는다. 브라우저 혼자 하기(client/net/localSocket.ts)에서만 듣는다 —
+   * 여럿이 하는 서버 방에서는 한 사람이 남의 판을 멈출 수 없으므로 무시된다.
+   */
+  | { t: 'pause'; paused: boolean }
   | { t: 'pong'; id: number };
 
 // ── 서버 → 클라이언트 ────────────────────────────────────────────────────────

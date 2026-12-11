@@ -10,6 +10,7 @@ import { isRoomCode } from '@gojijeon/shared';
 import { GAME_NAME, LANG_NAME, lang, loc, t, type Lang, type MsgKey } from '../../i18n';
 import { el, setShown, setText } from '../dom';
 import { BotStepper } from './botStepper';
+import { DifficultyPicker } from './difficultyPicker';
 import { choiceCard, choiceGrid } from './choiceCard';
 import { CodeEntry } from './codeEntry';
 import { ModePicker } from './modePicker';
@@ -40,6 +41,7 @@ export class MenuView {
   private readonly singleMode: ModePicker;
   private readonly createMode: ModePicker;
   private readonly singleBots: BotStepper;
+  private readonly difficulty: DifficultyPicker;
   private readonly codeEntry: CodeEntry;
   private readonly room: RoomPanel;
   /**
@@ -56,6 +58,7 @@ export class MenuView {
     this.singleMode = new ModePicker(handlers.onMode);
     this.createMode = new ModePicker(handlers.onMode);
     this.singleBots = new BotStepper(1, handlers.onBots);
+    this.difficulty = new DifficultyPicker(handlers.onDifficulty);
     this.codeEntry = new CodeEntry(handlers.onCodeChange, handlers.onJoin);
     this.room = new RoomPanel(handlers);
 
@@ -105,6 +108,7 @@ export class MenuView {
     this.singleMode.update(m.mode, live);
     this.createMode.update(m.mode, live);
     this.singleBots.update(m.bots, m.mode, live);
+    this.difficulty.update(m.difficulty, live);
     this.codeEntry.update(m.code, live);
     if (m.step === 'room') this.room.update(m);
 
@@ -161,6 +165,7 @@ export class MenuView {
     return this.step(t('menu.solo'), 'single', [
       this.singleMode.root,
       this.singleBots.root,
+      this.difficulty.root,
       el('div', { class: 'row center' }, [start]),
     ]);
   }

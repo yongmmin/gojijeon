@@ -135,6 +135,7 @@ export const en: Record<keyof typeof ko, string> = {
   'status.downDetail': '{left} · your weapon lies where you fell',
   'pause.title': 'Paused',
   'pause.detail': "The game keeps running — you're standing still out there",
+  'pause.detailFrozen': 'Game paused',
   'pause.resume': 'Resume',
 
   'announce.fight': 'Fight!',
@@ -177,4 +178,10 @@ export const en: Record<keyof typeof ko, string> = {
   'team.n': 'Team {n}',
   'team.me': 'You',
   'zone.warn': 'Outside the zone — get in!',
+
+  // ── 컴퓨터 난이도 ──
+  'difficulty.ask': 'Bot skill',
+  'difficulty.easy': 'Easy',
+  'difficulty.normal': 'Normal',
+  'difficulty.hard': 'Hard',
 };

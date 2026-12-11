@@ -4,7 +4,7 @@
  * 씬은 프레임마다 다시 만들어질 수 있으므로(게임 → 메뉴 복귀) 이 객체는 씬 밖에서 산다.
  * 여기에는 통신이 없다 — 어느 단계에 있고 무엇을 고르는 중인지만 기억한다.
  */
-import { MATCH, ModeId, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
+import { MATCH, ModeId, type BotDifficulty, isRoomCode, normalizeRoomCode } from '@gojijeon/shared';
 import { loadName, loadRoomCode } from '../../net/session';
 import { platform } from '../../platform';
 import { STEP_BACK, type MenuStep } from './menuTypes';
@@ -21,6 +21,7 @@ export class MenuState {
   defaultName = '';
   mode: ModeId = ModeId.FFA;
   bots = BOTS_DEFAULT;
+  difficulty: BotDifficulty = 'normal';
   code = '';
   notice: string | null = null;
   /** 서버 응답 대기 중. 버튼을 잠그고 "…중" 문구를 띄운다. */

@@ -19,7 +19,7 @@ export interface RoomSocket {
   close(): void;
   terminate(): void;
 }
-import { MATCH, NET, OUTPOST, TICK_MS } from '../config/balance.js';
+import { MATCH, NET, OUTPOST, TICK_MS, type BotDifficulty } from '../config/balance.js';
 import { randomSkin } from '../cosmetics.js';
 import { getMode } from '../modes/index.js';
 import { type GameMode } from '../modes/mode.js';
@@ -80,6 +80,8 @@ export interface RoomOptions {
   seed?: number;
   /** 봇 이름 언어. */
   lang?: Lang;
+  /** 봇 난이도. */
+  difficulty?: BotDifficulty;
 }
 
 export class Room {
@@ -103,8 +105,11 @@ export class Room {
 
   private readonly lang: Lang;
 
-  constructor({ code, mode, single, seed, lang = 'en' }: RoomOptions) {
+  private readonly difficulty: BotDifficulty;
+
+  constructor({ code, mode, single, seed, lang = 'en', difficulty = 'normal' }: RoomOptions) {
     this.lang = lang;
+    this.difficulty = difficulty;
     this.code = code;
     this.single = single;
     this.mode = getMode(mode);
@@ -307,7 +312,7 @@ export class Room {
         this.world, id, botName(this.brains.size, this.lang), this.mode.assignTeam(this.world, id), true, randomSkin(),
       );
       p.spectating = true;
-      this.brains.set(id, new BotBrain(id));
+      this.brains.set(id, new BotBrain(id, this.difficulty));
       if (this.inMatch) this.joinInProgress(p);
     }
     this.broadcastLobby();

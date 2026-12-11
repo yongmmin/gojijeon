@@ -216,6 +216,10 @@
       .menu-card button.quick-play { display: block; width: 100%; min-height: 56px; font-size: 20px; margin: 4px 0 18px; }
       .menu-card .row { display: flex; gap: 12px; align-items: center; }
       .menu-card .row.center { justify-content: center; }
+      /* 순서가 있는 몇 개 중 하나(난이도). 고른 칸은 카드와 같은 강조색 테두리. */
+      .menu-card .segmented { gap: 6px; }
+      .menu-card .segmented button { min-width: 96px; }
+      .menu-card .segmented button.on { border-color: var(--accent); background: #14242a; color: #fff; }
 
       /* 큰 선택 카드. 제목 + 설명 두 줄이 들어가야 "뭐가 다른지"가 화면에 남는다. */
       .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 14px; }

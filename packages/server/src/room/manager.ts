@@ -9,7 +9,7 @@ import type { WebSocket } from 'ws';
 import {
   MATCH, ModeId, NET,
   ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
-  encodeServer, isRoomCode, normalizeRoomCode, toLang, toSkin,
+  encodeServer, isRoomCode, normalizeRoomCode, toDifficulty, toLang, toSkin,
   FALLBACK_NAME, Room, type DenyReason, type LeftReason, type PlayerId, type RoomStatus, type TextParams,
 } from '@gojijeon/shared';
 
@@ -124,7 +124,7 @@ export class RoomManager {
     const mode = m.mode === ModeId.FFA ? ModeId.FFA : ModeId.TEAM;
     const single = m.single === true;
     const code = this.freshCode();
-    const room = new Room({ code, mode, single, lang: toLang(m.lang) });
+    const room = new Room({ code, mode, single, lang: toLang(m.lang), difficulty: toDifficulty(m.difficulty) });
     this.rooms.set(code, room);
     room.start();
 

@@ -69,6 +69,7 @@ export class MenuScene implements Scene {
       name: this.state.name,
       mode: world.room ? world.room.mode : this.state.mode,
       bots: world.room ? world.room.bots : this.state.bots,
+      difficulty: this.state.difficulty,
       code: this.state.code,
       notice: this.state.notice,
       pending: this.state.pending,
@@ -89,7 +90,7 @@ export class MenuScene implements Scene {
       const name = st.name.trim();
       saveName(name);
       st.begin();
-      conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0 });
+      conn.createRoom({ name, mode: st.mode, single, bots: single ? st.bots : 0, difficulty: st.difficulty });
     };
 
     return {
@@ -114,11 +115,14 @@ export class MenuScene implements Scene {
         if (inRoom()) conn.send({ t: 'setBots', count });
         else st.bots = count;
       },
+      onDifficulty: (d) => { st.difficulty = d; },
       onCodeChange: (code) => st.setCode(code),
       onCreate: (single) => create(single),
       onQuickPlay: () => {
+        // 처음 온 사람의 첫 판이다. 지면 다시 안 온다 — 가장 쉬운 봇으로.
         st.mode = ModeId.FFA;
         st.bots = BOTS_DEFAULT;
+        st.difficulty = 'easy';
         create(true);
       },
       onJoin: () => {

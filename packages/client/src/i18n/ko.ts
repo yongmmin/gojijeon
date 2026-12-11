@@ -140,6 +140,7 @@ export const ko = {
   'status.downDetail': '{left} · 들고 있던 무기는 쓰러진 자리에 남았다',
   'pause.title': '일시정지',
   'pause.detail': '서버는 계속 돌아갑니다 — 그 자리에 서 있게 됩니다',
+  'pause.detailFrozen': '게임이 멈췄습니다',
   'pause.resume': '계속하기',
 
   // ── 화면 중앙 알림 ──
@@ -187,4 +188,10 @@ export const ko = {
   'team.n': '{n}팀',
   'team.me': '나',
   'zone.warn': '구역 밖 — 안으로!',
+
+  // ── 컴퓨터 난이도 ──
+  'difficulty.ask': '컴퓨터 실력',
+  'difficulty.easy': '쉬움',
+  'difficulty.normal': '보통',
+  'difficulty.hard': '어려움',
 };

@@ -133,10 +133,19 @@ const wantedScene = (): 'menu' | 'game' =>
 let lastPhase: Phase | null = null;
 const syncPlatform = (): void => {
   const phase = sceneKind === 'game' ? (world.snapshot?.phase ?? null) : null;
-  platform.setPlaying(phase === Phase.PREP || phase === Phase.COMBAT);
+  platform.setPlaying(!conn.isPaused && (phase === Phase.PREP || phase === Phase.COMBAT));
   if (phase !== lastPhase && phase === Phase.ROUND_END) {
     // 소리는 광고가 실제로 시작될 때만 끈다(포털 요구). 광고가 안 나오면 끌 일도 없다.
-    void platform.breakForAd(() => audio.suspendForAd()).then(() => audio.resumeAfterAd());
+    // 혼자 하기라면 광고 동안 판도 멈춘다 — 라운드 사이 정산 시간보다 광고가 길 수 있다.
+    void platform
+      .breakForAd(() => {
+        audio.suspendForAd();
+        conn.setPaused('ad', true);
+      })
+      .then(() => {
+        audio.resumeAfterAd();
+        conn.setPaused('ad', false);
+      });
   }
   lastPhase = phase;
 };
@@ -153,7 +162,9 @@ const syncScene = (): void => {
 };
 
 function renderConnOverlay(status: ConnStatus, attempt: number): void {
-  if (status === 'open') {
+  // 서버 연결 이야기는 서버 방에 들어가려 할 때만 한다. 혼자 하기는 서버를 쓰지 않고,
+  // 메뉴에서는 아직 서버가 필요 없다 — 서버가 죽어 있어도 첫 화면이 경고로 덮이면 안 된다.
+  if (status === 'open' || conn.isLocal || !conn.inRoom) {
     connOverlay.hide();
     return;
   }
@@ -192,7 +203,7 @@ input.attach(canvas);
 audio.attach();
 audio.setPortalMuted(platform.muted);
 platform.onMutedChange((m) => audio.setPortalMuted(m));
-conn.connect();
+// 서버 연결은 부팅 때 열지 않는다. 같이 하기(create/join)를 누르는 순간 Connection이 연다.
 if (autoJoinCode) conn.joinRoom({ name: menuState.name.trim(), code: autoJoinCode });
 
 let last = performance.now();

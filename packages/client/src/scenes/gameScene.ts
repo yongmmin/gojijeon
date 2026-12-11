@@ -179,7 +179,9 @@ export class GameScene implements Scene {
     this.build.update(me, this.structure, this.buildOpen);
     updateStatusOverlay(world, this.overlay, this.hud, this.result, this.lastResult);
     this.announce.update(now);
-    updatePauseMenu(this.pause, this.paused, {
+    // 혼자 하기에서는 메뉴를 연 동안 판이 실제로 멈춘다(서버 방에서는 무시된다).
+    this.ctx.conn.setPaused('menu', this.paused);
+    updatePauseMenu(this.pause, this.paused, this.ctx.conn.isLocal, {
       onResume: () => { this.paused = false; },
       onLeave: () => this.leave(),
     });
