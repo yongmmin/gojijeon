@@ -72,3 +72,22 @@ test('혼자 하기에서 코드로 남의 방에 들어갈 수는 없다', asyn
   assert.equal(denied?.reason, 'noRoom');
   ws.close();
 });
+
+test('촬영용 자동 조종을 켜면 입력을 보내지 않아도 내 캐릭터가 움직인다', async () => {
+  const ws = new LocalSocket(true);
+  opened.push(ws);
+  const got = [];
+  ws.onmessage = (ev) => got.push(decodeServer(ev.data));
+  await new Promise((r) => { ws.onopen = r; });
+  ws.send(encodeClient({ t: 'create', name: 'p', token: null, mode: 'team', single: true, bots: 1, difficulty: 'hard' }));
+  await wait(150);
+  const you = got.find((m) => m?.t === 'welcome').you;
+  const pos = () => {
+    const s = got.filter((m) => m?.t === 'snapshot').pop().s.players.find((p) => p.id === you);
+    return [s.x, s.y];
+  };
+  const a = pos();
+  await wait(1500);
+  const b = pos();
+  assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 5, '자동 조종인데 제자리에 서 있다 — 영상이 정지 화면이 된다');
+});

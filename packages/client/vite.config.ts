@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -16,6 +16,18 @@ const saveMarketing = (): Plugin => ({
   name: 'save-marketing',
   apply: 'serve',
   configureServer(server) {
+    // 저장해 둔 것을 다시 읽는다(촬영 첫 프레임에 커버를 넣을 때). 루트 밖이라 따로 연다.
+    server.middlewares.use('/__marketing', (req, res) => {
+      const name = (req.url ?? '').replace(/^\//, '').split('?')[0];
+      const file = resolve(MARKETING_DIR, name);
+      if (!/^[a-z0-9-]+\.(png|webm|mp4)$/.test(name) || !existsSync(file)) {
+        res.statusCode = 404;
+        res.end();
+        return;
+      }
+      res.setHeader('Content-Type', name.endsWith('.png') ? 'image/png' : 'application/octet-stream');
+      res.end(readFileSync(file));
+    });
     server.middlewares.use('/__save', (req, res) => {
       const name = new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '';
       if (req.method !== 'POST' || !/^[a-z0-9-]+\.(png|webm|mp4)$/.test(name)) {

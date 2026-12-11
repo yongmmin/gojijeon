@@ -80,6 +80,8 @@ export class Connection {
   /** 지금 소켓이 브라우저 안의 혼자 하기 방인가. */
   private local = false;
   private readonly pauses = new Set<PauseReason>();
+  /** 혼자 하기에서 내 자리를 봇에게 맡긴다. 개발용 촬영 모드(dev/showcase.ts)만 켠다. */
+  autopilot = false;
   private status: ConnStatus = 'closed';
   private attempt = 0;
   private backoff = BACKOFF_START_MS;
@@ -205,7 +207,8 @@ export class Connection {
    * 같은 입력을 30Hz로 반복해 보내는 것은 대역폭 낭비일 뿐 아니라 서버 로그도 더럽힌다.
    */
   pumpInput(frame: InputFrame, nowMs: number): void {
-    if (!this.intent || this.status !== 'open') return;
+    // 봇이 조종 중이면 사람 입력(0,0)이 봇 입력을 덮지 않게 아예 보내지 않는다.
+    if (!this.intent || this.status !== 'open' || this.autopilot) return;
     const since = nowMs - this.lastSentAt;
     if (since < SEND_INTERVAL_MS) return;
 
@@ -262,7 +265,7 @@ export class Connection {
 
     let ws: SocketLike;
     try {
-      ws = this.local ? new LocalSocket() : new WebSocket(socketUrl());
+      ws = this.local ? new LocalSocket(this.autopilot) : new WebSocket(socketUrl());
     } catch {
       this.scheduleRetry();
       return;
