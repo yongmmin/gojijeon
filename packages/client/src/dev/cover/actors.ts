@@ -34,11 +34,13 @@ export interface ActorSpec {
   reach?: number;
   /** 위로 든 무기도 몸 앞에 그린다(주인공이 치켜든 무기는 보여야 한다). */
   front?: boolean;
+  /** 고지 쪽(가로 방향 부호)에서 오는 역광. 실루엣 가장자리에 빛 테가 생긴다. */
+  rim?: { dx: number; color: string };
 }
 
 /** 오른손 = 몸통 셋째 줄 오른쪽 S 칸(character.ts의 BODY). 외곽선 한 칸만큼 밀린다. */
 const HAND: readonly [number, number] = [1 + (HEAD_W - 10) / 2 + 9 + 0.5, 1 + MAX_HEAD_H + 2 + 0.5];
-const weaponGrid = (id: WeaponId, pulled: boolean): { grid: Grid; grip: [number, number] } | null => {
+export const weaponGrid = (id: WeaponId, pulled: boolean): { grid: Grid; grip: [number, number] } | null => {
   const art = WEAPON_PIXELS[id];
   if (!art) return null;
   const pose = pulled && art.pulled ? art.pulled : art;
@@ -92,7 +94,11 @@ export const actorCanvas = (a: ActorSpec): { canvas: HTMLCanvasElement; fx: numb
   c.drawImage(gridCanvas(body), pad, pad);
   if (!behind) drawWeapon();
 
-  if (!a.left) return { canvas, fx: pad + body.w / 2, fy: pad + body.h };
+  const fy = pad + body.h;
+  if (!a.left) {
+    if (a.rim) rimLight(canvas, a.rim.dx, a.rim.color, a.up + 1);
+    return { canvas, fx: pad + body.w / 2, fy };
+  }
   const flipped = document.createElement('canvas');
   flipped.width = canvas.width;
   flipped.height = canvas.height;
@@ -100,7 +106,35 @@ export const actorCanvas = (a: ActorSpec): { canvas: HTMLCanvasElement; fx: numb
   if (!f) throw new Error('2D canvas unavailable');
   f.scale(-1, 1);
   f.drawImage(canvas, -canvas.width, 0);
-  return { canvas: flipped, fx: canvas.width - (pad + body.w / 2), fy: pad + body.h };
+  if (a.rim) rimLight(flipped, a.rim.dx, a.rim.color, a.up + 1);
+  return { canvas: flipped, fx: canvas.width - (pad + body.w / 2), fy };
+};
+
+/**
+ * 역광 테: 빛 쪽(가로 dx, 그리고 위)으로 `width`칸 안에 투명이 있는 불투명 칸을 빛 색으로 섞는다.
+ * 반사광은 칸 단위로 섞는다 — 반투명 덧칠은 도트 가장자리를 흐린다.
+ */
+const rimLight = (canvas: HTMLCanvasElement, dx: number, color: string, width: number): void => {
+  const c = canvas.getContext('2d');
+  if (!c) return;
+  const img = c.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  const W = canvas.width;
+  const n = parseInt(color.slice(1), 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const alphaAt = (x: number, y: number): number =>
+    x < 0 || y < 0 || x >= W || y >= canvas.height ? 0 : d[(y * W + x) * 4 + 3];
+  const lit: number[] = [];
+  for (let y = 0; y < canvas.height; y++) {
+    for (let x = 0; x < W; x++) {
+      if (alphaAt(x, y) < 200) continue;
+      let edge = alphaAt(x, y - 1) < 40;
+      for (let j = 1; j <= width && !edge; j++) edge = alphaAt(x + dx * j, y) < 40;
+      if (edge) lit.push((y * W + x) * 4);
+    }
+  }
+  for (const i of lit) for (let k = 0; k < 3; k++) d[i + k] = Math.round(d[i + k] * 0.35 + rgb[k] * 0.65);
+  c.putImageData(img, 0, 0);
 };
 
 /**

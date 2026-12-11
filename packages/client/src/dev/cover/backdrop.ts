@@ -56,7 +56,7 @@ export const paintSky = (c: Ctx, w: number, horizon: number, seed: number): void
 };
 
 /** 칸마다 단계 알파. `fn`이 0..1 거리(1 밖은 안 그림)를 준다. */
-const bandFill = (
+export const bandFill = (
   c: Ctx,
   box: readonly [number, number, number, number],
   color: string,
@@ -95,7 +95,7 @@ export const paintBeam = (c: Ctx, cx: number, baseY: number, halfW: number, colo
   c.restore();
 };
 
-const tile = (def: TileDef, v: number, up: number): Grid => upscale(tileTexture(def, v), up);
+export const tile = (def: TileDef, v: number, up: number): Grid => upscale(tileTexture(def, v), up);
 
 /** 3/4 시점 벽 앞면(tileLayer.paintWallEdges와 같은 문법): 어두운 면 + 세로 결 + 윗모서리 빛. */
 export const paintFace = (c: Ctx, x: number, y: number, w: number, h: number, color: string): void => {
@@ -179,7 +179,8 @@ export const paintBeacon = (c: Ctx, x: number, y: number, up: number, owner: str
   const tower = propGrid(OUTPOST_TOWER, owner, up);
   blit(c, tower.grid, x - tower.grip[0], base - tower.grip[1]);
   const flag = propGrid(FLAG_FRAMES[1], owner, up);
-  blit(c, flag.grid, x + 6 * k - flag.grip[0], base - flag.grip[1]);
+  // 게임과 같은 자리(outpostLayer: cx + 18 월드px = 9칸).
+  blit(c, flag.grid, x + 9 * k - flag.grip[0], base - flag.grip[1]);
   return { crystalY: base - tower.grip[1] + 5 * k };
 };
 
