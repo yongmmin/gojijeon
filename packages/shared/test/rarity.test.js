@@ -186,11 +186,11 @@ test('라운드를 1등보다 덜 이긴 쪽이 판 무기는 등급을 두 번 
 
 test('혼자 가장 많이 이긴 사람만 현상수배가 되고, 동점이면 아무도 아니다', () => {
   const w = createWorld({ seed: 22, mode: ModeId.FFA, spawnCount: 8 });
-  assert.equal(wantedTeam(w), null, '아무도 못 이긴 첫 라운드에 표적이 있으면 안 된다');
+  assert.equal(wantedTeam(w.score), null, '아무도 못 이긴 첫 라운드에 표적이 있으면 안 된다');
   w.score = { 0: 1, 1: 1 };
-  assert.equal(wantedTeam(w), null);
+  assert.equal(wantedTeam(w.score), null);
   w.score = { 0: 2, 1: 1 };
-  assert.equal(wantedTeam(w), 0);
+  assert.equal(wantedTeam(w.score), 0);
 });
 
 test('현상수배를 적이 잡으면 그가 든 무기가 한 등급 올라 떨어진다', () => {

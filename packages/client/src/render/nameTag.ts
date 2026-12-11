@@ -13,6 +13,8 @@ export interface NameTagStyle {
   alpha: number;
   /** 내 이름은 한 겹 더 강조한다. */
   emphasis: boolean;
+  /** 알약 배경색. 비우면 기본 어두운 배경. */
+  fill?: string;
 }
 
 export const drawNameTag = (
@@ -34,7 +36,7 @@ export const drawNameTag = (
   const top = bottomY - h;
 
   roundRect(ctx, x - w / 2, top, w, h, radius);
-  ctx.fillStyle = style.emphasis ? 'rgba(8,10,14,0.82)' : 'rgba(8,10,14,0.62)';
+  ctx.fillStyle = style.fill ?? (style.emphasis ? 'rgba(8,10,14,0.82)' : 'rgba(8,10,14,0.62)');
   ctx.fill();
   if (style.emphasis) {
     ctx.lineWidth = 1;

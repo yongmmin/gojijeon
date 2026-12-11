@@ -40,6 +40,8 @@ export interface CharacterStyle {
   teamMode: boolean;
   /** 싱글의 봇처럼 이름표 존재감을 낮출 대상. */
   dim: boolean;
+  /** 현상수배(1등, COMEBACK). 이름표 위에 붉은 표가 붙는다 — 모두가 노릴 표적. */
+  wanted: boolean;
   nowMs: number;
 }
 
@@ -182,6 +184,11 @@ export const drawCharacterOverhead = (
     alpha: style.dim ? VIS.nameTag.botAlpha : 1,
     emphasis: style.isMe,
   });
+  if (style.wanted) {
+    drawNameTag(ctx, pose.x, y + LAYOUT.nameBottom - VIS.nameTag.height - 3, t('tag.wanted'), {
+      color: '#fff1f1', alpha: 1, emphasis: true, fill: 'rgba(185,28,28,0.92)',
+    });
+  }
   if (!style.isMe) return;
   const { bobAmp, bobPeriodMs } = VIS.self;
   const bob = Math.sin((style.nowMs / bobPeriodMs) * Math.PI * 2) * bobAmp;

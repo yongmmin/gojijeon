@@ -92,7 +92,7 @@ export const killPlayer = (w: World, p: Player, by: PlayerId): void => {
     // 등급도 같이 떨어진다. 전설을 든 사람을 잡으면 그 전설이 내 것이 된다 — 킬의 또 다른 보상.
     // 현상수배(1등)를 적이 잡으면 한 등급 더 — 모두가 1등을 노릴 이유(COMEBACK).
     const killerTeam = w.players.get(by)?.team;
-    const wanted = killerTeam !== undefined && killerTeam !== p.team && p.team === wantedTeam(w);
+    const wanted = killerTeam !== undefined && killerTeam !== p.team && p.team === wantedTeam(w.score);
     const rarity = wanted
       ? (Math.min(RarityId.LEGENDARY, p.weaponRarity + COMEBACK.wantedRarityBonus) as Rarity)
       : p.weaponRarity;
@@ -179,7 +179,7 @@ export const rollTileLoot = (
   // 종류와 등급은 따로 굴린다. 둘을 한 표로 묶으면 무기 하나를 넣을 때마다 등급 칸이 네 배로 는다.
   const floor = was === Tile.CACHE ? RARITY.cacheFloor : RarityId.COMMON;
   // 1등보다 라운드를 덜 이긴 쪽은 여러 번 굴려 가장 좋은 것(COMEBACK). 확률표는 그대로 두고 운만 준다.
-  const leader = wantedTeam(w);
+  const leader = wantedTeam(w.score);
   const behind = byTeam !== null && leader !== null && byTeam !== leader;
   let rarity = rollRarity(rnd(), floor);
   for (let i = 1; behind && i < COMEBACK.trailingRarityRolls; i++) {

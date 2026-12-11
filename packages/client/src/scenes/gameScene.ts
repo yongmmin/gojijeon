@@ -163,6 +163,12 @@ export class GameScene implements Scene {
         this.announce.show(t('announce.fight'), t('announce.fightSub'), now);
       } else if (ev.t === 'loot') {
         announceLoot(this.announce, ev, me, now);
+      } else if (ev.t === 'wanted' && (ev.id === world.youId || ev.victim === world.youId)) {
+        const mine = ev.id === world.youId;
+        this.announce.show(
+          t(mine ? 'announce.bountyClaimed' : 'announce.bountyLost'),
+          t(mine ? 'announce.bountyClaimedSub' : 'announce.bountyLostSub'), now, mine ? 'gold' : 'lost',
+        );
       }
     }
 

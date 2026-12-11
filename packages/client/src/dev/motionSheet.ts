@@ -93,13 +93,13 @@ const frame = (now: number): void => {
     // 칸마다 정해진 단계의 자세를 그대로 돌려주는 가짜 anim. 그리는 경로는 게임과 같다.
     const still = (col: number): SwingAnim =>
       ({ poseOf: (_p: NetPlayer, def: WeaponDef) => stepPose(def, STEPS[col]) }) as unknown as SwingAnim;
-    const style = { isMe: false, teamMode: false, dim: false, nowMs: 0 };
+    const style = { isMe: false, teamMode: false, dim: false, wanted: false, nowMs: 0 };
     const look = { sinceSpawn: Number.POSITIVE_INFINITY, flash: 0, ghostRatio: 0, emphasis: 0, blocked: false };
     players.forEach((p, i) => drawCharacterBody(ctx, p, { x: p.x, y: p.y, aim: p.aim }, still(i % AIMS.length), look, style));
     requestAnimationFrame(frame);
     return;
   }
-  const style = { isMe: false, teamMode: false, dim: false, nowMs: now };
+  const style = { isMe: false, teamMode: false, dim: false, wanted: false, nowMs: now };
   const look = { sinceSpawn: Number.POSITIVE_INFINITY, flash: 0, ghostRatio: 0, emphasis: 0, blocked: false };
   for (const p of players) drawCharacterBody(ctx, p, { x: p.x, y: p.y, aim: p.aim }, anim, look, style);
   requestAnimationFrame(frame);
