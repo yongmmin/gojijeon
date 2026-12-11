@@ -5,6 +5,7 @@
  * 방에 들고 나는 사건을 메뉴 상태에 반영하기, 페이즈에 맞는 씬 갈아끼우기.
  */
 import { Phase } from '@gojijeon/shared';
+import { audio } from './audio';
 import { Connection, type ConnStatus } from './net/connection';
 import { ClientWorld } from './net/clientWorld';
 import { SnapshotBuffer } from './net/snapshotBuffer';
@@ -130,6 +131,7 @@ const resize = (): void => {
 window.addEventListener('resize', resize);
 resize();
 input.attach(canvas);
+audio.attach();
 conn.connect();
 if (autoJoinCode) conn.joinRoom({ name: menuState.name.trim(), code: autoJoinCode });
 
