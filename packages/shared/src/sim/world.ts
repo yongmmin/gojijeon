@@ -52,6 +52,7 @@ export const createWorld = ({ seed, mode, spawnCount, prepTicks }: CreateWorldOp
     dirtyTiles: new Set(),
     nextEntityId: 1,
     events: [],
+    stepEventCount: 0,
   };
 };
 

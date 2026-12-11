@@ -19,7 +19,12 @@ const pressed = (now: number, before: number, mask: number): boolean =>
 
 export const stepWorld = (w: World, mode: GameMode): void => {
   w.tick += 1;
-  w.events.length = 0;
+  // 지난 틱의 이벤트만 지운다. 그 뒤에 쌓인 것은 틱 사이에 들어온 행동(소켓으로 온
+  // 사람의 건설·줍기, 봇의 건설)이 낸 것이라 아직 아무에게도 알려지지 않았다.
+  // 예전처럼 통째로 비우면 그 build 이벤트가 사라져, 벽은 길을 막는데 어느 화면에도
+  // 그려지지 않았다. 행동을 큐에 넣어 틱 안에서 적용하는 안은 버렸다 — 서버·봇·
+  // 테스트가 applyAction을 부르는 자리를 전부 바꿔야 하고, 고칠 곳은 여기 하나다.
+  w.events.splice(0, w.stepEventCount);
   w.dirtyTiles.clear();
 
   const live = w.phase === Phase.PREP || w.phase === Phase.COMBAT;
@@ -62,4 +67,5 @@ export const stepWorld = (w: World, mode: GameMode): void => {
   }
 
   updateMatch(w, mode);
+  w.stepEventCount = w.events.length;
 };

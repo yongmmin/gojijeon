@@ -206,6 +206,8 @@ export interface World {
   nextEntityId: number;
   /** 이 틱에 발생한 일들. 스냅샷과 함께 보내고 매 틱 비운다. */
   events: GameEvent[];
+  /** 지난 틱이 만든 이벤트 수. 다음 틱은 이만큼만 지운다(sim/tick.ts). */
+  stepEventCount: number;
 }
 
 export type GameEvent =
