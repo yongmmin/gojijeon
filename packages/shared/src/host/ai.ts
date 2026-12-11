@@ -22,7 +22,7 @@ import { type Lang } from '../text.js';
 import { Button, Phase, type Player, type PlayerId, type World } from '../types.js';
 import { act } from './ai/act.js';
 import { decide, idlePlan, type Intent, type Mind } from './ai/decide.js';
-import { visibleEnemies } from './ai/sense.js';
+import { pickDirection, visibleEnemies } from './ai/sense.js';
 
 export class BotBrain {
   private readonly mind: Mind;
@@ -47,6 +47,7 @@ export class BotBrain {
       strafeSign: 1,
       digTarget: null,
       searchSinceTick: 0,
+      fleeUntilTick: 0,
     };
   }
 
@@ -115,7 +116,8 @@ export class BotBrain {
     this.stuck += 1;
     if (this.stuck < BOT.stuckTicks || w.tick < this.detourUntil) return;
     this.stuck = 0;
-    this.detourAngle = move + (Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2 + Math.random());
+    // 무작위로 꺾으면 또 벽이다. 원래 가려던 방향에서 가장 트인 쪽으로 비켜 간다.
+    this.detourAngle = pickDirection(w, p, move + (Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2), Math.PI * 0.6, 3).angle;
     this.detourUntil = w.tick + BOT.stuckTicks + Math.floor(Math.random() * BOT.stuckTicks);
   }
 }

@@ -152,9 +152,12 @@ export const digTarget = (w: World, p: Player): { tx: number; ty: number } | nul
       const id = getTile(w, tx, ty);
       const d = Math.hypot(tx - ptx, ty - pty);
       let score: number;
-      if (id === Tile.ORE_VEIN) score = d;
-      else if (id === Tile.SOFT_WALL && d <= BOT.wallSearchTiles) {
-        const off = Math.abs(angleDelta(Math.atan2(ty - pty, tx - ptx), toCenter));
+      // 광맥도 고지 쪽에 있는 것만 판다. 파면서 고지로 다가가게 — 무기를 찾는 길이 곧 고지 가는 길.
+      const off = Math.abs(angleDelta(Math.atan2(ty - pty, tx - ptx), toCenter));
+      if (id === Tile.ORE_VEIN) {
+        if (off > BOT.digTowardHillRad) continue;
+        score = d;
+      } else if (id === Tile.SOFT_WALL && d <= BOT.wallSearchTiles) {
         if (off > Math.PI / 3) continue;
         score = r + d; // 광맥이 하나라도 있으면 그쪽이 먼저다.
       } else continue;

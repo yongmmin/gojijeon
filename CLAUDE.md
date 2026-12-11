@@ -80,6 +80,7 @@ npm test           # 규칙 (1초). 클라 소리 테스트는 typecheck 산출�
 npm run test:e2e   # 진짜 소켓으로 붙는 서버 통합 테스트
 npm run sim        # 봇만으로 한 판을 30ms 만에 돌려 보고 숫자로 확인
 npm run mapshot    # 생성된 맵을 PNG로 찍어 눈으로 본다
+node tools/botdiag.mjs team 8 normal   # 봇이 시간을 어디에 쓰는지(제자리·막힘·추격·도망 전환)
 ```
 
 맵 생성은 코드를 읽어서 맞는지 알기가 유난히 어렵다. 진입로가 정말 기지와

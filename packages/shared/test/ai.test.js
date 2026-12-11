@@ -65,10 +65,20 @@ const arena = (w) => {
 
 const settle = BOT.difficulty.normal.reactionTicks + BOT.difficulty.normal.thinkTicks * 2;
 
+/**
+ * 시야·반응 시간처럼 "보는 능력"만 따질 때는 준비 페이즈에 둔다. 전투 중이면 고지가
+ * 목표라 봇이 반응 시간 동안 고지 쪽으로 걸어가 버려, 보는 능력과 추격 판단이 섞인다.
+ */
+const perceptionWorld = () => {
+  const w = combatWorld();
+  w.phase = Phase.PREP;
+  return w;
+};
+
 // ── 시야 ─────────────────────────────────────────────────────────────────────
 
 test('벽 너머의 적은 쫓지 않는다', () => {
-  const w = combatWorld();
+  const w = perceptionWorld();
   const { cx, cy } = arena(w);
   const me = place(w, 1, 0, cx, cy, WeaponId.DAGGER);
   const foe = place(w, 2, 1, cx - 4, cy, WeaponId.DAGGER, false);
@@ -88,7 +98,7 @@ test('벽 너머의 적은 쫓지 않는다', () => {
 });
 
 test('알아채는 데에는 반응 시간이 걸린다', () => {
-  const w = combatWorld();
+  const w = perceptionWorld();
   const { cx, cy } = arena(w);
   const me = place(w, 1, 0, cx, cy, WeaponId.DAGGER);
   place(w, 2, 1, cx - 3, cy, WeaponId.DAGGER, false);
@@ -185,4 +195,31 @@ test('쉬움 봇은 건설·폭탄 같은 보조 행동을 하지 않는다', ()
   run(w, [[me, new BotBrain(me.id, 'easy')]], 60);
   assert.equal([...w.structures.values()].filter((s) => s.owner === me.id).length, 0,
     '쉬움이 어려움과 같은 판단을 하면 난이도가 조준 오차 하나로 줄어든다');
+});
+
+// ── 고지를 목표로 ───────────────────────────────────────────────────────────
+
+test('고지가 목표면 고지를 등지고 멀리 있는 적을 쫓아가지 않는다', () => {
+  const w = combatWorld();
+  const cx = w.outpost.tx, cy = w.outpost.ty;
+  fill(w, cx - 3, cy - 18, cx + 3, cy + 3, Tile.EMPTY);
+  // 나는 고지 바로 북쪽, 적은 그보다 한참 북쪽(고지에서 먼 쪽).
+  const me = place(w, 1, 0, cx, cy - 3, WeaponId.DAGGER);
+  place(w, 2, 1, cx, cy - 16, WeaponId.DAGGER, false);
+  const brain = new BotBrain(me.id, 'hard');
+  run(w, [[me, brain]], settle * 2);
+  assert.notEqual(brain.intent, 'fight',
+    '고지를 비우고 멀리 적을 쫓으면 고지를 내준다 — 실측으로 전투 판단의 37%가 고지 8칸 밖이었다');
+});
+
+test('고지로 가는 길목의 무장한 적은 상대한다', () => {
+  const w = combatWorld();
+  const cx = w.outpost.tx, cy = w.outpost.ty;
+  fill(w, cx - 3, cy - 18, cx + 3, cy + 3, Tile.EMPTY);
+  // 나는 북쪽 멀리, 적은 나와 고지 사이.
+  const me = place(w, 1, 0, cx, cy - 16, WeaponId.DAGGER);
+  place(w, 2, 1, cx, cy - 11, WeaponId.DAGGER, false);
+  const brain = new BotBrain(me.id, 'hard');
+  run(w, [[me, brain]], settle * 2);
+  assert.equal(brain.intent, 'fight', '길을 막은 적을 지나쳐 가면 등 뒤에서 맞는다');
 });

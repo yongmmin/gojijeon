@@ -14,7 +14,7 @@ import { losClear } from '../../sim/combat.js';
 import { type Player, type World } from '../../types.js';
 import { weaponDef, type WeaponDef } from '../../weapons.js';
 import type { Mind } from './decide.js';
-import { diggableAhead, outpostCenter, pickDirection, wallDistance } from './sense.js';
+import { clearance, diggableAhead, outpostCenter, pickDirection, wallDistance } from './sense.js';
 
 /** 실행이 겨누는 표적: 판단 순간에 본 위치·속도를 난이도만큼 앞질러 짐작한 것. */
 type Seen = Pick<Player, 'x' | 'y' | 'vx' | 'vy'>;
@@ -39,7 +39,12 @@ const travel = (w: World, p: Player, m: Mind, x: number, y: number, o: Output): 
   const look = BOT.steerLookTiles * TILE;
   const dir = pickDirection(w, p, want, 1.0, 1);
   // 뚫린 길이 원하는 방향과 충분히 맞을 때만 돌아간다. 아니면 곧장 판다.
-  const angle = dir.clear >= look * 0.99 ? dir.angle : want;
+  let angle = dir.clear >= look * 0.99 ? dir.angle : want;
+  // 바로 앞이 못 파는 벽(암반·남의 것 아닌 건물)이면 판다고 될 일이 아니다. 더 넓게 돌 길을
+  // 찾는다. 예전에는 좌우 57° 안에서만 찾아, 그 밖에 길이 있으면 벽에 대고 걷기만 했다.
+  if (clearance(w, p, angle, TILE) < TILE * 0.6 && !diggableAhead(w, p.team, p.x, p.y, angle, digReach(p))) {
+    angle = pickDirection(w, p, want, Math.PI * 0.9, 2).angle;
+  }
   o.move = angle;
   o.aim = angle;
 
@@ -87,6 +92,9 @@ const melee = (w: World, p: Player, m: Mind, foe: Seen, o: Output): void => {
   const def = p.weapon ? weaponDef(p.weapon) : null;
   const reach = (def?.range ?? TILE) + PLAYER.radius;
   const d = Math.sqrt(dist2(p.x, p.y, foe.x, foe.y));
+  // 버린 안: 선딜이 끝날 때 적이 있을 자리를 한 번 더 내다보고 그 자리가 사거리 안일 때만
+  // 휘두르기. foe는 이미 recall()로 내다본 위치라 예측이 겹쳐, 휘둘러야 할 때 안 휘둘렀다
+  // (옛 봇 상대 승률 61% → 43%, 300판).
   const to = angleTo(p, foe.x, foe.y);
   if (d > reach * 0.85 || !losClear(w, p.x, p.y, foe.x, foe.y)) {
     travel(w, p, m, foe.x, foe.y, o);
@@ -153,16 +161,23 @@ const fight = (w: World, p: Player, m: Mind, foe: Seen, o: Output): void => {
   }
 };
 
-/** 고지 둘레를 천천히 돈다. 한 점에 서 있으면 원거리의 과녁이다. */
+/**
+ * 고지를 지킨다: 둘레를 **멈추지 않고** 돌며 바깥(적이 올 쪽)을 본다.
+ *
+ * 지금 선 각에서 한 걸음 앞을 늘 목표로 잡는다 — 따라잡을 목표점을 두면 따라잡고 서서
+ * 기다린다(예전 방식, 지키는 시간의 대부분이 정지였다). 도는 방향은 봇마다 어긋난
+ * 주기로 바꾼다. 여럿이 지켜도 한 줄로 겹쳐 돌지 않게.
+ */
 const hold = (w: World, p: Player, m: Mind, o: Output): void => {
   const c = outpostCenter(w);
-  // 봇마다 출발 각을 달리 줘서 여럿이 지켜도 한 줄로 겹쳐 돌지 않게 한다.
-  const phase = ((w.tick / BOT.holdOrbitTicks) + p.id / 3) * Math.PI * 2;
-  const r = BOT.holdOrbit;
-  const gx = c.x + Math.cos(phase) * r, gy = c.y + Math.sin(phase) * r;
-  if (dist2(p.x, p.y, gx, gy) > (TILE * 0.4) ** 2) travel(w, p, m, gx, gy, o);
+  const here = Math.atan2(p.y - c.y, p.x - c.x);
+  const turn = Math.floor((w.tick + p.id * 37) / BOT.holdTurnTicks) % 2 === 0 ? 1 : -1;
+  const ahead = here + turn * BOT.holdStepRad;
+  travel(w, p, m, c.x + Math.cos(ahead) * BOT.holdOrbit, c.y + Math.sin(ahead) * BOT.holdOrbit, o);
   // 지키는 동안은 굳이 땅을 파지 않는다. 둘레를 넓히면 적의 진입로가 는다.
   o.fire = false;
+  // 걸어가는 쪽이 아니라 고지 바깥을 본다. 방패는 그래야 막고, 근접은 먼저 휘두른다.
+  o.aim = here;
 };
 
 /**

@@ -59,6 +59,8 @@ export interface Mind {
   digTarget: { tx: number; ty: number } | null;
   /** 무기를 찾기 시작한 틱(전투 시작 또는 부활). 너무 오래 못 찾으면 포기하고 고지로 간다. */
   searchSinceTick: number;
+  /** 이 틱까지는 위협이 안 보여도 물러난다(도망 이력). */
+  fleeUntilTick: number;
 }
 
 export const idlePlan = (x: number, y: number): Plan =>
@@ -85,9 +87,12 @@ const isMiner = (w: World, p: Player): boolean => {
 /** 무장한 적 중 가장 가까운 것. 곡괭이만 든 적은 위협으로 치지 않는다. */
 const nearestThreat = (m: Mind): Player | null => m.noticed.find(isArmed) ?? null;
 
+/** 채굴 담당이 아직 무기를 찾는 중인가. 이때는 고지가 아니라 광맥이 목표다. */
+const isSearching = (w: World, p: Player, m: Mind): boolean =>
+  !isArmed(p) && isMiner(w, p) && (w.phase !== Phase.COMBAT || w.tick - m.searchSinceTick < BOT.minerGiveUpTicks);
+
 const fightOptions = (w: World, p: Player, m: Mind, out: Plan[]): void => {
   if (m.noticed.length === 0) return;
-  const holding = onOutpost(w, p.x, p.y) && w.outpost.capturing === p.team;
   const c = outpostCenter(w);
   const def = p.weapon ? weaponDef(p.weapon) : null;
 
@@ -102,10 +107,17 @@ const fightOptions = (w: World, p: Player, m: Mind, out: Plan[]): void => {
     if (s > best) { best = s; foe = o; }
   }
 
-  // 지키는 중이면 고지에서 너무 멀리 쫓지 않는다.
-  if (holding && dist2(foe.x, foe.y, c.x, c.y) > BOT.holdLeash ** 2) return;
-
   const d = Math.sqrt(dist2(p.x, p.y, foe.x, foe.y));
+  // 고지가 목표면(전투 중, 무기 찾는 중이 아니면) 고지를 **등지고** 쫓아가지 않는다:
+  // 적이 고지에서 멀고, 나보다도 고지에서 더 멀면(쫓으면 고지에서 멀어지면) 곁의 적이 아닌 한 둔다.
+  // 처음에는 "고지에서 먼 적은 무조건"으로 묶었더니, 고지로 가는 길목 4칸 앞의 무장한 적을
+  // 지나쳐 갔다. 길목의 적은 상대해야 한다.
+  const anchored = w.phase === Phase.COMBAT && !isSearching(w, p, m);
+  // "더 멀다"에는 여유를 둔다. 0.4칸 차이로 옆에 선 적까지 등 뒤로 치면 지나쳐 간다.
+  const foeHill = Math.sqrt(dist2(foe.x, foe.y, c.x, c.y));
+  const behind = foeHill > BOT.holdLeash && foeHill > Math.sqrt(dist2(p.x, p.y, c.x, c.y)) + BOT.chaseSlack;
+  if (anchored && behind && d > BOT.selfDefense) return;
+
   if (isArmed(p)) {
     let s = SCORE.fight + (onOutpost(w, foe.x, foe.y) ? SCORE.foeOnPoint : 0);
     // 이길 만한 싸움인가: 내 체력과 상대 체력의 차이를 조금 반영한다.
@@ -186,8 +198,7 @@ const objectiveOptions = (w: World, p: Player, m: Mind, out: Plan[]): void => {
   const armed = isArmed(p);
 
   // 채굴 담당은 무기를 찾을 때까지(혹은 포기할 때까지) 판다. 준비 페이즈에도 판다.
-  const searching = !armed && isMiner(w, p) && (!combat || w.tick - m.searchSinceTick < BOT.minerGiveUpTicks);
-  if (searching) {
+  if (isSearching(w, p, m)) {
     const t = m.digTarget;
     m.digTarget = t && isMineable(getTile(w, t.tx, t.ty)) ? t : digTarget(w, p);
     if (m.digTarget) out.push(plan('mine', tileCenter(m.digTarget.tx), tileCenter(m.digTarget.ty), SCORE.mine));
@@ -214,7 +225,16 @@ export const decide = (w: World, p: Player, m: Mind): Plan => {
 
   // 이기고 있는 싸움에서는 물러나지 않는다. 체력만 보고 물러나게 했더니 서로 한 대씩
   // 남은 두 봇이 동시에 등을 돌렸고, 고지를 비운 쪽이 졌다(봇끼리 승률 50 → 62~71%).
-  if (threat && hpRatio < m.prof.retreatHpRatio && threat.hp > p.hp) out.push(plan('flee', threat.x, threat.y, SCORE.flee, threat));
+  // 이미 물러나는 중이면 기준을 느슨하게 둔다(이력) — 한 대 차이로 돌아섰다 등 돌렸다 하지 않게.
+  const fleeing = m.plan.intent === 'flee';
+  const low = hpRatio < m.prof.retreatHpRatio + (fleeing ? BOT.fleeExitHpRatio : 0);
+  if (threat && low && (threat.hp > p.hp || fleeing)) {
+    out.push(plan('flee', threat.x, threat.y, SCORE.flee, threat));
+    m.fleeUntilTick = w.tick + BOT.fleeTicks;
+  } else if (!threat && fleeing && low && w.tick < m.fleeUntilTick && m.plan.foe) {
+    // 위협이 막 시야에서 사라졌다. 곧장 돌아가면 다시 마주쳐 같은 걸 되풀이한다. 조금 더 물러난다.
+    out.push(plan('flee', m.plan.x, m.plan.y, SCORE.flee, m.plan.foe));
+  }
 
   const health = hpRatio < BOT.healHpRatio ? nearestHealth(w, p) : null;
   if (health) {
