@@ -149,9 +149,16 @@ export const RECIPES: Readonly<Record<CueId, (tone: number) => Voice[]>> = {
   // 고지 진행음. 진행도만큼 한 옥타브 올라간다 — 보지 않아도 얼마 남았는지 안다.
   captureTick: (t) => [note(440 * 2 ** t, 0, 0.09, 0.6, 'sine')],
   captureTickEnemy: (t) => [note(294 * 2 ** t, 0, 0.09, 0.6, 'triangle')],
-  // tone 1 = 우리 팀(장조), 0 = 남의 팀(단조).
+  // tone 1 = 우리 팀(장조 팡파르), 0 = 남의 팀(단조 세 음).
+  // 우리 팀 점령은 이 게임에서 제일 큰 순간이라 승리음(victory)보다도 길다 — 북 + 나팔 + 화음.
   capture: (t) => (t >= 0.5
-    ? [note(523, 0, 0.12), note(659, 0.12, 0.12), note(784, 0.24, 0.35)]
+    ? [
+      { noise: 'lowpass', f0: 600, f1: 80, dur: 0.35, gain: 0.8 },
+      note(523, 0, 0.1, 0.5, 'square'), note(523, 0.1, 0.1, 0.5, 'square'),
+      note(659, 0.2, 0.1, 0.5, 'square'), note(784, 0.3, 0.55, 0.5, 'square'),
+      note(1047, 0.3, 0.7, 0.35), note(659, 0.3, 0.7, 0.3), note(392, 0.3, 0.7, 0.3, 'sawtooth'),
+      { noise: 'highpass', f0: 6000, f1: 3000, dur: 0.5, gain: 0.25, at: 0.3 },
+    ]
     : [note(392, 0, 0.12), note(466, 0.12, 0.12), note(587, 0.24, 0.35)]),
   captureLost: () => [
     { osc: 'sawtooth', f0: 440, f1: 220, dur: 0.4, gain: 0.3 },
@@ -166,4 +173,23 @@ export const RECIPES: Readonly<Record<CueId, (tone: number) => Voice[]>> = {
   roundEnd: () => [note(523, 0, 0.15), note(392, 0.15, 0.3)],
   victory: () => [note(523, 0, 0.12), note(659, 0.12, 0.12), note(784, 0.24, 0.12), note(1047, 0.36, 0.45)],
   defeat: () => [note(392, 0, 0.2), note(370, 0.2, 0.2), note(311, 0.4, 0.55)],
+  // 내가 눕혔다. 피격음(둔탁)과 겹쳐도 들리게 높은 종소리 두 겹 + 동전.
+  kill: () => [
+    { osc: 'sine', f0: 140, f1: 50, dur: 0.18, gain: 0.8 },
+    note(1319, 0.02, 0.12, 0.45, 'square'),
+    note(1976, 0.08, 0.22, 0.4, 'triangle'),
+  ],
+  // 연속 처치. 단계가 오를수록 시작음이 높아진다(2단 → 5단 이상, 장3도씩).
+  streak: (t) => {
+    const f = 523 * 2 ** t;
+    return [
+      note(f, 0, 0.08, 0.45, 'square'), note(f * 1.26, 0.08, 0.08, 0.45, 'square'),
+      note(f * 1.5, 0.16, 0.3, 0.45, 'square'), note(f * 2, 0.16, 0.35, 0.3),
+    ];
+  },
+  // 심장 박동(쿵-쿵). 점령 마지막 3초. 저음 사인 두 번이라 다른 소리를 덮지 않는다.
+  heartbeat: () => [
+    { osc: 'sine', f0: 90, f1: 45, dur: 0.12, gain: 1 },
+    { osc: 'sine', f0: 80, f1: 40, dur: 0.14, gain: 0.75, at: 0.17 },
+  ],
 };

@@ -12,7 +12,7 @@ import {
   type GameEvent, type PlayerId, type Snapshot, type TeamId, type TileId,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
-import { eventCue, strikeCue, type Cue, type CueContext } from './cues.js';
+import { eventCue, strikeCue, type Cue, type CueContext, type CueId } from './cues.js';
 import { audio } from './engine.js';
 import { mergeFrame, place, type Placed } from './mix.js';
 import { SOUND } from './soundConfig.js';
@@ -64,6 +64,12 @@ export class GameSfx {
     return merged;
   }
 
+  /** 서버 사건이 아닌 화면 사건(연속 처치 등)의 소리. 내 귀에 붙어서 난다. */
+  cue(id: CueId, tone: number): void {
+    const p = place({ id, x: null, y: null, tone }, 0, 0, SOUND.space);
+    if (p) audio.play(p);
+  }
+
   private observe(snap: Snapshot, world: ClientWorld, myTeam: TeamId | null, out: Cue[]): void {
     const seen = new Set<PlayerId>();
     for (const p of snap.players) {
@@ -85,6 +91,7 @@ export class GameSfx {
     if (step > this.captureStep && step > 0 && step < SOUND.captureSteps) {
       const mine = myTeam !== null && o.capturing === myTeam;
       out.push({ id: mine ? 'captureTick' : 'captureTickEnemy', x: null, y: null, tone: o.progress });
+      if (step >= SOUND.captureSteps - SOUND.heartbeatSteps) out.push({ id: 'heartbeat', x: null, y: null, tone: o.progress });
     }
     this.captureStep = step;
     this.ownerBefore = o.owner;

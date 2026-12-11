@@ -19,10 +19,15 @@ export class Camera {
   zoom = 1;
   /** 자유 이동 모드(관전). false면 대상 추적. */
   free = false;
+  /**
+   * 순간 줌 배율(1 = 평소). 고지 점령 같은 절정에 화면을 확 당긴다.
+   * 화면↔월드 변환이 같은 zoom을 읽으므로 당기는 동안에도 조준은 마우스를 따라온다.
+   */
+  punch = 1;
 
   /** 화면 크기(CSS px)와 기기 배율. 매 프레임 불러도 된다. */
   setViewport(w: number, h: number, dpr = 1): void {
-    this.zoom = zoomFor(h, dpr);
+    this.zoom = zoomFor(h, dpr) * this.punch;
     this.viewW = w / this.zoom;
     this.viewH = h / this.zoom;
   }

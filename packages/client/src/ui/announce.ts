@@ -11,6 +11,7 @@
 import { REVEAL, WEAPONS, rarityDef, type GameEvent, type NetPlayer } from '@gojijeon/shared';
 import { loc, t } from '../i18n';
 import { RARITY_VIS } from '../render/visualConfig';
+import type { BannerVariant } from '../render/hillClimax';
 import { el, setShown } from './dom';
 
 /** 뜬 뒤 이만큼 살아 있다가 사라진다. 길면 정작 고지가 안 보인다. */
@@ -29,8 +30,13 @@ export class Announce {
     setShown(this.root, false);
   }
 
-  /** `color`는 제목 글자색. 비우면 CSS 기본색(전투 시작 등). */
-  show(title: string, sub: string, nowMs: number, color = ''): void {
+  /**
+   * variant: 금색(내 점령·연속 처치) / 붉은색(빼앗김).
+   * color: 제목 글자색(무기 등급). 비우면 variant의 CSS 색.
+   */
+  show(title: string, sub: string, nowMs: number, variant: BannerVariant = 'plain', color = ''): void {
+    this.root.classList.toggle('announce-gold', variant === 'gold');
+    this.root.classList.toggle('announce-lost', variant === 'lost');
     this.titleNode.textContent = title;
     this.titleNode.style.color = color;
     this.subNode.textContent = sub;
@@ -73,6 +79,7 @@ export const announceLoot = (
     t('loot.reveal', { rarity: loc(tier.name).toUpperCase(), weapon: loc(WEAPONS[ev.weapon].name).toUpperCase() }),
     t('loot.revealSub', { pct: Math.round((tier.damageMultiplier - 1) * 100) }),
     nowMs,
+    'plain',
     tier.color,
   );
 };

@@ -220,6 +220,26 @@ test('고지 진행음은 칸이 오를 때만, 우리 팀과 남의 팀이 다�
   assert.deepEqual(heard, ['captureTick', 'captureTickEnemy']);
 });
 
+test('내가 눕힌 처치는 거리와 상관없이 처치음이 내 귀에 붙는다', () => {
+  const kill = eventCue({ t: 'death', id: 3, by: 1, weapon: null }, ctx());
+  assert.equal(kill.id, 'kill');
+  assert.equal(kill.x, null, '멀리서 화살로 잡으면 확인이 안 온다');
+  assert.equal(eventCue({ t: 'death', id: 3, by: 2, weapon: null }, ctx()).id, 'death');
+  assert.equal(eventCue({ t: 'death', id: 1, by: 1, weapon: null }, ctx()).id, 'death', '내 자폭은 처치가 아니다');
+});
+
+test('심장 박동은 점령 마지막 몇 칸에서만, 진행음에 겹쳐 난다', () => {
+  const sfx = new GameSfx();
+  const w = fakeWorld();
+  const me = player({ id: 1, team: 1 });
+  const beats = [];
+  for (let step = 1; step < 10; step++) {
+    w.snapshot = snap(step, [me], { capturing: 2, progress: step / 10 + 0.01 });
+    if (sfx.update([], w, 0, 0).some((p) => p.id === 'heartbeat')) beats.push(step);
+  }
+  assert.deepEqual(beats, [7, 8, 9], '처음부터 뛰면 긴장이 아니라 소음이다');
+});
+
 // ── 소리표 ────────────────────────────────────────────────────────────────────
 
 test('모든 소리가 실제로 울릴 목소리를 하나 이상 갖고, 주파수·길이가 정상 범위다', () => {

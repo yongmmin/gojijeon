@@ -10,6 +10,7 @@ import { GameSfx } from '../audio';
 import { Camera } from '../render/camera';
 import { Effects } from '../render/effects';
 import { HitFeedback } from '../render/hitFeedback';
+import { Juice } from '../render/juice';
 import { Minimap } from '../render/minimap';
 import { SwingAnim } from '../render/swingPose';
 import { TileLayer } from '../render/tileLayer';
@@ -24,6 +25,7 @@ import { BuildPalette } from '../ui/buildPalette';
 import { LootPanel } from '../ui/lootPanel';
 import { Hud } from '../ui/hud';
 import { Announce, announceLoot } from '../ui/announce';
+import { StreakFeed } from '../ui/streakFeed';
 import { RoundEndPanel, roundReason, type RoundResult } from '../ui/roundEndPanel';
 import { Overlay } from '../ui/overlay';
 import { updatePauseMenu, updateStatusOverlay } from '../ui/statusOverlay';
@@ -44,6 +46,13 @@ export class GameScene implements Scene {
   private readonly overlay = new Overlay();
   /** 전투 개시처럼 한 프레임에 터져야 하는 알림. */
   private readonly announce = new Announce();
+  private readonly feed = new StreakFeed();
+  /** 피격 멈칫·처치 파편·연속 처치·고지 절정. 빼도 게임은 그대로다. */
+  private readonly juice = new Juice({
+    banner: (title, sub, variant) => this.announce.show(title, sub, this.nowMs, variant),
+    feed: (text, color) => this.feed.push(text, color, this.nowMs),
+    cue: (id, tone) => this.sfx.cue(id, tone),
+  });
   private readonly result = new RoundEndPanel();
   /** 구역이 좁아지기 시작한 순간을 한 번만 알리기 위한 기억. */
   private wasShrinking = false;
@@ -76,7 +85,7 @@ export class GameScene implements Scene {
     this.pause.root.style.zIndex = '40';
     ctx.uiRoot.append(
       this.hud.root, this.loot.root, this.build.root,
-      this.announce.root, this.result.root, this.overlay.root, this.pause.root,
+      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root,
     );
     // 첫 교전 전에 구워 둔다. 늦어도 폴백 도형이 나오지만 한 번 깜빡이는 것도 피한다.
     prewarmWeaponSprites();
@@ -88,6 +97,7 @@ export class GameScene implements Scene {
     this.nowMs = now;
 
     this.sample = buffer.sample(now);
+    this.cam.punch = this.juice.zoom(now);
     this.cam.setViewport(view.w, view.h, Math.min(2, window.devicePixelRatio || 1));
 
     const me = world.me;
@@ -104,6 +114,7 @@ export class GameScene implements Scene {
       }
     }
 
+    this.juice.pose(this.sample, now);
     const pose = me ? this.sample.players.get(me.id) : undefined;
     const myX = pose ? pose.x : me ? me.x : this.cam.x;
     const myY = pose ? pose.y : me ? me.y : this.cam.y;
@@ -166,6 +177,9 @@ export class GameScene implements Scene {
     this.anim.ingest(events, this.nowMs);
     this.sfx.update(events, world, this.cam.x, this.cam.y);
     this.effects.update(dtMs);
+    this.juice.ingest(events, world, now);
+    this.juice.update(dtMs, now);
+    this.feed.update(now);
 
     this.tiles.sync(world);
     this.minimap.sync(world);
@@ -207,7 +221,9 @@ export class GameScene implements Scene {
     const zone = world.snapshot?.zone;
     if (zone) drawZone(ctx, zone, this.cam, this.nowMs);
     this.effects.render(ctx);
+    this.juice.drawWorld(ctx, world, this.nowMs);
     ctx.restore();
+    this.juice.drawScreen(ctx, view.w, view.h, this.nowMs);
 
     drawScreenLayer(ctx, {
       world, cam: this.cam, minimap: this.minimap, effects: this.effects,
@@ -218,7 +234,7 @@ export class GameScene implements Scene {
   destroy(): void {
     for (const node of [
       this.hud.root, this.loot.root, this.build.root,
-      this.announce.root, this.result.root, this.overlay.root, this.pause.root,
+      this.announce.root, this.feed.root, this.result.root, this.overlay.root, this.pause.root,
     ]) {
       node.remove();
     }

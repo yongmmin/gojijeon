@@ -15,10 +15,10 @@ import type { ClientWorld } from '../net/clientWorld';
 import { teamColor, withAlpha } from './colors';
 import { EffectPool } from './effectPool';
 import { darken, lighten } from './pixel/color';
-import { Shake, blastShake } from './pixel/fx';
+import { Shake, blastShake, hitShake } from './pixel/fx';
 import { loc, t } from '../i18n';
 import { teamLabel } from './teamLabel';
-import { DIG_VIS, FX_VIS, HEALTH_VIS, HIT_VIS, RARITY_VIS, VIS } from './visualConfig';
+import { DIG_VIS, FX_VIS, HEALTH_VIS, HIT_JUICE, HIT_VIS, RARITY_VIS, VIS } from './visualConfig';
 
 export class Effects {
   private readonly pool = new EffectPool();
@@ -126,16 +126,17 @@ export class Effects {
         const pop = dir === null ? 0 : dir;
         this.pool.text(ev.x, ev.y - 14, String(Math.round(ev.dmg)), mine ? '#fca5a5' : '#fde68a', {
           font: HIT_VIS.damageFontBig,
-          pixel: FX_VIS.digitPx,
+          pixel: FX_VIS.digitPx + (ev.dmg >= HIT_JUICE.bigHitDmg ? 1 : 0),
           vx: Math.cos(pop) * HIT_VIS.damagePopSpeed,
           vy: Math.sin(pop) * HIT_VIS.damagePopSpeed - 40,
         });
+        // 흔들림은 피해에 비례한다(HIT_JUICE) — 곡괭이와 창이 똑같이 흔들리면 무거운 한 방이 안 무겁다.
         if (mine) {
           this.hurtFlash = 1;
-          this.shaker.kick(FX_VIS.hurtShakePx, FX_VIS.hurtShakeMs);
+          this.shaker.kick(hitShake(ev.dmg, HIT_JUICE.hurtShakeBase, HIT_JUICE.hurtShakePerDmg), FX_VIS.hurtShakeMs);
         } else if (ev.by === world.youId) {
           // 때린 손맛. 맞은 쪽보다 훨씬 작고 짧다 — 연타 중에 조준이 흔들리면 안 된다.
-          this.shaker.kick(FX_VIS.attackShakePx, FX_VIS.attackShakeMs);
+          this.shaker.kick(hitShake(ev.dmg, HIT_JUICE.attackShakeBase, HIT_JUICE.attackShakePerDmg), FX_VIS.attackShakeMs);
         }
         break;
       }

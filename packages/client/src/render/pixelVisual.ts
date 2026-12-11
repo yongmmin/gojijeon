@@ -75,11 +75,9 @@ export const TILE_VIS = {
  * 흔들림은 크거나 길면 조준이 불가능해지므로 한 뼘씩만.
  */
 export const FX_VIS = {
-  /** 내가 맞았을 때. */
-  hurtShakePx: 5,
+  /** 내가 맞았을 때 흔들리는 길이. 세기는 피해에 비례한다(juiceVisual.ts HIT_JUICE). */
   hurtShakeMs: 220,
-  /** 내가 때렸을 때 — 맞은 쪽보다 훨씬 작게. 손맛만. */
-  attackShakePx: 2,
+  /** 내가 때렸을 때 — 맞은 쪽보다 훨씬 짧게. 손맛만. */
   attackShakeMs: 90,
   /** 고지 점령·빼앗김. 이 게임에서 제일 큰 사건이다. 멀리 있으면 줄인다. */
   captureShakePx: 9,
