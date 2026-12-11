@@ -81,6 +81,13 @@
         font-size: 22px; font-weight: 800; color: #fbbf24; margin-top: 4px;
         text-shadow: 0 2px 0 #000, 0 0 8px rgba(0,0,0,.9);
       }
+      /* 내 점령·연속 처치는 금색, 빼앗김은 붉은색. 같은 자리에 같은 수명 — 색만 다르다. */
+      .announce-gold .announce-title { color: #fde68a; text-shadow: 0 0 22px rgba(251,191,36,.95), 0 3px 0 #92400e, 0 5px 12px rgba(0,0,0,.9); }
+      .announce-lost .announce-title { color: #fecaca; text-shadow: 0 0 22px rgba(239,68,68,.9), 0 3px 0 #7f1d1d, 0 5px 12px rgba(0,0,0,.9); }
+      .announce-lost .announce-sub { color: #fca5a5; }
+      /* 남의 연속 처치 한 줄. 왼쪽 가운데 — 순위표(우상단)·HUD(상단)·조작 안내와 겹치지 않는 곳. */
+      .streak-feed { position: absolute; left: 14px; top: 30%; display: flex; flex-direction: column; gap: 4px; }
+      .streak-line { font-size: 15px; font-weight: 800; text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.9); white-space: nowrap; }
       .muted { color: var(--muted); }
       .mono { font-variant-numeric: tabular-nums; }
 

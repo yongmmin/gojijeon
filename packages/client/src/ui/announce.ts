@@ -8,6 +8,7 @@
  * 조작을 막지 않는다(pointer-events 없음) — 알림 때문에 첫 한 걸음이 늦으면
  * 알림이 오히려 손해다.
  */
+import type { BannerVariant } from '../render/hillClimax';
 import { el, setShown } from './dom';
 
 /** 뜬 뒤 이만큼 살아 있다가 사라진다. 길면 정작 고지가 안 보인다. */
@@ -26,7 +27,10 @@ export class Announce {
     setShown(this.root, false);
   }
 
-  show(title: string, sub: string, nowMs: number): void {
+  /** variant: 금색(내 점령·연속 처치) / 붉은색(빼앗김). 색만 바뀌고 수명은 같다. */
+  show(title: string, sub: string, nowMs: number, variant: BannerVariant = 'plain'): void {
+    this.root.classList.toggle('announce-gold', variant === 'gold');
+    this.root.classList.toggle('announce-lost', variant === 'lost');
     this.titleNode.textContent = title;
     this.subNode.textContent = sub;
     this.shownAt = nowMs;

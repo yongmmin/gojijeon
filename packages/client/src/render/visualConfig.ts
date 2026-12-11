@@ -277,6 +277,7 @@ export const OUTPOST_VIS = {
 } as const;
 
 export * from './pixelVisual.js';
+export * from './juiceVisual.js';
 
 /** 팀 색. 팀 번호를 인덱스로 돌려 쓴다 — 팀 수가 늘어도 코드를 고칠 필요가 없다. */
 export const TEAM_COLORS: readonly string[] = [

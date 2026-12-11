@@ -150,6 +150,17 @@ export const ko = {
   'announce.fightSub': '고지로!',
   'announce.zone': '구역이 좁아진다',
   'announce.zoneSub': '경계 안으로',
+  'announce.hillYou': '고지를 차지했다!',
+  'announce.hillTeam': '우리 팀이 고지를 차지했다!',
+  'announce.hillYouSub': '버텨라 — 시간이 쌓인다',
+  'announce.hillLost': '고지를 빼앗겼다!',
+  'announce.hillTaken': '{name} 고지 점령!',
+  'announce.streak.double': '더블 킬!',
+  'announce.streak.triple': '트리플 킬!',
+  'announce.streak.rampage': '광란!',
+  'announce.streak.unstoppable': '막을 수 없다!',
+  'announce.streakSub': '{n}연속 처치',
+  'announce.streakFeed': '{name} — {word}',
 
   // ── 전리품 안내판(C) ──
   'loot.rarity.common': '흔함',

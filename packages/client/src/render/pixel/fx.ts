@@ -4,7 +4,8 @@
  * 그리는 코드와 떼어 둔 이유: "흔들림이 정해진 시간 안에 멎는가", "고지 근처에서
  * 싸우면 장식이 정말 줄어드는가"는 눈으로 보면 놓치기 쉽고 숫자로 보면 1초다.
  */
-import { FX_VIS } from '../visualConfig.js';
+import { OUTPOST, TICK_HZ, type NetOutpost, type TeamId } from '@gojijeon/shared';
+import { CLIMAX, FX_VIS, HIT_JUICE } from '../visualConfig.js';
 
 /**
  * 화면 흔들림. 여러 사건이 겹치면 **가장 센 것 하나만** 산다 — 더하면 폭탄 두 개에
@@ -64,4 +65,34 @@ export const blastShake = (dist: number, radius: number): number => {
   const { blastShakePx, blastShakeReach } = FX_VIS;
   const reach = radius * blastShakeReach;
   return dist >= reach ? 0 : blastShakePx * (1 - dist / reach);
+};
+
+/** 피격 흔들림(px): 기본 + 피해 × 계수, 상한까지. 상한이 없으면 폭탄 한 방에 조준이 날아간다. */
+export const hitShake = (dmg: number, base: number, perDmg: number): number =>
+  Math.min(HIT_JUICE.shakeMaxPx, base + Math.max(0, dmg) * perDmg);
+
+/** 점령 사건이 나에게 무슨 뜻인가. 소리(audio/cues.ts)와 같은 갈래다. */
+export type CaptureKind = 'mine' | 'lost' | 'other';
+
+export const CAPTURE_SEC = OUTPOST.captureTicks / TICK_HZ;
+
+/**
+ * 점령까지 남은 정수 초(3·2·1). 셀 때가 아니면 null.
+ * 주인이 서 있거나(진행 1 고정), 경합으로 멈췄거나, 아무도 안 잡고 있으면 세지 않는다 —
+ * 멈춘 시계 위에 숫자가 떠 있으면 "곧 끝난다"로 잘못 읽힌다.
+ *
+ * @param rising 진행도가 마지막으로 바뀔 때 올랐는가. 점령하던 사람이 내려가면
+ *   capturing은 그대로인 채 진행도만 줄어든다(되돌아감) — 스냅샷에 그 구분이 없다.
+ */
+export const captureCountdown = (o: NetOutpost, rising: boolean): number | null => {
+  if (!rising || o.capturing === null || o.capturing === o.owner || o.contested || o.progress >= 1) return null;
+  const left = (1 - o.progress) * CAPTURE_SEC;
+  return left <= CLIMAX.countdownSec ? Math.max(1, Math.ceil(left - 1e-6)) : null;
+};
+
+/** 점령 사건 한 개의 의미. 직전 주인과 내 팀을 알아야 "빼앗겼다"가 갈린다. */
+export const captureKind = (team: TeamId, ownerBefore: TeamId | null, myTeam: TeamId | null): CaptureKind => {
+  if (myTeam !== null && team === myTeam) return 'mine';
+  if (myTeam !== null && ownerBefore === myTeam) return 'lost';
+  return 'other';
 };
