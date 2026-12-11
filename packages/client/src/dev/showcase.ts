@@ -101,7 +101,11 @@ export const runShowcase = async ({ conn, world, canvas, name }: ShowcaseDeps): 
   octx.imageSmoothingEnabled = false;
 
   const { mime, ext } = pickMime();
-  const rec = new MediaRecorder(out.captureStream(30), { mimeType: mime, videoBitsPerSecond: 10_000_000 });
+  // 문서에 붙지 않은 캔버스는 captureStream(30)으로 두면 첫 프레임만 찍혔다(실측: 19초 녹화가
+  // 프레임 1장). 그릴 때마다 requestFrame으로 직접 밀어 넣는다.
+  const stream = out.captureStream(0);
+  const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => chunks.push(e.data);
   const done = new Promise<void>((resolve) => { rec.onstop = () => resolve(); });
@@ -111,10 +115,12 @@ export const runShowcase = async ({ conn, world, canvas, name }: ShowcaseDeps): 
     const t = performance.now() - start;
     if (t < COVER_MS && cover) drawCover(octx, cover, cover.naturalWidth, cover.naturalHeight, w, h);
     else drawCover(octx, canvas, canvas.width, canvas.height, w, h);
+    track.requestFrame();
     if (rec.state === 'recording') requestAnimationFrame(paint);
   };
+  // 조각(timeslice)으로 나눠 받으면 mp4의 길이 정보가 첫 조각 기준으로 남았다. 한 번에 받는다.
+  rec.start();
   paint();
-  rec.start(1000);
   status(`recording ${format} ${secs}s (${ext})`);
   window.setTimeout(() => rec.stop(), secs * 1000);
   await done;
