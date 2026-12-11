@@ -135,8 +135,8 @@ const melee = (w: World, p: Player, m: Mind, foe: Seen, o: Output): void => {
 const ranged = (w: World, p: Player, m: Mind, def: WeaponDef, foe: Seen, o: Output): void => {
   const d = Math.sqrt(dist2(p.x, p.y, foe.x, foe.y));
   const clear = losClear(w, p.x, p.y, foe.x, foe.y);
-  if (!clear || d > def.range * BOT.rangedKeepMax) travel(w, p, m, foe.x, foe.y, o);
-  else if (d < def.range * BOT.rangedKeepMin && m.prof.strafe > 0) escape(w, p, foe, o);
+  if (!clear || d > def.range * m.w.rangedKeepMax) travel(w, p, m, foe.x, foe.y, o);
+  else if (d < def.range * m.w.rangedKeepMin && m.prof.strafe > 0) escape(w, p, foe, o);
   else o.move = angleTo(p, foe.x, foe.y) + m.strafeSign * (Math.PI / 2);
   o.aim = aimAt(p, m, foe, def.projectile?.speed ?? 0);
   o.fire = clear && d <= def.range;

@@ -23,6 +23,7 @@ import { Button, Phase, type Player, type PlayerId, type World } from '../types.
 import { act } from './ai/act.js';
 import { decide, idlePlan, type Intent, type Mind } from './ai/decide.js';
 import { pickDirection, visibleEnemies } from './ai/sense.js';
+import { DEFAULT_WEIGHTS, type BotWeights } from './ai/weights.js';
 
 export class BotBrain {
   private readonly mind: Mind;
@@ -37,7 +38,12 @@ export class BotBrain {
   /** 줍기는 눌렀다 떼야 먹힌다. 몇 틱 눌렀는지 센다. */
   private interactTicks = 0;
 
-  constructor(readonly id: PlayerId, readonly difficulty: BotDifficulty = 'normal') {
+  /** @param weights 판단 점수표·기준값. 게임에서는 기본값(balance.ts), 자동 조정에서만 바꿔 넣는다. */
+  constructor(
+    readonly id: PlayerId,
+    readonly difficulty: BotDifficulty = 'normal',
+    weights: BotWeights = DEFAULT_WEIGHTS,
+  ) {
     this.mind = {
       id,
       prof: BOT.difficulty[difficulty],
@@ -48,6 +54,7 @@ export class BotBrain {
       digTarget: null,
       searchSinceTick: 0,
       fleeUntilTick: 0,
+      w: weights,
     };
   }
 
