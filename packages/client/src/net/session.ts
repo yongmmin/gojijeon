@@ -13,6 +13,7 @@ const KEY_TOKEN = 'burrow.token';
 const KEY_NAME = 'burrow.name';
 const KEY_CODE = 'burrow.code';
 const KEY_SKIN = 'burrow.skin';
+const KEY_LANG = 'burrow.lang';
 
 const read = (key: string): string | null => {
   try {
@@ -54,7 +55,11 @@ export const loadSkin = (): number => {
 };
 export const saveSkin = (skin: number): void => write(KEY_SKIN, String(toSkin(skin)));
 
-export const loadRoomCode = (): string | null => read(KEY_CODE);
+/** 사용자가 직접 고른 언어. 고른 적이 없으면 null — 그때는 포털·브라우저 언어를 따른다. */
+export const loadLang = (): string | null => read(KEY_LANG);
+export const saveLang = (lang: string): void => write(KEY_LANG, lang);
+
+export const loadRoomCode =(): string | null => read(KEY_CODE);
 export const saveRoomCode = (code: string): void => write(KEY_CODE, code);
 
 /** 방을 떠났다. 토큰까지 같이 버려야 다음 방에서 남의 자리를 요구하지 않는다. */
