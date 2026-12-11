@@ -208,6 +208,56 @@ export const structureLook = (def: {
 }): StructureLook =>
   def.turret ? 'turret' : def.heal ? 'fire' : def.friendlyPassable ? 'gate' : 'block';
 
+/**
+ * 고지 비콘: 돌 받침 위에 뜬 수정. 수정(C)이 주인 색 — 누구 것인지가 멀리서 읽힌다.
+ * 기준점은 받침 바닥 가운데(고지 칸 중심에 선다).
+ */
+export const OUTPOST_TOWER: PropArt = {
+  grip: [5.5, 16],
+  rows: [
+    '.....H.....',
+    '....HCc....',
+    '...HCCCc...',
+    '...HCZCc...',
+    '..HCZCCCc..',
+    '...CCCCc...',
+    '...cCCCc...',
+    '....cCc....',
+    '.....c.....',
+    '...........',
+    '....mMm....',
+    '...mMMMm...',
+    '...mMCMm...',
+    '..mMMMMMm..',
+    '.mMMMMMMMm.',
+    'mmmmmmmmmmm',
+  ],
+};
+
+/** 고지 깃발 두 장(펄럭임). 깃대(W)는 왼쪽, 기준점은 깃대 밑동. */
+export const FLAG_FRAMES: readonly PropArt[] = [
+  {
+    grip: [0.5, 12],
+    rows: [
+      'WHCCCC.',
+      'WCCCCCC',
+      'WCCCCc.',
+      'WCcc...',
+      'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'w......',
+    ],
+  },
+  {
+    grip: [0.5, 12],
+    rows: [
+      'WHCCC..',
+      'WCCCCCc',
+      'WCCCCCC',
+      'WCc.cc.',
+      'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'w......',
+    ],
+  },
+];
+
 /** 내 머리 위 표식. 아래를 가리키는 도트 화살촉, 기준점은 뾰족한 끝. */
 export const MARKER: PropArt = {
   grip: [3.5, 5],

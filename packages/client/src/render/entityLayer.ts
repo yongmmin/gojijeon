@@ -5,7 +5,7 @@
  * 색과 크기는 전부 shared 레지스트리에서 읽는다.
  */
 import {
-  ModeId, TILE, tileCenter, tileXOf, tileYOf, type NetPlayer,
+  ModeId, TILE, tileCenter, tileXOf, tileYOf, type NetOutpost, type NetPlayer,
 } from '@gojijeon/shared';
 import type { ClientWorld } from '../net/clientWorld';
 import type { Pose, SampledWorld } from '../net/snapshotBuffer';
@@ -15,6 +15,7 @@ import { teamColor } from './colors';
 import { drawDrop } from './dropArt';
 import type { HitFeedback } from './hitFeedback';
 import { drawOutpost } from './outpostLayer';
+import { outpostDeco } from './pixel/fx';
 import { drawCore, drawStructure } from './structureLayer';
 import { drawProjectile } from './projectileArt';
 import type { SwingAnim } from './swingPose';
@@ -39,10 +40,10 @@ export const drawEntities = (
   const teamMode = world.mode === ModeId.TEAM;
   const single = world.isSingle;
 
-  if (snap.outpost) drawOutpost(ctx, snap.outpost, nowMs);
+  if (snap.outpost) drawOutpost(ctx, snap.outpost, nowMs, outpostDecoFor(snap.outpost, snap.players, sample));
   for (const d of snap.drops) drawDrop(ctx, d, nowMs);
-  for (const st of world.structures.values()) drawStructure(ctx, st);
-  for (const c of snap.cores) drawCore(ctx, c);
+  for (const st of world.structures.values()) drawStructure(ctx, st, nowMs);
+  for (const c of snap.cores) drawCore(ctx, c, nowMs);
 
   anim.observe(snap.players, nowMs);
   hits.observe(snap.players, nowMs);
@@ -91,4 +92,17 @@ const drawMiningLink = (ctx: CanvasRenderingContext2D, pose: Pose, tile: number)
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.strokeRect(tx * TILE + 1, ty * TILE + 1, TILE - 2, TILE - 2);
+};
+
+/** 고지 장식 세기. 살아 있는 사람 중 가장 가까운 거리로 정한다(보간된 위치 기준). */
+const outpostDecoFor = (o: NetOutpost, players: readonly NetPlayer[], sample: SampledWorld): number => {
+  const cx = tileCenter(o.tx);
+  const cy = tileCenter(o.ty);
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const p of players) {
+    if (!p.alive) continue;
+    const pose = sample.players.get(p.id) ?? p;
+    nearest = Math.min(nearest, Math.hypot(pose.x - cx, pose.y - cy));
+  }
+  return outpostDeco(nearest, o.radius);
 };

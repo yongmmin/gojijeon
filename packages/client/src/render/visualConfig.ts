@@ -47,9 +47,6 @@ export const VIS = {
   /** 스냅샷 버퍼가 들고 있는 최대 과거(ms). */
   snapshotHistoryMs: 1000,
 
-  /** 내가 맞았을 때만 흔든다. 길거나 크면 조준이 불가능해지므로 한 뼘만. */
-  shakeMaxPx: 5,
-  shakeLifeMs: 220,
 } as const;
 
 /**
@@ -202,6 +199,20 @@ export const OUTPOST_VIS = {
   fieldAlpha: 0.07,
   /** 미니맵 위 고지 표식 한 변(px). */
   minimapMark: 7,
+  /** 빛기둥 높이·폭과 숨 주기. */
+  beamH: 150,
+  beamW: 18,
+  beamMs: 1700,
+  /** 반경 안쪽에서 바깥으로 퍼지는 맥동 링 주기. */
+  ringMs: 1800,
+  /** 떠오르는 불티 수·주기·높이. */
+  sparkCount: 16,
+  sparkMs: 2000,
+  sparkRise: 70,
+  /** 깃발 펄럭임 한 장(ms). */
+  flagFrameMs: 260,
+  /** 점령 게이지 칸 수. 매끈한 호 대신 칸으로 끊어야 도트 화면에 맞는다. */
+  gaugeSegments: 24,
 } as const;
 
 /**
@@ -256,6 +267,52 @@ export const TILE_VIS = {
   /** 광맥 반짝임 주기(ms, 칸마다 0~900ms 더 어긋남)와 그중 빛나는 비율. */
   glintMs: 2200,
   glintOn: 0.22,
+} as const;
+
+/**
+ * 타격감. 전부 클라 시각 효과이고 시뮬레이션 시간은 1틱도 건드리지 않는다.
+ * 흔들림은 크거나 길면 조준이 불가능해지므로 한 뼘씩만.
+ */
+export const FX_VIS = {
+  /** 내가 맞았을 때. */
+  hurtShakePx: 5,
+  hurtShakeMs: 220,
+  /** 내가 때렸을 때 — 맞은 쪽보다 훨씬 작게. 손맛만. */
+  attackShakePx: 2,
+  attackShakeMs: 90,
+  /** 고지 점령·빼앗김. 이 게임에서 제일 큰 사건이다. 멀리 있으면 줄인다. */
+  captureShakePx: 9,
+  captureShakeMs: 460,
+  captureShakeNear: 700,
+  captureShakeFarScale: 0.35,
+  /** 폭발: 폭발 반경의 몇 배까지 흔들리는가. */
+  blastShakePx: 7,
+  blastShakeMs: 300,
+  blastShakeReach: 5,
+  /** 고지 장식 세기: 가장 가까운 사람이 반경×near 안이면 최저, ×far 밖이면 최대. */
+  decoMin: 0.22,
+  decoNear: 0.7,
+  decoFar: 1.8,
+  /** 곡괭이질 한 번에 튀는 흙 조각. */
+  chipCount: 4,
+  chipLifeMs: 360,
+  /** 죽을 때 피어오르는 연기. */
+  smokeCount: 9,
+  smokeLifeMs: 900,
+  /** 도트 숫자: 글꼴 한 칸 = 월드 몇 px. 큰 숫자는 피격·회복, 작은 숫자는 자원. */
+  digitPx: 3,
+  digitPxSmall: 2,
+  /** 점령 순간의 빛 폭발 반지름과 길이. */
+  captureFlashR: 220,
+  flashLifeMs: 380,
+} as const;
+
+/** 건물·코어. */
+export const STRUCT_VIS = {
+  /** 소속 꺾쇠 한 변 길이(px). */
+  bracket: 9,
+  /** 화톳불 불꽃 한 장의 길이(ms). */
+  flameFrameMs: 120,
 } as const;
 
 /** 팀 색. 팀 번호를 인덱스로 돌려 쓴다 — 팀 수가 늘어도 코드를 고칠 필요가 없다. */

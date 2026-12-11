@@ -19,6 +19,9 @@ import { CHAR_VIS, HIT_VIS, PIXEL, TEAM_COLORS, VIS } from '../dist-ts/render/vi
 import { TILES, STRUCTURES } from '@gojijeon/shared';
 import { CRACKS, E, N, S, W, TILE_ART, crackStage, openMask, tileTexture, variantOf } from '../dist-ts/render/pixel/tileArt.js';
 import { STRUCTURE_ART, structureLook } from '../dist-ts/render/pixel/propPixels.js';
+import { Shake, blastShake, outpostDeco } from '../dist-ts/render/pixel/fx.js';
+import { isPixelText, textGrid } from '../dist-ts/render/pixel/pixelFont.js';
+import { FX_VIS } from '../dist-ts/render/visualConfig.js';
 
 const POSES = [0, 1, 2].flatMap((legs) => [0, 1].map((headDy) => ({ legs, headDy })));
 const mask = (g) => g.px.map((c) => (c === null ? 0 : 1)).join('');
@@ -209,6 +212,47 @@ test('굴착이 진행될수록 금이 한 단계씩 깊어지고, 멀쩡하면 
       if (ch === 'x') assert.equal(CRACKS[i][y][x], 'x', `단계 ${i + 1}이 (${x},${y})의 금을 잃었다`);
     }));
   }
+});
+
+// ── 타격감 ────────────────────────────────────────────────────────────────────
+
+test('흔들림은 가장 센 것 하나만 살고, 정해진 시간 안에 멎는다(주사율과 무관)', () => {
+  for (const hz of [60, 144]) {
+    const s = new Shake();
+    s.kick(5, 200);
+    s.kick(2, 900); // 약한 것이 와도 센 것을 덮지 않는다 — 더하면 폭탄 두 개에 조준이 날아간다
+    assert.equal(s.current(), 5);
+    for (let t = 0; t < 200; t += 1000 / hz) s.update(1000 / hz);
+    s.update(1);
+    assert.deepEqual(s.offset(), { x: 0, y: 0 }, `${hz}Hz에서 200ms 뒤에도 흔들린다`);
+  }
+});
+
+test('고지 장식은 사람이 가까울수록 낮아지고, 경계에서 툭 끊기지 않는다', () => {
+  const r = 100;
+  assert.equal(outpostDeco(Number.POSITIVE_INFINITY, r), 1);
+  assert.equal(outpostDeco(0, r), FX_VIS.decoMin);
+  let prev = -1;
+  for (let d = 0; d <= 300; d += 1) {
+    const v = outpostDeco(d, r);
+    assert.ok(v >= prev, '멀어지는데 장식이 줄었다');
+    assert.ok(v - Math.max(prev, FX_VIS.decoMin) < 0.05, `${d}px에서 장식이 한 번에 ${v - prev}만큼 뛴다 — 한 발짝마다 깜빡인다`);
+    prev = v;
+  }
+});
+
+test('폭발은 가까울수록 세게 흔들고 멀면 흔들지 않는다', () => {
+  assert.ok(blastShake(0, 60) > blastShake(100, 60));
+  assert.equal(blastShake(60 * FX_VIS.blastShakeReach, 60), 0);
+});
+
+test('도트 숫자는 숫자와 부호만 쓰고, 그 밖은 시스템 글꼴로 넘긴다', () => {
+  assert.equal(isPixelText('+12'), true);
+  assert.equal(isPixelText('막힘'), false);
+  assert.equal(isPixelText(''), false);
+  const g = textGrid('42', '#ffffff', '#cccccc', '#000000');
+  assert.equal(g.w, 2 * 4 - 1 + 2);
+  assert.equal(g.h, 5 + 2);
 });
 
 test('건물 생김새는 id가 아니라 속성으로 정해지고, 모든 건물이 그림을 얻는다', () => {
