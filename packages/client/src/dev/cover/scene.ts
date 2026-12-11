@@ -11,7 +11,26 @@ import {
   blit, paintBeam, paintDebris, paintField, paintFog, paintGlow, paintBeacon, paintGround, paintHillBase, paintHole,
   paintShadow, paintSky, paintSparks, paintVignette, type Ctx,
 } from './backdrop';
+import { paintArrow, paintBomb, paintClash, paintExplosion, paintPulseRings, paintShuriken } from './fx';
+import { lighten } from '../../render/pixel/color';
 import { titleGrid } from './titleFont';
+
+/** 장면에 박힌 순간들. 전부 게임의 사건(폭발·투사체·막기)이다. */
+export type CoverFx =
+  | { kind: 'explosion'; x: number; y: number; r: number }
+  | { kind: 'shuriken' | 'bomb'; x: number; y: number; dir: number; up: number }
+  | { kind: 'arrow'; x: number; y: number; dir: number; team: number; up: number }
+  | { kind: 'clash'; x: number; y: number; r: number };
+
+const paintFx = (c: Ctx, f: CoverFx, seed: number): void => {
+  switch (f.kind) {
+    case 'explosion': return paintExplosion(c, f.x, f.y, f.r, seed);
+    case 'shuriken': return paintShuriken(c, f.x, f.y, f.dir, f.up);
+    case 'bomb': return paintBomb(c, f.x, f.y, f.dir, f.up);
+    case 'arrow': return paintArrow(c, f.x, f.y, f.dir, f.team, f.up);
+    case 'clash': return paintClash(c, f.x, f.y, f.r, seed);
+  }
+};
 
 export interface CoverLayout {
   /** 저장 파일 이름. */
@@ -33,12 +52,15 @@ export interface CoverLayout {
   mids: ActorSpec[];
   /** hover: 땅에서 떠 있는 높이(뛰어드는 순간). 떠 있으면 발밑에 흙이 튄다. */
   heroes: Array<ActorSpec & { hover?: number }>;
+  /** 중경 사람들 위(앞 땅 아래)와, 주인공 위에 얹는 순간들. */
+  midFx: CoverFx[];
+  frontFx: CoverFx[];
   seed: number;
 }
 
-const drawActor = (c: Ctx, a: ActorSpec, ground: number): void => {
+const drawActor = (c: Ctx, a: ActorSpec, ground: number, light: { x: number; color: string }): void => {
   paintShadow(c, a.x, ground, 7 * 2 ** a.up);
-  const { canvas, fx, fy } = actorCanvas(a);
+  const { canvas, fx, fy } = actorCanvas({ ...a, rim: { dx: Math.sign(light.x - a.x) || 1, color: light.color } });
   c.drawImage(canvas, Math.round(a.x - fx), Math.round(a.y - fy));
 };
 
@@ -64,19 +86,23 @@ export const renderArt = (L: CoverLayout): HTMLCanvasElement => {
   paintBeam(c, L.hill.x, crystalY, 22, owner);
   paintGlow(c, L.hill.x, crystalY, 22, '#ffffff');
   paintGlow(c, L.hill.x, crystalY, 60, owner);
-  paintSparks(c, L.hill.x, L.hill.y - 10, Math.round(w * 0.3), owner, Math.round(w / 4), L.seed + 2);
+  paintPulseRings(c, L.hill.x, L.hill.y - 14, Math.round(w * 0.2), owner);
+  paintSparks(c, L.hill.x, L.hill.y - 10, Math.round(w * 0.3), owner, Math.round(w / 2), L.seed + 2);
 
   // 중간
-  for (const a of L.mids) drawActor(c, a, a.y);
+  const light = { x: L.hill.x, color: lighten(owner, 0.55) };
+  for (const a of L.mids) drawActor(c, a, a.y, light);
+  L.midFx.forEach((f, i) => paintFx(c, f, L.seed + 10 + i));
 
   // 앞
   paintGround(c, w, L.ground.top, h, L.ground.up, L.seed + 3);
   for (const hole of L.holes) paintHole(c, hole.x, hole.y, hole.rx, Math.round(hole.rx * 0.38));
   for (const a of L.heroes) {
     const lift = a.hover ?? 0;
-    drawActor(c, { ...a, y: a.y - lift }, a.y);
+    drawActor(c, { ...a, y: a.y - lift }, a.y, light);
     if (lift) paintDebris(c, a.x, a.y, 28 + lift * 2, 16, 1, L.seed + a.x);
   }
+  L.frontFx.forEach((f, i) => paintFx(c, f, L.seed + 20 + i));
   paintVignette(c, w, h);
 
   const title = titleGrid(L.title.lines, L.title.cell);

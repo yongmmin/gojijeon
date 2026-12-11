@@ -48,9 +48,10 @@ export const drawOutpost = (
   if (deco > 0.01) drawBeam(ctx, cx, cy, live, nowMs, deco);
   drawSprite(ctx, propSprite('outpost', OUTPOST_TOWER, owned), cx, cy + 8, 0);
   // 깃발은 주인이 있을 때만 — 빈 깃대가 서 있으면 "누군가의 것"으로 오해한다.
+  // 깃대는 비콘 왕관(반폭 7.5칸 = 15px) 바로 오른쪽. 더 붙이면 왕관 가지와 겹친다.
   if (o.owner !== null) {
     const f = Math.floor(nowMs / O.flagFrameMs) % FLAG_FRAMES.length;
-    drawSprite(ctx, propSprite(`flag${f}`, FLAG_FRAMES[f], owned), cx + 12, cy + 8, 0);
+    drawSprite(ctx, propSprite(`flag${f}`, FLAG_FRAMES[f], owned), cx + 18, cy + 8, 0);
   }
   if (deco > 0.01) drawSparks(ctx, cx, cy, o.radius, live, nowMs, deco);
   drawGauge(ctx, cx, cy, o, nowMs);

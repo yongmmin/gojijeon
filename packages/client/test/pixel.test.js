@@ -282,3 +282,16 @@ test('카메라 배율은 도트 한 칸을 기기 픽셀 정수 개로 그리�
   }
   assert.ok(zoomFor(1080, 1) > zoomFor(720, 1), '큰 화면에서 캐릭터가 커지지 않는다');
 });
+
+test('고지 깃발의 펄럭임 프레임은 크기와 깃대 밑동이 같다 — 다르면 프레임마다 깃발이 들썩인다', async () => {
+  const { FLAG_FRAMES, OUTPOST_TOWER, propPalette } = await import('../dist-ts/render/pixel/propPixels.js');
+  const [first] = FLAG_FRAMES;
+  for (const f of FLAG_FRAMES) {
+    assert.equal(f.rows.length, first.rows.length);
+    assert.equal(f.rows[0].length, first.rows[0].length);
+    assert.deepEqual(f.grip, first.grip);
+    // 팔레트 오타는 fromRows가 던진다.
+    fromRows(f.rows, propPalette('#fbbf24'));
+  }
+  fromRows(OUTPOST_TOWER.rows, propPalette('#fbbf24'));
+});
