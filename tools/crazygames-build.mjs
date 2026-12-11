@@ -36,7 +36,9 @@ const walk = (dir) =>
 rmSync(join(ROOT, 'release'), { recursive: true, force: true });
 run('npm', ['run', 'build:shared']);
 // vite는 index.html이 있는 클라 패키지에서 돌아야 한다.
-run('npx', ['vite', 'build', '--outDir', OUT, '--emptyOutDir'], { VITE_PLATFORM: 'crazygames' }, join(ROOT, 'packages/client'));
+// 하위 폴더 없이 한 겹으로 낸다. 포털 업로드는 zip을 받지 않고 파일을 직접 넣어야 하는데,
+// 파일 고르기 창은 폴더 경로를 버린다 — assets/ 밑에 두면 index.html이 스크립트를 못 찾는다.
+run('npx', ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--assetsDir', '.'], { VITE_PLATFORM: 'crazygames' }, join(ROOT, 'packages/client'));
 
 const files = walk(OUT);
 const total = files.reduce((s, f) => s + statSync(f).size, 0);
