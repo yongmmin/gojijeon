@@ -268,3 +268,17 @@ test('건물 생김새는 id가 아니라 속성으로 정해지고, 모든 건�
   assert.equal(structureLook({ turret: {}, heal: null, friendlyPassable: false }), 'turret');
   assert.equal(structureLook({ turret: null, heal: null, friendlyPassable: false }), 'block');
 });
+
+test('카메라 배율은 도트 한 칸을 기기 픽셀 정수 개로 그리고, 작은 화면을 더 줄이지 않는다', async () => {
+  const { zoomFor } = await import('../dist-ts/render/camera.js');
+  for (const dpr of [1, 1.5, 2]) {
+    for (const h of [375, 450, 600, 720, 900, 1080, 1440, 2160]) {
+      const z = zoomFor(h, dpr);
+      // 아트 1칸 = 월드 2px. 기기 픽셀로 정수가 아니면 도트 폭이 2·3px로 섞여 일렁인다.
+      const px = 2 * z * Math.max(1, dpr);
+      assert.ok(Math.abs(px - Math.round(px)) < 1e-9, `h=${h} dpr=${dpr}: 도트 한 칸이 ${px}px`);
+      assert.ok(z >= 1, `h=${h}: 작은 화면을 ${z}배로 줄였다`);
+    }
+  }
+  assert.ok(zoomFor(1080, 1) > zoomFor(720, 1), '큰 화면에서 캐릭터가 커지지 않는다');
+});

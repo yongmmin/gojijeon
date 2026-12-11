@@ -66,7 +66,7 @@ export const drawHealthCompass = (
     if (d.kind !== 'health') continue;
     // 화면 안에 있으면 눈으로 보면 된다. 가리키는 건 안 보이는 것만.
     const onScreen =
-      d.x > cam.left && d.x < cam.left + viewW && d.y > cam.top && d.y < cam.top + viewH;
+      d.x > cam.left && d.x < cam.left + cam.viewW && d.y > cam.top && d.y < cam.top + cam.viewH;
     if (onScreen) continue;
     const d2 = (d.x - me.x) ** 2 + (d.y - me.y) ** 2;
     if (d2 < bestD2) {

@@ -88,7 +88,7 @@ export class GameScene implements Scene {
     this.nowMs = now;
 
     this.sample = buffer.sample(now);
-    this.cam.setViewport(view.w, view.h);
+    this.cam.setViewport(view.w, view.h, Math.min(2, window.devicePixelRatio || 1));
 
     const me = world.me;
 

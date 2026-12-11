@@ -7,6 +7,12 @@
 export const VIS = {
   /** 카메라가 목표를 따라가는 비율(초당 감쇠). 1에 가까울수록 즉시 붙는다. */
   cameraLerpPerSec: 12,
+  /**
+   * 화면 높이에 타일이 대략 몇 칸 보이게 확대하는가(render/camera.ts zoomFor).
+   * 작게 잡으면 캐릭터가 커지지만 앞이 안 보인다. 최소 1배 — 작은 화면을
+   * 더 줄이지는 않는다(800×450에서 14칸이 이미 빠듯하다).
+   */
+  camera: { tilesTall: 18, minZoom: 1, maxZoom: 3 },
   /** 관전 자유 이동 속도(px/s). */
   freeCamSpeed: 900,
 
