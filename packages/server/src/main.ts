@@ -30,12 +30,12 @@ const MIME: Record<string, string> = {
 };
 
 const NOT_BUILT = `<!doctype html><meta charset="utf-8">
-<title>고지전</title>
+<title>Hilltop</title>
 <body style="font-family:system-ui;background:#11141b;color:#e5e7eb;padding:48px;line-height:1.7">
-<h1>클라이언트가 아직 빌드되지 않았습니다</h1>
-<p>터미널에서 다음을 실행하세요:</p>
+<h1>The client isn't built yet</h1>
+<p>Run this in a terminal:</p>
 <pre style="background:#1b1f28;padding:16px;border-radius:8px">npm run build</pre>
-<p>개발 중이라면 <code>npm run dev</code> 로 띄우고 <a style="color:#60a5fa" href="http://localhost:5173">localhost:5173</a> 을 여세요.</p>
+<p>While developing, start <code>npm run dev</code> and open <a style="color:#60a5fa" href="http://localhost:5173">localhost:5173</a>.</p>
 </body>`;
 
 const serveStatic = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -88,7 +88,7 @@ wss.on('connection', (socket) => rooms.attach(socket));
 // 아래의 포트 재시도가 돌기도 전에 unhandled 'error'로 프로세스가 죽는다.
 wss.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') return; // 포트 처리는 http 쪽 리스너가 한다
-  console.error('소켓 서버 오류:', err.message);
+  console.error('WebSocket server error:', err.message);
 });
 
 rooms.start();
@@ -108,7 +108,7 @@ const MAX_PORT_TRIES = 12;
 http.once('listening', () => {
   const actual = (http.address() as AddressInfo).port;
   if (actual !== port) {
-    console.log(`\n주의: 원래 포트(${port})가 막혀 ${actual}으로 띄웠습니다.`);
+    console.log(`\nNote: port ${port} was busy, started on ${actual} instead.`);
   }
   printBanner(actual);
 });
@@ -116,12 +116,12 @@ http.once('listening', () => {
 let attempt = 0;
 http.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code !== 'EADDRINUSE' || attempt >= MAX_PORT_TRIES) {
-    console.error(`\n서버를 시작하지 못했습니다: ${err.message}\n`);
+    console.error(`\nCould not start the server: ${err.message}\n`);
     process.exit(1);
   }
   attempt += 1;
   const next = port + attempt;
-  console.log(`포트 ${port + attempt - 1}이(가) 사용 중입니다. ${next}로 옮깁니다.`);
+  console.log(`Port ${port + attempt - 1} is in use. Trying ${next}.`);
   http.listen(next, '0.0.0.0');
 });
 

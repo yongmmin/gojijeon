@@ -14,9 +14,16 @@ import {
   isZoneShrinking, resetMatch, respawn, standings, startRound, stepWorld, zoneCenter, zoneRadius,
   type GameEvent, type GameMode, type LobbyPlayer, type NetDrop, type NetPlayer,
   type NetProjectile, type NetStructure, type Player, type PlayerAction, type PlayerId,
-  type RoomInfo, type ServerMessage, type Snapshot, type World,
+  type LeftReason, type RoomInfo, type ServerMessage, type Snapshot, type World,
 } from '@gojijeon/shared';
 import { BotBrain, botName, driveBots } from './ai.js';
+
+/**
+ * 이름을 비워 보낸 연결에 붙이는 이름. 정상 클라는 언어에 맞는 기본 이름을 채워
+ * 보내므로 여기까지 오는 건 도구나 고장 난 클라뿐이다. 서버는 보는 사람의 언어를
+ * 모르니 어느 쪽에서도 읽히는 영어로 둔다.
+ */
+export const FALLBACK_NAME = 'Player';
 
 interface Client {
   id: PlayerId;
@@ -249,7 +256,7 @@ export class Room {
   }
 
   /** 방이 사라질 때. 남아 있는 사람에게 사유를 알리고 소켓을 닫는다. */
-  close(reason: string): void {
+  close(reason: LeftReason): void {
     for (const c of this.clients.values()) {
       this.send(c.socket, { t: 'left', reason });
       c.socket.close();
@@ -376,7 +383,7 @@ export class Room {
   private changeMode(modeId: ModeId): void {
     const humans = [...this.clients.keys()].map((id) => ({
       id,
-      name: this.world.players.get(id)?.name ?? '이름없음',
+      name: this.world.players.get(id)?.name ?? FALLBACK_NAME,
       skin: this.world.players.get(id)?.skin ?? 0,
     }));
     const bots = this.brains.size;

@@ -10,9 +10,9 @@ import {
   MATCH, ModeId, NET,
   ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH,
   encodeServer, isRoomCode, normalizeRoomCode, toSkin,
-  type PlayerId,
+  type DenyReason, type LeftReason, type PlayerId, type TextParams,
 } from '@gojijeon/shared';
-import { Room, type RoomStatus } from './room.js';
+import { FALLBACK_NAME, Room, type RoomStatus } from './room.js';
 
 /** 사람이 없는 방을 이만큼 두고 지운다. 새로고침으로 잠깐 빈 방을 살려 둔다. */
 const EMPTY_ROOM_GRACE_MS = 90_000;
@@ -26,7 +26,7 @@ const sanitizeName = (raw: unknown): string => {
     .filter((c) => c.codePointAt(0)! > 0x1f && c.codePointAt(0)! !== 0x7f)
     .join('')
     .slice(0, MAX_NAME);
-  return clean.length > 0 ? clean : '이름없음';
+  return clean.length > 0 ? clean : FALLBACK_NAME;
 };
 
 const newToken = (): string =>
@@ -133,7 +133,7 @@ export class RoomManager {
     const id = room.addHuman(socket, sanitizeName(m.name), token, toSkin(m.skin));
     if (id === null) {
       this.destroy(code);
-      this.deny(socket, '방을 만들지 못했습니다');
+      this.deny(socket, 'createFailed');
       return null;
     }
     this.sessions.set(token, { code, playerId: id, expiresAt: Date.now() + NET.reconnectGraceMs });
@@ -152,17 +152,17 @@ export class RoomManager {
   private join(socket: WebSocket, m: Record<string, unknown>): { room: Room; id: PlayerId } | null {
     const code = normalizeRoomCode(typeof m.code === 'string' ? m.code : '');
     if (!isRoomCode(code)) {
-      this.deny(socket, '코드는 4자입니다');
+      this.deny(socket, 'badCode');
       return null;
     }
     const room = this.rooms.get(code);
     if (!room) {
-      this.deny(socket, `${code} 방이 없습니다`);
+      this.deny(socket, 'noRoom', { code });
       return null;
     }
     if (room.single) {
       // 싱글 방에 남이 끼어들면 "나 빼고 전부 컴퓨터"라는 약속이 깨진다.
-      this.deny(socket, '혼자 하는 방입니다');
+      this.deny(socket, 'singleRoom');
       return null;
     }
 
@@ -180,15 +180,15 @@ export class RoomManager {
     const fresh = newToken();
     const id = room.addHuman(socket, name, fresh, toSkin(m.skin));
     if (id === null) {
-      this.deny(socket, `정원이 찼습니다 (${MATCH.maxPlayers}명)`);
+      this.deny(socket, 'roomFull', { max: MATCH.maxPlayers });
       return null;
     }
     this.sessions.set(fresh, { code, playerId: id, expiresAt: Date.now() + NET.reconnectGraceMs });
     return { room, id };
   }
 
-  private deny(socket: WebSocket, reason: string): void {
-    if (socket.readyState === 1) socket.send(encodeServer({ t: 'denied', reason }));
+  private deny(socket: WebSocket, reason: DenyReason, params?: TextParams): void {
+    if (socket.readyState === 1) socket.send(encodeServer({ t: 'denied', reason, params }));
   }
 
   // ── 코드와 청소 ────────────────────────────────────────────────────────────
@@ -202,10 +202,10 @@ export class RoomManager {
       if (!this.rooms.has(code)) return code;
     }
     // 31^4 ≈ 92만 가지라 여기까지 올 일은 사실상 없지만, 무한 루프만은 만들지 않는다.
-    throw new Error('빈 방 코드를 찾지 못했습니다');
+    throw new Error('no free room code left');
   }
 
-  private destroy(code: string, reason = '방이 닫혔습니다'): void {
+  private destroy(code: string, reason: LeftReason = 'roomClosed'): void {
     const room = this.rooms.get(code);
     if (!room) return;
     room.close(reason);
@@ -223,7 +223,7 @@ export class RoomManager {
     for (const [code, room] of this.rooms) {
       if (room.humanCount > 0) continue;
       if (room.emptySince === null) { room.emptySince = now; continue; }
-      if (now - room.emptySince > EMPTY_ROOM_GRACE_MS) this.destroy(code, '방이 비어 닫혔습니다');
+      if (now - room.emptySince > EMPTY_ROOM_GRACE_MS) this.destroy(code, 'roomEmpty');
     }
   }
 }

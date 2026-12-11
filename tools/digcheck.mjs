@@ -25,7 +25,7 @@ for (const w of Object.values(WEAPONS)) {
   // 시뮬레이션과 같은 식으로 계산한다. 표가 실제와 다르면 표가 쓸모없다.
   const reach = Math.max(w.range, isTool ? MINING.range : MINING.minReach);
   console.log(
-    w.name.padEnd(7, ' '),
+    w.name.ko.padEnd(7, ' '),
     pad(dps.toFixed(1), 8),
     pad(`${(soft / dps).toFixed(1)}초`, 10),
     pad(`${(vein / dps).toFixed(1)}초`, 10),

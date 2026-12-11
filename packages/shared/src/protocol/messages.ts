@@ -211,7 +211,18 @@ export type ServerMessage =
   | { t: 'reset'; round: number; tiles: string; structures: NetStructure[] }
   | { t: 'snapshot'; s: Snapshot }
   | { t: 'lobby'; room: RoomInfo; players: LobbyPlayer[]; canStart: boolean }
-  | { t: 'denied'; reason: string }
+  | { t: 'denied'; reason: DenyReason; params?: TextParams }
   /** 방을 떠났다. reason이 있으면 쫓겨난 것(방 해산 등). */
-  | { t: 'left'; reason: string | null }
+  | { t: 'left'; reason: LeftReason | null }
   | { t: 'ping'; id: number };
+
+/**
+ * 서버가 사람에게 하는 말은 문장이 아니라 코드 + 치환값으로 보낸다.
+ * 서버는 보는 사람의 언어를 모른다. 문장으로 보내면 영어 사용자에게 한국어가 뜨고,
+ * 서버가 언어를 알게 하려면 소켓마다 언어를 들고 다녀야 한다 — 그보다 문장 만드는
+ * 일을 클라 사전 하나로 모으는 편이 단순하다.
+ */
+export type DenyReason = 'createFailed' | 'badCode' | 'noRoom' | 'singleRoom' | 'roomFull';
+export type LeftReason = 'roomClosed' | 'roomEmpty';
+/** 사전 문장의 `{name}` 자리에 들어갈 값. */
+export type TextParams = Readonly<Record<string, string | number>>;

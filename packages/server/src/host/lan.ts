@@ -46,12 +46,12 @@ export const printBanner = (port: number): void => {
     console.log(
       '\n' +
         box([
-          '고지전 - 서버 가동',
+          'Hilltop - server running',
           '',
-          '접속 주소:',
+          'Open:',
           `   ${publicUrl}`,
           '',
-          `내부 포트: ${port}`,
+          `Internal port: ${port}`,
         ]) +
         '\n',
     );
@@ -62,17 +62,17 @@ export const printBanner = (port: number): void => {
   console.log(
     '\n' +
       box([
-        '고지전 - LAN 대전 서버',
+        'Hilltop - LAN server',
         '',
-        '팀원에게 이 주소를 보내세요:',
+        'Send this address to your team:',
         ...(addrs.length > 0
           ? addrs.map((a) => `   http://${a}:${port}`)
-          : ['   (LAN 주소를 찾지 못했습니다. Wi-Fi/이더넷 연결을 확인하세요)']),
+          : ['   (No LAN address found. Check your Wi-Fi/Ethernet.)']),
         '',
-        `내 브라우저:  http://localhost:${port}`,
+        `This machine:  http://localhost:${port}`,
         '',
-        'macOS에서 처음 켜면 방화벽이 수신 허용을 물어봅니다 - 허용하세요.',
-        '종료: Ctrl+C',
+        'On first run macOS asks to allow incoming connections - allow it.',
+        'Quit: Ctrl+C',
       ]) +
       '\n',
   );

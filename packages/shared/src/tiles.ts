@@ -11,6 +11,7 @@
  *
  *   **따뜻한 색(갈색·금색) = 팔 수 있다. 차가운 색(회청색) = 못 판다.**
  */
+import type { LocalText } from './text.js';
 
 export const Tile = {
   EMPTY: 0,
@@ -34,7 +35,7 @@ export type TileId = (typeof Tile)[keyof typeof Tile];
 
 export interface TileDef {
   readonly id: TileId;
-  readonly name: string;
+  readonly name: LocalText;
   /** 플레이어·투사체가 통과할 수 없는가. */
   readonly solid: boolean;
   /** 곡괭이로 팔 수 있는가. false면 어떤 피해도 받지 않는다. */
@@ -62,50 +63,50 @@ const def = (d: TileDef): TileDef => d;
 
 export const TILES: Readonly<Record<TileId, TileDef>> = {
   [Tile.EMPTY]: def({
-    id: Tile.EMPTY, name: '바닥',
+    id: Tile.EMPTY, name: { ko: '바닥', en: 'Floor' },
     solid: false, mineable: false, hp: 0, oreYield: 0, opaque: false,
     // 벽보다 확실히 어두워야 "뚫린 곳"으로 읽힌다.
     color: '#12151b', texture: 'flat',
   }),
   [Tile.SOFT_WALL]: def({
-    id: Tile.SOFT_WALL, name: '흙벽',
+    id: Tile.SOFT_WALL, name: { ko: '흙벽', en: 'Dirt' },
     // 30이었다. "캐는 게 너무 오래 걸린다"는 말이 나와 낮췄다. 파는 것이
     // 이동 수단이자 탐색인 게임에서, 한 칸에 오래 걸리면 모든 것이 느려진다.
     solid: true, mineable: true, hp: 20, oreYield: 3, opaque: true,
     color: '#7a5636', texture: 'dirt',
   }),
   [Tile.HARD_WALL]: def({
-    id: Tile.HARD_WALL, name: '암반',
+    id: Tile.HARD_WALL, name: { ko: '암반', en: 'Bedrock' },
     solid: true, mineable: false, hp: 0, oreYield: 0, opaque: true,
     // 바닥과 같은 남색이어서 "이건 못 파는 건가?"라는 질문을 낳았다.
     // 확실히 밝고 차가운 회청색으로 올려 벽처럼 보이게 한다.
     color: '#5b6878', texture: 'stone',
   }),
   [Tile.ORE_VEIN]: def({
-    id: Tile.ORE_VEIN, name: '광맥',
+    id: Tile.ORE_VEIN, name: { ko: '광맥', en: 'Ore vein' },
     // 흙벽과 같은 비율로 낮췄다(70 → 45). 흙벽보다 두 배 넘게 걸리되,
     // 한 번 붙었을 때 포기하고 싶어지는 시간은 아니어야 한다.
     solid: true, mineable: true, hp: 45, oreYield: 14, opaque: true,
     color: '#b8862b', texture: 'ore',
   }),
   [Tile.SHARD_NODE]: def({
-    id: Tile.SHARD_NODE, name: '코어 노드',
+    id: Tile.SHARD_NODE, name: { ko: '코어 노드', en: 'Core node' },
     solid: true, mineable: false, hp: 0, oreYield: 0, opaque: false,
     color: '#4fd1c5', texture: 'energy',
   }),
   [Tile.BARRIER]: def({
-    id: Tile.BARRIER, name: '봉쇄벽',
+    id: Tile.BARRIER, name: { ko: '봉쇄벽', en: 'Barrier' },
     solid: true, mineable: false, hp: 0, oreYield: 0, opaque: true,
     // 곧 사라질 것이므로 암반과 달라야 한다. 파랗게 빛나는 쪽.
     color: '#4d7fd6', texture: 'energy',
   }),
   [Tile.OUTPOST]: def({
-    id: Tile.OUTPOST, name: '고지',
+    id: Tile.OUTPOST, name: { ko: '고지', en: 'Hill' },
     solid: false, mineable: false, hp: 0, oreYield: 0, opaque: false,
     color: '#fbbf24', texture: 'energy',
   }),
   [Tile.STRUCTURE]: def({
-    id: Tile.STRUCTURE, name: '건축물',
+    id: Tile.STRUCTURE, name: { ko: '건축물', en: 'Structure' },
     solid: true, mineable: true, hp: 1, oreYield: 0, opaque: true,
     color: '#9aa4b2', texture: 'flat',
   }),
