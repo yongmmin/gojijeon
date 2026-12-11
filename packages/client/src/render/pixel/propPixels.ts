@@ -209,51 +209,125 @@ export const structureLook = (def: {
   def.turret ? 'turret' : def.heal ? 'fire' : def.friendlyPassable ? 'gate' : 'block';
 
 /**
- * 고지 비콘: 돌 받침 위에 뜬 수정. 수정(C)이 주인 색 — 누구 것인지가 멀리서 읽힌다.
+ * 고지 비콘: 왕관 모양 받침 위에 뜬 수정. 수정(C)과 받침의 띠(C)가 주인 색 — 누구 것인지가 멀리서 읽힌다.
  * 기준점은 받침 바닥 가운데(고지 칸 중심에 선다).
+ *
+ * 버린 안: 삼각 돌 받침 위의 마름모 수정 — 수정 아래 꼭짓점과 받침 꼭짓점이 마주 보아
+ * 커버 크기로 키우자 모래시계로 읽혔다. 받침을 U자 왕관으로 벌려 수정이 "떠 있게" 했다.
+ * 왕관 가지는 수정에서 두 칸 넘게 떨어뜨린다 — 붙으면 외곽선이 틈을 메워 수정 둘레가 검게 뭉친다.
  */
 export const OUTPOST_TOWER: PropArt = {
-  grip: [5.5, 16],
+  grip: [7.5, 19],
   rows: [
-    '.....H.....',
-    '....HCc....',
-    '...HCCCc...',
-    '...HCZCc...',
-    '..HCZCCCc..',
-    '...CCCCc...',
-    '...cCCCc...',
-    '....cCc....',
-    '.....c.....',
-    '...........',
-    '....mMm....',
-    '...mMMMm...',
-    '...mMCMm...',
-    '..mMMMMMm..',
-    '.mMMMMMMMm.',
-    'mmmmmmmmmmm',
+    '.......H.......',
+    '......HCc......',
+    '.....HCCCc.....',
+    '.....HZCCc.....',
+    '....HZCCCCc....',
+    '....HCCCCCc....',
+    '.....CCCCc.....',
+    '.....cCCCc.....',
+    '......cCc......',
+    '.......c.......',
+    '.M...........M.',
+    '.MM.........MM.',
+    '.mMM.......MMm.',
+    '..mMMMmmmMMMm..',
+    '...mMMCCCMMm...',
+    '...mMMMMMMMm...',
+    '..mMMMMMMMMMm..',
+    '.mMMMMMMMMMMMm.',
+    'mmmmmmmmmmmmmmm',
   ],
 };
 
-/** 고지 깃발 두 장(펄럭임). 깃대(W)는 왼쪽, 기준점은 깃대 밑동. */
+/**
+ * 고지 깃발 세 장(펄럭임). 금 구슬 꼭지 + 쇠 깃대 + 밑동, 팀색 제비꼬리 깃발에 흰 마름모 문장.
+ * 문장이 흰색인 이유: 금색 팀 깃발에 금 문장을 달면 사라진다. 흰색은 여덟 팀색 모두 위에서 보인다.
+ * 접힌 면은 기울기에서 정했다: 아래로 꺾이는 칸은 그늘(c), 다시 오르는 칸은 빛(H).
+ * 세 장의 물결 꼭대기가 오른쪽으로 흘러가야 바람에 날리는 것으로 보인다.
+ * 기준점은 깃대 밑동. 버린 안: 7×12 직사각 깃발 — 작고 납작해 "노란 유령"으로 보였다.
+ */
 export const FLAG_FRAMES: readonly PropArt[] = [
   {
-    grip: [0.5, 12],
+    grip: [2, 22],
     rows: [
-      'WHCCCC.',
-      'WCCCCCC',
-      'WCCCCc.',
-      'WCcc...',
-      'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'w......',
+      '.YY.............',
+      'YZYy............',
+      'yYYy............',
+      '.yy.............',
+      '.MmHHHc....HHHHH',
+      '.MmCCCcHHHHHCCCC',
+      '.MmCCCcCCCCHCCCC',
+      '.MmCCCcCZCCHCCC.',
+      '.MmCCCcZZZCHCC..',
+      '.MmCCCcCZCCHCCC.',
+      '.MmCCCcCCCCHCCCC',
+      '.MmCCCcCCCCHCCCC',
+      '.MmccccCCCCccccc',
+      '.Mm....cccc.....',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      'mMMm............',
     ],
   },
   {
-    grip: [0.5, 12],
+    grip: [2, 22],
     rows: [
-      'WHCCC..',
-      'WCCCCCc',
-      'WCCCCCC',
-      'WCc.cc.',
-      'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'W......', 'w......',
+      '.YY.............',
+      'YZYy............',
+      'yYYy............',
+      '.yy.............',
+      '.MmHHc...HHc....',
+      '.MmCCcHHHHCcHHHH',
+      '.MmCCcCCCHCcCCCC',
+      '.MmCCcCCZHCcCCCC',
+      '.MmCCcCZZZCcCCC.',
+      '.MmCCcCCZHCcCC..',
+      '.MmCCcCCCHCcCCC.',
+      '.MmCCcCCCHCcCCCC',
+      '.MmcccCCCcccCCCC',
+      '.Mm...ccc...cccc',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      'mMMm............',
+    ],
+  },
+  {
+    grip: [2, 22],
+    rows: [
+      '.YY.............',
+      'YZYy............',
+      'yYYy............',
+      '.yy.............',
+      '.MmHc..HHc...HHH',
+      '.MmCcHHHCcHHHHCC',
+      '.MmCcCCHCcCCCHCC',
+      '.MmCcCCHZcCCCHC.',
+      '.MmCcCCZZZCCCH..',
+      '.MmCcCCHZcCCCHC.',
+      '.MmCcCCHCcCCCHCC',
+      '.MmCcCCHCcCCCHCC',
+      '.MmccCCcccCCCccc',
+      '.Mm..cc...ccc...',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      '.Mm.............',
+      'mMMm............',
     ],
   },
 ];
