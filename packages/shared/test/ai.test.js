@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import {
   BOT, OUTPOST, Phase, STRUCTURES, TILE, Tile, WeaponId,
   createPlayer, createWorld, stepWorld, teamMode, tileCenter, tileIndex,
-  BotBrain,
+  BotBrain, getMode, startRound, TICK_HZ,
 } from '@gojijeon/shared';
 
 // ── 도우미 ───────────────────────────────────────────────────────────────────
@@ -222,4 +222,28 @@ test('고지로 가는 길목의 무장한 적은 상대한다', () => {
   const brain = new BotBrain(me.id, 'hard');
   run(w, [[me, brain]], settle * 2);
   assert.equal(brain.intent, 'fight', '길을 막은 적을 지나쳐 가면 등 뒤에서 맞는다');
+});
+
+test('어느 기지에서 출발하든 무장한 봇은 2분 안에 고지에 닿는다', () => {
+  // 기지는 못 파는 암반 고리에 출구가 둘뿐이다. 앞만 보고 걷던 봇은 셋 중 하나가 2분 내내
+  // 고리 안을 맴돌았다. 거리 지도(host/ai/flow.ts)로 가면 시드·스폰과 상관없이 닿아야 한다.
+  const mode = getMode('ffa');
+  const misses = [];
+  for (const seed of [11, 22, 33, 44, 55, 66]) {
+    const w = createWorld({ seed, mode: 'ffa', spawnCount: mode.spawnCount });
+    const p = createPlayer(w, 1, 'p', mode.assignTeam(w, 1), true);
+    startRound(w, mode);
+    while (w.phase !== Phase.COMBAT) stepWorld(w, mode);
+    p.weapon = WeaponId.SPEAR; // 무기 찾기 단계를 건너뛰고 길 찾기만 본다
+    const brain = new BotBrain(p.id, 'normal');
+    const cx = tileCenter(w.outpost.tx), cy = tileCenter(w.outpost.ty);
+    let reached = false;
+    for (let t = 0; t < TICK_HZ * 120 && !reached; t++) {
+      brain.think(w, p);
+      stepWorld(w, mode);
+      reached = Math.hypot(p.x - cx, p.y - cy) < TILE * 3;
+    }
+    if (!reached) misses.push(seed);
+  }
+  assert.deepEqual(misses, [], `시드 ${misses.join(', ')}에서 2분 안에 고지에 못 왔다`);
 });

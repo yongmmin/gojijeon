@@ -458,6 +458,11 @@ export const BOT = {
    */
   fleeExitHpRatio: 0.15,
   fleeTicks: secs(2.5),
+  /**
+   * 고지까지 거리 지도(host/ai/flow.ts)를 다시 계산하는 주기. 지형은 파고 짓고 터뜨려
+   * 계속 바뀐다. 128×128 한 장에 수 ms라 1초면 충분히 싸고, 막 뚫린 굴도 곧 반영된다.
+   */
+  flowRefreshTicks: secs(1),
   /** 앞 몇 칸까지 내다보고 뚫린 방향을 고르는가(로컬 스티어링). */
   steerLookTiles: 3,
   /** 제자리에 이만큼 묶여 있으면 비켜 간다. 1.25초는 벽에 대고 걷는 모습이 너무 길게 보였다. */

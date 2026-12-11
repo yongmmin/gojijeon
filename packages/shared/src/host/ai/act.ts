@@ -8,12 +8,13 @@
  * 넣을 때마다 여기를 고쳐야 한다.
  */
 import { BOT, BUILDING, MINING, PLAYER, TICK_HZ, TILE } from '../../config/balance.js';
-import { dist2 } from '../../math.js';
+import { dist2, tileCenter } from '../../math.js';
 import { applyAction } from '../../sim/actions.js';
 import { losClear } from '../../sim/combat.js';
 import { type Player, type World } from '../../types.js';
 import { weaponDef, type WeaponDef } from '../../weapons.js';
 import type { Mind } from './decide.js';
+import { hillStep } from './flow.js';
 import { clearance, diggableAhead, outpostCenter, pickDirection, wallDistance } from './sense.js';
 
 /** 실행이 겨누는 표적: 판단 순간에 본 위치·속도를 난이도만큼 앞질러 짐작한 것. */
@@ -62,6 +63,27 @@ const travel = (w: World, p: Player, m: Mind, x: number, y: number, o: Output): 
     return; // 폭탄으로는 팔 수 없으니 안 휘두른다(휘두르면 던져진다).
   }
   if (diggableAhead(w, p.team, p.x, p.y, angle, digReach(p))) o.fire = true;
+};
+
+/**
+ * 고지로 간다: 거리 지도(flow.ts)를 따라 한 칸씩. 다음 칸이 벽이면 판다.
+ * 지도에 길이 없거나(완전히 갇힘) 이미 고지 둘레 안이면 예전 방식(앞만 보고 걷기)으로.
+ * 폭탄은 팔 수 없다. 길이 트여 있으면 지도를 따라가고, 다음 칸이 벽일 때만 예전 방식에
+ * 맡긴다 — 거기에 멀리 벽에 던져 길을 내는 판단이 있다. (처음에는 폭탄을 들면 지도를 통째로
+ * 안 썼더니, 2분 안에 고지에 못 온 봇의 절반이 폭탄을 든 봇이었다.)
+ */
+const toHill = (w: World, p: Player, m: Mind, o: Output): void => {
+  const c = outpostCenter(w);
+  const def = p.weapon ? weaponDef(p.weapon) : null;
+  const step = hillStep(w, p.x, p.y);
+  if (!step || (step.solid && def?.kind === 'throwable')) {
+    travel(w, p, m, c.x, c.y, o);
+    return;
+  }
+  const a = angleTo(p, tileCenter(step.tx), tileCenter(step.ty));
+  o.move = a;
+  o.aim = a;
+  if (step.solid && diggableAhead(w, p.team, p.x, p.y, a, digReach(p))) o.fire = true;
 };
 
 /** 적에게서 멀어지되 뚫린 쪽으로. 막다른 곳이면 판다. */
@@ -236,9 +258,13 @@ export const act = (w: World, p: Player, m: Mind): Output => {
       }
       break;
     }
-    case 'advance':
-      travel(w, p, m, plan.x, plan.y, o);
+    case 'advance': {
+      // 고지로 가는 길은 거리 지도로, 다른 곳(구역 중심 등)은 예전 방식으로.
+      const c = outpostCenter(w);
+      if (dist2(plan.x, plan.y, c.x, c.y) <= (TILE * 2) ** 2) toHill(w, p, m, o);
+      else travel(w, p, m, plan.x, plan.y, o);
       break;
+    }
   }
   return o;
 };
