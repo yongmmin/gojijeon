@@ -45,6 +45,11 @@ export class AudioEngine {
   private muted = loadMuted();
   /** 광고가 소리를 쥐고 있다. 음소거와 따로 둔다 — 광고가 끝나도 사용자의 음소거는 남아야 한다. */
   private adHold = false;
+  /**
+   * 포털이 소리를 끄라고 한다(CrazyGames 설정). 게임 안 M 토글보다 우선이라
+   * 사용자의 음소거 값과 섞지 않고 따로 든다 — M을 눌러도 이걸 풀 수는 없다.
+   */
+  private portalMute = false;
   private attached = false;
 
   get isMuted(): boolean {
@@ -76,6 +81,11 @@ export class AudioEngine {
     void this.ctx?.suspend().catch(() => undefined);
   }
 
+  setPortalMuted(muted: boolean): void {
+    this.portalMute = muted;
+    this.applyVolume();
+  }
+
   resumeAfterAd(): void {
     this.adHold = false;
     this.applyVolume();
@@ -84,7 +94,7 @@ export class AudioEngine {
 
   play(p: Placed): void {
     const { ctx, master, noise } = this;
-    if (!ctx || !master || !noise || this.muted || this.adHold || ctx.state !== 'running') return;
+    if (!ctx || !master || !noise || this.muted || this.adHold || this.portalMute || ctx.state !== 'running') return;
     const gain = SOUND.cueGain[p.id] * p.gain;
     if (gain <= 0.001) return;
     if (!this.gate.admit(p.id, performance.now())) return;
@@ -122,7 +132,7 @@ export class AudioEngine {
 
   private applyVolume(): void {
     if (!this.master || !this.ctx) return;
-    const v = this.muted || this.adHold ? 0 : SOUND.masterVolume;
+    const v = this.muted || this.adHold || this.portalMute ? 0 : SOUND.masterVolume;
     // 즉시 0으로 자르면 울리던 소리가 딸깍 끊긴다. 아주 짧게 내린다.
     this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
   }

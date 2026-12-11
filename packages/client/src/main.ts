@@ -128,7 +128,10 @@ let lastPhase: Phase | null = null;
 const syncPlatform = (): void => {
   const phase = sceneKind === 'game' ? (world.snapshot?.phase ?? null) : null;
   platform.setPlaying(phase === Phase.PREP || phase === Phase.COMBAT);
-  if (phase !== lastPhase && phase === Phase.ROUND_END) void platform.breakForAd(() => {});
+  if (phase !== lastPhase && phase === Phase.ROUND_END) {
+    // 소리는 광고가 실제로 시작될 때만 끈다(포털 요구). 광고가 안 나오면 끌 일도 없다.
+    void platform.breakForAd(() => audio.suspendForAd()).then(() => audio.resumeAfterAd());
+  }
   lastPhase = phase;
 };
 
@@ -181,6 +184,8 @@ applyDeviceClasses();
 resize();
 input.attach(canvas);
 audio.attach();
+audio.setPortalMuted(platform.muted);
+platform.onMutedChange((m) => audio.setPortalMuted(m));
 conn.connect();
 if (autoJoinCode) conn.joinRoom({ name: menuState.name.trim(), code: autoJoinCode });
 
