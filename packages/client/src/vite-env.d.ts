@@ -8,4 +8,6 @@ interface ImportMetaEnv {
    * 비어 있으면 자체 호스팅으로 보고 같은 호스트의 서버로 같이 하기를 연다.
    */
   readonly VITE_PLATFORM?: string;
+  /** 포털이 언어를 알려 주지 않을 때 브라우저 언어보다 앞서 쓸 언어('en'|'ko'). 사용자가 고른 언어가 늘 먼저다. */
+  readonly VITE_LANG?: string;
 }

@@ -27,7 +27,9 @@ import { GAME_NAME, initLang, lang, loc, t } from './i18n';
  */
 const platform = await bootPlatform();
 // 언어는 포털이 뜬 다음에야 안다. 그 전에 그린 문장이 하나라도 있으면 그것만 다른 언어가 된다.
-initLang(platform.locale);
+// 빌드가 언어를 정했으면(itch.io) 그게 브라우저 언어보다 앞선다. 웹 플랫폼의 locale은 브라우저 언어라
+// 한국어 브라우저에서는 한국어로 뜨는데, itch 이용자는 대부분 영어권이다. 사용자가 고른 언어는 여전히 먼저다.
+initLang(import.meta.env.VITE_LANG || platform.locale);
 document.documentElement.lang = lang();
 document.title = loc(GAME_NAME);
 const defaultName =
