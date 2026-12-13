@@ -30,7 +30,8 @@ const PORTALS = {
     /** 모바일 홈 노출 조건. 넘겨도 실패는 아니고 경고만 한다. */
     warnBytes: 20 * MB,
   },
-  itch: { totalBytes: 500 * MB, files: 1000, initialBytes: Infinity, warnBytes: Infinity },
+  // itch.io는 SDK가 언어를 알려 주지 않는다. 이용자 대부분이 영어권이라 영어로 연다.
+  itch: { totalBytes: 500 * MB, files: 1000, initialBytes: Infinity, warnBytes: Infinity, lang: 'en' },
 };
 
 const portal = process.argv[2];
@@ -56,7 +57,7 @@ run('npm', ['run', 'build:shared']);
 // vite는 index.html이 있는 클라 패키지에서 돌아야 한다.
 // 하위 폴더 없이 한 겹으로 낸다. 포털 업로드는 zip을 받지 않고 파일을 직접 넣어야 하는데,
 // 파일 고르기 창은 폴더 경로를 버린다 — assets/ 밑에 두면 index.html이 스크립트를 못 찾는다.
-run('npx', ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--assetsDir', '.'], { VITE_PLATFORM: portal }, join(ROOT, 'packages/client'));
+run('npx', ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--assetsDir', '.'], { VITE_PLATFORM: portal, ...(LIMITS.lang ? { VITE_LANG: LIMITS.lang } : {}) }, join(ROOT, 'packages/client'));
 
 const files = walk(OUT);
 const total = files.reduce((s, f) => s + statSync(f).size, 0);
