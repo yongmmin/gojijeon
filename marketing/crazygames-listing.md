@@ -54,7 +54,7 @@ Action (또는 .io)
 - 모바일: 실제 휴대폰 확인 전에는 **데스크톱 전용**으로 제출한다. 터치 조작은 있지만 실기기 검증이 없다.
 - 방향: 가로(landscape).
 - 멀티플레이: 서버 배포 전까지 없음(혼자 하기만). 서버가 생기면 `VITE_SERVER_URL`을 넣어 다시 빌드한다.
-- 빌드: `node tools/crazygames-build.mjs` → `release/hold-the-hill-crazygames-<커밋>.zip`
+- 빌드: `node tools/portal-build.mjs crazygames` → `release/hold-the-hill-crazygames-<커밋>.zip`
 - 커버: `marketing/cover-1920x1080.png`, `cover-800x1200.png`, `cover-800x800.png`
 - 영상: `marketing/preview-landscape.mp4`, `preview-portrait.mp4` (저장소에는 안 넣는다)
   1. `npm run dev` 후 Chrome에서 `/?showcase=landscape`, `/?showcase=portrait`를 열고 탭을 앞에 둔 채 기다린다
